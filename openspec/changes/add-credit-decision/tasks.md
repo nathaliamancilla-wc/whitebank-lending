@@ -97,6 +97,16 @@ its own app and starts from `resetTestDatabase()`. Simulator modes are reset to
   - Note (2026-11-28): all green. 247 tests: API 75 unit and 125 e2e, console 47 (slice 2 ended at 175)
 - [x] 8.3 Manual walk in Chrome against `db:reset` data, recorded in `verification.md`: Maria 150k/24 → Approved with 746 A; Joel 200k/36 → Referred with both labels and in the referrals queue; Ramon → Auto-declined, sanctions, no score; bureau set to outage in "Simulator controls" → Maria referred "bureau unavailable", then back to none; Marco sees the approved case and not the referred one. Verify each observed result is written down
 
+## 9. Review amendments
+
+From the combined review round (2026-11-28): nothing blocking; Nathalia chose to fix these four non-blocking items before the PR. No spec change: each brings the code or a test closer to an existing requirement or rule.
+
+- [x] 9.1 `ProviderGateway.call` races the provider's promise against the abort, so a port that ignores its signal cannot hang a submit (ADR-005 R6, scenario "X1 a stuck provider cannot hang a request"); unit test in `provider-gateway.spec.ts` named `X1: a provider that ignores the abort still times out` (a port returning a promise that never settles → `unavailable`, reason `timeout`, within the 200 ms timeout plus margin); verify it fails before the change and passes after
+- [x] 9.2 E2E test in `credit-decision.e2e-spec.ts` named `B6: a decision whose history entry cannot be written leaves no decision record` (the history insert made to throw via a Jest spy, after the decision record insert → rejects; status still `SUBMITTED`, no decision record, no history); verify it fails with the transaction removed from `CaseDecisionService.decide`
+  - Note (2026-11-28): removing the transaction entirely fails for another reason (the row lock requires one), so the check used was writing the decision record outside the transaction: the test then fails (a record survives the rolled-back status change) and passes with the record inside it
+- [x] 9.3 `A1: repeated submission returns the same case` also asserts the repeat's status equals the first response's (the scenario says "same case ID, reference and status"); verify it passes
+- [x] 9.4 The decision-failure log line in `CasesService.create` carries the request ID, case ID, error name and the stack without its message line, and a `ConflictException` (a concurrent "Run decision" won) is logged at warn level (non-negotiable 13); extend `A1: an unexpected decision error leaves the case Submitted` to assert the error's message text is not in the log; verify it passes
+
 ## Workflow follow-up
 
 - `/spec-review`, manual test and `/lending-code-review` as fresh subagents, one combined round; only a security or data bug blocks. Nathalia confirmed on 2026-11-28 that her slice 2 rule applies to slice 3 too; AGENTS.md is unchanged.

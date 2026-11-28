@@ -269,6 +269,7 @@ describe('idempotent submission', () => {
     expect(repeat.status).toBe(200);
     expect(repeat.body.id).toBe(first.body.id);
     expect(repeat.body.reference).toBe(first.body.reference);
+    expect(repeat.body.status).toBe(first.body.status);
     expect(await casesWithKey('k-0001-abcd')).toEqual([{ cases: 1, history: 2, decisions: 1 }]);
 
     const simultaneous = await Promise.all([1, 2, 3].map(() => submit(app(), paolo, VALID, 'k-0005-abcd')));

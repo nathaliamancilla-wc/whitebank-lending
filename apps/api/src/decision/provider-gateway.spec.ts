@@ -56,4 +56,16 @@ describe('ProviderGateway', () => {
     const throwsPlain = new ProviderGateway({ getReport: async () => { throw new Error('boom'); } }, new KycAmlSimulator(faults), new CoreSimulator(faults), 200);
     expect((await throwsPlain.gather(MARIA)).bureau).toEqual({ status: 'unavailable', reason: 'outage' });
   });
+
+  it('X1: a provider that ignores the abort still times out', async () => {
+    // A port that never settles and never looks at its signal.
+    const stuck = new ProviderGateway({ getReport: () => new Promise<never>(() => undefined) }, new KycAmlSimulator(faults), new CoreSimulator(faults), 200);
+    const started = Date.now();
+    const result = await Promise.race([
+      stuck.gather(MARIA).then((g) => g.bureau),
+      new Promise((resolve) => setTimeout(() => resolve('still waiting after 1500 ms'), 1500)),
+    ]);
+    expect(result).toEqual({ status: 'unavailable', reason: 'timeout' });
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
 });

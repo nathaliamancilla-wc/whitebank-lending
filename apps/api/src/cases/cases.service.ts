@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 import { ApplicantsService } from '../applicants/applicants.service';
@@ -47,7 +47,14 @@ export class CasesService {
         await this.caseDecisions.decide(id, actor, requestId);
       } catch (err) {
         const e = err instanceof Error ? err : new Error(String(err));
-        this.logger.error(`[${requestId}] decision failed case=${id}: ${e.name}`, e.stack);
+        if (err instanceof ConflictException) {
+          // A concurrent "Run decision" decided it first: expected, not an error.
+          this.logger.warn(`[${requestId}] decision skipped case=${id}: already decided`);
+        } else {
+          // IDs and the error's name only; the stack without its first line, which
+          // repeats the message, so no value echoed into a message reaches the log.
+          this.logger.error(`[${requestId}] decision failed case=${id}: ${e.name}`, stackWithoutMessage(e));
+        }
       }
     }
     // Reloaded, so the body shows whatever is stored now (including a concurrent decision).
@@ -152,6 +159,11 @@ export class CasesService {
     const decision = await m.findOne(DecisionRecord, { where: { caseId: id }, order: { decidedAt: 'DESC' } });
     return toCaseView(c, history, decision);
   }
+}
+
+/** The stack trace lines only (the first line of `stack` is "Name: message"). */
+export function stackWithoutMessage(e: Error): string {
+  return (e.stack ?? '').split('\n').slice(1).join('\n');
 }
 
 export function toCaseView(c: LoanCase, history: CaseHistoryEntry[], decision: DecisionRecord | null = null): CaseView {

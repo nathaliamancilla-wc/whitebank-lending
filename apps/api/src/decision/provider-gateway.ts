@@ -82,8 +82,13 @@ export class ProviderGateway {
   private async call<T>(request: (signal: AbortSignal) => Promise<unknown>, isValid: (v: unknown) => v is T): Promise<ProviderResult<T>> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    // Race the provider against the abort, so a port that ignores its signal
+    // still cannot hold the request past the timeout (ADR-005 R6).
+    const aborted = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener('abort', () => reject(new Error('provider timed out')), { once: true });
+    });
     try {
-      const reply = await request(controller.signal);
+      const reply = await Promise.race([request(controller.signal), aborted]);
       return isValid(reply) ? { status: 'answered', response: reply } : { status: 'unavailable', reason: 'malformed' };
     } catch (err) {
       const reason: ProviderFailure =

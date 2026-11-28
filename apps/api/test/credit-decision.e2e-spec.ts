@@ -2,6 +2,7 @@ import { type INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
 import { type DataSource, EntityManager } from 'typeorm';
 import { CaseDecisionService } from '../src/cases/case-decision.service';
+import { CaseHistoryEntry } from '../src/cases/case-history-entry.entity';
 import { SEED_APPLICANTS } from '../src/database/seed/applicants';
 import { DecisionRecord } from '../src/decision/decision-record.entity';
 import { replay } from '../src/decision/replay';
@@ -269,6 +270,25 @@ describe('deciding on submit', () => {
     expect(await records(db, caseId)).toHaveLength(0);
   });
 
+  it('B6: a decision whose history entry cannot be written leaves no decision record', async () => {
+    const paoloUser = await staffUser(db, 'paolo.tan');
+    const caseId = await insertCaseInStatus(db, 'SUBMITTED', paoloUser.id);
+    const original = EntityManager.prototype.insert;
+    // The decision record is written first; the history entry after it fails.
+    const spy = jest.spyOn(EntityManager.prototype, 'insert').mockImplementation(function (this: EntityManager, target: unknown, ...rest: unknown[]) {
+      if (target === CaseHistoryEntry) return Promise.reject(new Error('history entry could not be stored'));
+      return (original as (...a: unknown[]) => ReturnType<EntityManager['insert']>).call(this, target, ...rest);
+    } as EntityManager['insert']);
+    try {
+      await expect(app.get(CaseDecisionService).decide(caseId, paoloUser, 'req-history-fails')).rejects.toThrow('history entry could not be stored');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await caseStatus(db, caseId)).toBe('SUBMITTED');
+    expect(await records(db, caseId)).toHaveLength(0);
+    expect(await caseHistory(db, caseId)).toHaveLength(0);
+  });
+
   it('D8: replay gives the identical result', async () => {
     await setFault(app, paolo, 'bureau', 'outage');
     const outage = await decided(MARIA_150());
@@ -369,6 +389,8 @@ describe('run decision', () => {
     const line = lines.find((l) => l.includes(res.body.history[0].requestId));
     expect(line).toBeDefined();
     for (const personal of ['Maria Santos', '1992-05-14', '8500000', '15000000']) expect(line).not.toContain(personal);
+    // The error's message is not logged either: a future error could echo values into it (non-negotiable 13).
+    expect(lines.join('\n')).not.toContain('unexpected failure');
 
     const after = await run(paolo, res.body.id);
     expect(after.status).toBe(200);
