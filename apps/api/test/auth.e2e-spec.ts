@@ -292,7 +292,7 @@ describe('unreadable request bodies', () => {
   /**
    * A sign-in body nested `levels` deep in total (the body itself is level 1) through the undeclared field `extra`.
    * Built as a string, not with JSON.stringify on a nested object: that recursion overflows the stack at
-   * 10,000 levels on Node 22 (CI), before the request is ever sent.
+   * 10,000 levels on Node 22, before the request is ever sent.
    */
   const nestedSignIn = (levels: number, username: string): string => {
     let extra = '{"end":true}';

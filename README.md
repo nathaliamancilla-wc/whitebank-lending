@@ -8,7 +8,7 @@ Agent and contributor guide: [AGENTS.md](AGENTS.md). Specs: `openspec/specs/`.
 
 ## Run locally
 
-Prerequisites: Node 22 (`.nvmrc`), pnpm 9, and PostgreSQL 16.
+Prerequisites: Node 26 (`.nvmrc`), pnpm 9, and PostgreSQL 16.
 
 1. Start PostgreSQL. Either:
    - Docker: `docker compose up -d`. This creates the `whitebank_lending` and
