@@ -172,6 +172,41 @@ runs migrations; each suite resets and seeds. E2E runs in band
 Unit tests (guards with fake requests, throttle key, filter logging) need no
 database; the seed idempotency test uses the test database.
 
+### D10. Unreadable request bodies (added after code review)
+
+Express's body parsers run before routing, so the guards and the
+ValidationPipe never see a body they fail to read. Nest re-throws a JSON
+`SyntaxError` as `BadRequestException(err.message)`, so the client got the
+parser's text, which can quote part of the body
+(`@nestjs/core/router/routes-resolver.js`, `mapExternalException`). Every other
+body-parser error (413 too large, 415 charset or encoding) passed through
+unchanged, and the problem-details filter turned it into a 500 logged with a
+stack trace.
+
+Nest registers its own JSON and form parsers at `init()` and skips any parser
+already registered under the same name (`ExpressAdapter.isMiddlewareApplied`).
+So `configureApp` registers them itself with
+`app.useBodyParser('json', { limit: '100kb' })` and
+`app.useBodyParser('urlencoded', { extended: true, limit: '100kb' })` (the
+default limit, now explicit), followed by one Express error middleware
+(`common/body-read-errors.ts`). It turns a body-parser error (an `http-errors`
+error with `expose: true` and a 4xx `status`) into an `HttpException` with a
+fixed detail: 413 "The request body is too large.", 415 "The request body's
+character set or content encoding is not supported.", any other 4xx 400 "The
+request body could not be read. Send valid JSON." Any other error passes through
+untouched. The filter adds the title "Request too large" for 413. These 4xx are
+not refusals, so they are not logged (D8). They never reach the ThrottlerGuard,
+but each costs at most a 100 KB read and writes no log line. `configureApp`,
+`main.ts` and the e2e `createTestApp` use the `NestExpressApplication` type,
+which has `useBodyParser`.
+
+Because the body is read before any guard runs, an unreadable body wins over
+every later check: an oversized form-encoded sign-in (or one over the
+1000-parameter form limit, also 413) gets 413, not the JSON-only 415, and an
+unreadable body sent to a protected route without a session gets 400, 413 or
+415, not ADR-002 R3's 401. Both reveal and change nothing, and both were 500s
+before this fix. "Over 100 KB" means more than 102,400 bytes.
+
 ## Risks / Trade-offs
 
 - [No PostgreSQL on the developer machine yet] → e2e tests fail fast with a

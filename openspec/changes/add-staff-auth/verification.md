@@ -6,16 +6,26 @@ Node 26, PostgreSQL 16.16 (Homebrew), Chrome, API and console in dev mode.
 ## Automated (task 7.1)
 
 `pnpm build && pnpm typecheck && pnpm lint && pnpm test`, all green with
-PostgreSQL running: 95 tests.
+PostgreSQL running: 102 tests (95 after task group 7, plus 7 from the code-review fixes in group 8).
 
 | Suite | Tests |
 |---|---|
-| API unit (Jest, `apps/api/src/**/*.spec.ts`) | 21 |
-| API end-to-end (Jest, real PostgreSQL, `apps/api/test/*.e2e-spec.ts`) | 49 |
+| API unit (Jest, `apps/api/src/**/*.spec.ts`) | 25 |
+| API end-to-end (Jest, real PostgreSQL, `apps/api/test/*.e2e-spec.ts`) | 52 |
 | Console (Vitest + Testing Library, `apps/backoffice/src/**/*.test.ts(x)`) | 25 |
 
 Each test that guards a security control was checked to fail when that
 control is removed (deliberate one-line breakages, reverted afterwards).
+
+## Code-review fixes (task group 8)
+
+The three new end-to-end tests (`P4: malformed JSON gets a plain 400`,
+`P4: oversized body gets 413`, `P4: unsupported body charset gets 415`) fail
+with the task 8.2 wiring removed: the parser text "Unexpected end of JSON
+input" comes back, and the other two get 500. They pass with it restored.
+Against the built API (`node dist/main.js`): `{"username":` → 400 with the
+fixed detail; a 200 KB JSON body → 413 "Request too large"; a normal wrong
+sign-in → 401; sign-out → 204; no error lines in the API log.
 
 ## Manual walk through the console (task 7.2)
 

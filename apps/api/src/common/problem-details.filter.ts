@@ -20,6 +20,7 @@ const TITLES: Record<number, string> = {
   403: 'Not allowed',
   404: 'Not found',
   409: 'Conflict',
+  413: 'Request too large',
   415: 'Unsupported content type',
   422: 'Business rule not met',
   429: 'Too many requests',

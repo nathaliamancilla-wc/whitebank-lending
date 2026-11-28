@@ -1,4 +1,5 @@
-import { Controller, HttpCode, INestApplication, Post, UseGuards } from '@nestjs/common';
+import { Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '../../app.setup';
@@ -14,11 +15,11 @@ class JsonOnlyTestController {
 }
 
 describe('JsonOnlyGuard', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ controllers: [JsonOnlyTestController] }).compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
     configureApp(app);
     await app.init();
   });

@@ -1,5 +1,6 @@
 import type { INestApplication, ModuleMetadata } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request, { type Response, type Test as SupertestRequest } from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -22,7 +23,7 @@ export async function createTestApp(
 ): Promise<INestApplication> {
   let builder = Test.createTestingModule({ imports: [AppModule, ...(options.imports ?? [])] });
   if (options.authConfig) builder = builder.overrideProvider(AUTH_CONFIG).useValue(options.authConfig);
-  const app = (await builder.compile()).createNestApplication();
+  const app = (await builder.compile()).createNestApplication<NestExpressApplication>();
   configureApp(app);
   options.beforeInit?.(app);
   await app.init();

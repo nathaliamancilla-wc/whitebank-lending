@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   HttpException,
   Logger,
+  PayloadTooLargeException,
   UnauthorizedException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
@@ -43,6 +44,11 @@ describe('ProblemDetailsFilter', () => {
     expect(p.status).toBe(500);
     expect(p.detail).not.toContain('postgres');
     expect(p.requestId).toBe('req-12345678');
+  });
+
+  it('titles 413 as "Request too large"', () => {
+    const p = filter.toProblem(new PayloadTooLargeException('The request body is too large.'), req);
+    expect(p).toMatchObject({ status: 413, title: 'Request too large', detail: 'The request body is too large.' });
   });
 
   it('titles 415 as "Unsupported content type"', () => {

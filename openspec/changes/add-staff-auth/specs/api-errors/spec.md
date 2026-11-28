@@ -36,3 +36,23 @@ request with Content-Type: application/json.", before validating the body.
 - **GIVEN** the sign-in endpoint, which accepts JSON only
 - **WHEN** a client sends `username=a&password=b&role=X` form-encoded
 - **THEN** the response is 415 problem details with that title and detail, not 400
+
+### Requirement: Unreadable request bodies get a plain answer
+
+A request body the API cannot read (not valid JSON, over the 100 KB limit, or
+in an unsupported character set or content encoding) SHALL get 400, 413 or 415
+problem details with a fixed detail that never repeats the parser's message or
+any part of the body. It SHALL NOT be answered with 500 or logged as a server
+error.
+
+#### Scenario: P4 malformed JSON gets a plain 400
+
+- **GIVEN** the sign-in endpoint
+- **WHEN** a client sends `{"username":` with `Content-Type: application/json`
+- **THEN** the response is 400 problem details with the detail "The request body could not be read. Send valid JSON." and no parser message
+
+#### Scenario: P4 oversized body gets 413
+
+- **GIVEN** the sign-in endpoint
+- **WHEN** a client sends a JSON body larger than 100 KB
+- **THEN** the response is 413 problem details titled "Request too large" with the detail "The request body is too large.", and no error is logged

@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import request, { type Response } from 'supertest';
 import type { DataSource } from 'typeorm';
 import { buildAuthConfig } from '../src/auth/auth.config';
@@ -244,6 +244,49 @@ describe('sign-in and sign-out content type', () => {
     const res = await request(app().getHttpServer()).post('/auth/sign-in').type('form').send('username=a&password=b&role=X');
     expectProblem(res, 415);
     expect(res.body).toMatchObject({ title: 'Unsupported content type', detail: JSON_ONLY });
+  });
+});
+
+describe('unreadable request bodies', () => {
+  const app = useApp();
+  const UNREADABLE = 'The request body could not be read. Send valid JSON.';
+  let errorLog: jest.SpyInstance;
+
+  beforeEach(() => {
+    errorLog = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => errorLog.mockRestore());
+
+  const postRaw = (body: string, contentType = 'application/json') =>
+    request(app().getHttpServer()).post('/auth/sign-in').set('Content-Type', contentType).send(body);
+
+  it('P4: malformed JSON gets a plain 400', async () => {
+    for (const body of ['{"username":', 'null']) {
+      const res = await postRaw(body);
+      expectProblem(res, 400);
+      expect(res.body.detail).toBe(UNREADABLE);
+      for (const parserText of ['Unexpected', 'JSON input', 'is not valid JSON']) {
+        expect(res.text).not.toContain(parserText);
+      }
+    }
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it('P4: oversized body gets 413', async () => {
+    const body = JSON.stringify({ username: 'paolo.tan', password: 'x'.repeat(102_400) });
+    expect(Buffer.byteLength(body)).toBeGreaterThan(102_400);
+    const res = await postRaw(body);
+    expectProblem(res, 413);
+    expect(res.body).toMatchObject({ title: 'Request too large', detail: 'The request body is too large.' });
+    expect(sessionCookie(res)).toBeUndefined();
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it('P4: unsupported body charset gets 415', async () => {
+    const res = await postRaw('{}', 'application/json; charset=latin1');
+    expectProblem(res, 415);
+    expect(res.body.detail).toBe("The request body's character set or content encoding is not supported.");
+    expect(errorLog).not.toHaveBeenCalled();
   });
 });
 
