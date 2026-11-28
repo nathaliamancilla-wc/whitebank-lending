@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsUUID, ValidateBy, type ValidationOptions } from 'class-validator';
 import { isWholePesos } from '../../common/money';
 import {
@@ -44,7 +45,13 @@ function IntegerBetween(min: number, max: number, options: ValidationOptions): P
  * numbers (no implicit conversion), so "15000000" is rejected.
  */
 export class CreateCaseDto {
+  /**
+   * Lower-cased before validation: PostgreSQL returns UUIDs in lower case, and
+   * the replay check compares the stored ID with this one, so an identical
+   * retry in upper case must still count as the same request (A-20).
+   */
   @ApiProperty({ format: 'uuid', description: 'A seeded applicant (GET /applicants).' })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.toLowerCase() : value))
   @IsUUID('4', { message: APPLICANT_MESSAGE })
   applicantId: string;
 

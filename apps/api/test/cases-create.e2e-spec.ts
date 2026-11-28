@@ -248,6 +248,21 @@ describe('idempotent submission', () => {
     expect(await casesWithKey('k-0005-abcd')).toEqual([{ cases: 1, history: 1 }]);
   });
 
+  it('A1: an uppercase applicant ID repeats as the same request', async () => {
+    const upper = { ...VALID, applicantId: MARIA_ID.toUpperCase() };
+    expect(upper.applicantId).not.toBe(MARIA_ID);
+    const first = await submit(app(), paolo, upper, 'k-0006-abcd');
+    expect(first.status).toBe(201);
+    expect(first.body.applicant.id).toBe(MARIA_ID);
+    const repeat = await submit(app(), paolo, upper, 'k-0006-abcd');
+    expect(repeat.status).toBe(200);
+    expect(repeat.body.id).toBe(first.body.id);
+    const lower = await submit(app(), paolo, VALID, 'k-0006-abcd');
+    expect(lower.status).toBe(200);
+    expect(lower.body.id).toBe(first.body.id);
+    expect(await casesWithKey('k-0006-abcd')).toEqual([{ cases: 1, history: 1 }]);
+  });
+
   it('A1: same key with a different body is refused', async () => {
     expect((await submit(app(), paolo, VALID, 'k-0002-abcd')).status).toBe(201);
     const before = await caseCounts(db);

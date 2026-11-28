@@ -105,6 +105,13 @@ app with `createTestApp()` and starts from `resetTestDatabase()`, as in slice 1.
   - Note (2026-11-28): all green. 174 tests: API 42 unit (14 suites) and 91 e2e (8 suites), console 41 (10 files); slice 1 ended at 110. The first run failed console lint (`react-hooks/refs`: the form read a ref during render); fixed by keeping the idempotency key in lazily initialised state and calling `handleSubmit` inside the submit handler
 - [x] 9.3 Manual walk in Chrome against `db:reset` data, recorded in `openspec/changes/add-loan-application/verification.md`: Paolo submits Maria ₱150,000 / 24 / ₱85,000 → detail page shows Submitted and one history row; reload → same; an out-of-limit amount and a missing field show readable errors and create nothing; "My applications" lists the case; Andrea opens the case URL → not found; Rina opens it → not found; approver header has no application links. Verify each step's observed result is written down
 
+## 10. Review amendment: letter case in applicant IDs
+
+Found by both reviewers in the combined review round (2026-11-28): `@IsUUID('4')` accepts an uppercase applicant ID, PostgreSQL returns UUIDs in lowercase, and the replay check compared them as plain strings, so an identical retry got 422 instead of 200. The loan-applications requirement "Submitting an application is idempotent" already requires 200; no spec change. Fixed at Nathalia's request.
+
+- [x] 10.1 Normalize `applicantId` to lower case in `CreateCaseDto` before validation (class-transformer `@Transform`), so the insert and the replay comparison see the same text; e2e test in `cases-create.e2e-spec.ts` named `A1: an uppercase applicant ID repeats as the same request` (key `k-0006-abcd` with Maria's ID in upper case → 201; the identical request again → 200 with the same case ID; the same key with the lower-case ID → 200; one case and one history entry for the key). Verify it fails with the transform removed and passes with it
+  - Note (2026-11-28): written first and run before the fix: 422 instead of 200 (the reviewers' result). With the transform: passes; full suite green, 175 tests (API 42 unit, 92 e2e; console 41)
+
 ## Workflow follow-up
 
 - `/spec-review`, manual test and `/lending-code-review` in a fresh session, one combined round. Stopping rule set by Nathalia in this slice's brief (2026-11-28, as for slice 1 review round 4): only a security or data bug blocks; other findings go to the PR's "Known issues". This narrows AGENTS.md step 7 ("repeated until each is clean") for this slice only; AGENTS.md is unchanged.
