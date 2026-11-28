@@ -1,4 +1,5 @@
-import { type CaseView, STATUS_LABEL, SYNTHETIC_LABEL } from '@/lib/cases';
+import { type CaseView, type DecisionView, OUTCOME_LABEL, SIMULATED_PROVIDER_LABEL, STATUS_LABEL, SYNTHETIC_LABEL } from '@/lib/cases';
+import { RunDecisionButton } from './run-decision-button';
 import { formatPesos } from '@/lib/money';
 import { ROLE_LABEL } from '@/lib/session';
 
@@ -39,6 +40,18 @@ export function CaseDetail({ loanCase: c }: { loanCase: CaseView }) {
         ))}
       </dl>
       <section>
+        <h2 className="text-lg font-semibold">Decision</h2>
+        {c.decision ? (
+          <DecisionSection decision={c.decision} />
+        ) : (
+          <div className="mt-2 flex flex-col gap-3 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">
+            <p>Not decided yet.</p>
+            {/* Only the creating officer can see a Submitted case, and the API checks again. */}
+            {c.status === 'SUBMITTED' && <RunDecisionButton caseId={c.id} />}
+          </div>
+        )}
+      </section>
+      <section>
         <h2 className="text-lg font-semibold">History</h2>
         <div className="mt-2 overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">
@@ -69,5 +82,41 @@ export function CaseDetail({ loanCase: c }: { loanCase: CaseView }) {
         </div>
       </section>
     </article>
+  );
+}
+
+const RESULT_LABEL = { pass: 'Pass', fail: 'Fail', not_evaluated: 'Not checked (provider unavailable)' } as const;
+
+/** Outcome, score, reasons and rule results of the latest automated decision. */
+function DecisionSection({ decision: d }: { decision: DecisionView }) {
+  return (
+    <div className="mt-2 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm" data-testid="decision">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <p className="font-semibold" data-testid="decision-outcome">
+          {OUTCOME_LABEL[d.outcome]}
+        </p>
+        <p>Score: {d.score === null ? 'not scored' : `${d.score} (grade ${d.grade})`}</p>
+        {d.dtiPercent !== null && <p>Debt-to-income: {d.dtiPercent}%</p>}
+      </div>
+      {d.reasons.length > 0 && (
+        <ul className="list-disc pl-5" aria-label="Reasons">
+          {d.reasons.map((r) => (
+            <li key={r.code} data-testid="decision-reason">
+              {r.label}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ul className="grid gap-1 text-slate-600 sm:grid-cols-2" aria-label="Knockout rules">
+        {d.ruleResults.map((r) => (
+          <li key={r.rule}>
+            {r.label}: <span className="font-medium">{RESULT_LABEL[r.result]}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-slate-500">
+        {d.rulesetVersion} · {d.scorecardVersion} · <span className="text-amber-800" data-testid="simulated-provider-label">{SIMULATED_PROVIDER_LABEL}</span>
+      </p>
+    </div>
   );
 }

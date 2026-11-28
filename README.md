@@ -45,3 +45,10 @@ PostgreSQL is not reachable they stop with "start PostgreSQL: docker compose up 
 Other database commands (from `apps/api`, or with `pnpm --filter @whitebank/api`):
 `db:migrate` (apply pending migrations), `db:revert` (undo the last one),
 `db:seed` (upsert the demo users and applicants without dropping anything).
+
+Simulated providers: every external system (credit bureau, KYC/AML, core
+banking) is a simulator. Any signed-in user can make one fail from the
+console's "Simulator controls" page (outage, timeout or malformed reply) to
+show that a failure refers a case instead of declining it. Modes reset when the
+API restarts. `SIMULATOR_TIMEOUT_MS` (default 3000) is how long a decision waits
+for a provider.

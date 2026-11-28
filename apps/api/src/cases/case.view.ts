@@ -1,5 +1,6 @@
 import type { StaffRole } from '../users/staff-role';
 import type { CaseStatus } from './case-status';
+import type { DecisionView } from './decision.view';
 
 /** One history entry as the API returns it (case-lifecycle spec). */
 export interface CaseHistoryView {
@@ -31,6 +32,8 @@ export interface CaseView {
   updatedAt: string;
   /** Oldest first. */
   history: CaseHistoryView[];
+  /** The latest decision, or null while the case is undecided. */
+  decision: DecisionView | null;
 }
 
 /** One row of `GET /cases` ("My applications"). */

@@ -75,7 +75,9 @@ describe('sessions and roles', () => {
 
   it('R6: protected route without a session is refused', async () => {
     const caseId = '0f0e0d0c-0b0a-4908-8706-050403020100';
-    for (const path of [...QUEUES, '/auth/me', '/applicants', '/cases', `/cases/${caseId}`]) expectProblem(await get(path), 401);
+    for (const path of [...QUEUES, '/auth/me', '/applicants', '/cases', `/cases/${caseId}`, '/simulators']) expectProblem(await get(path), 401);
+    expectProblem(await request(app().getHttpServer()).post(`/cases/${caseId}/decision`), 401);
+    expectProblem(await request(app().getHttpServer()).put('/simulators/bureau').send({ fault: 'outage' }), 401);
     const submit = await request(app().getHttpServer())
       .post('/cases')
       .set('Idempotency-Key', 'no-session-0001')
@@ -269,7 +271,7 @@ describe('route inventory', () => {
       }
     }
 
-    // The eleven known routes are found, so an empty discovery cannot pass.
+    // The fourteen known routes are found, so an empty discovery cannot pass.
     expect(routes.map((r) => r.route)).toEqual(
       expect.arrayContaining([
         'GET /health',
@@ -283,6 +285,9 @@ describe('route inventory', () => {
         'POST /cases',
         'GET /cases',
         'GET /cases/:id',
+        'POST /cases/:id/decision',
+        'GET /simulators',
+        'PUT /simulators/:name',
       ]),
     );
     expect(routes.filter((r) => !r.ok).map((r) => r.route)).toEqual([]);

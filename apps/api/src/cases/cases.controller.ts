@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user';
@@ -57,6 +57,18 @@ export class CasesController {
   @Get(':id')
   @Roles('LOAN_OFFICER', 'APPROVER', 'LOAN_OPERATIONS')
   getOne(@Param('id', caseIdPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() req: RequestWithId): Promise<CaseView> {
-    return this.cases.getVisible(id, actor, { requestId: req.requestId as string, method: req.method, route: routePattern(req) });
+    return this.cases.getVisible(id, actor, this.trace(req));
+  }
+
+  /** Run the decision on a case still in SUBMITTED (A-24). Creating officer only; 409 once decided. */
+  @Post(':id/decision')
+  @Roles('LOAN_OFFICER')
+  @HttpCode(200)
+  runDecision(@Param('id', caseIdPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() req: RequestWithId): Promise<CaseView> {
+    return this.cases.runDecision(id, actor, this.trace(req));
+  }
+
+  private trace(req: RequestWithId) {
+    return { requestId: req.requestId as string, clientRequestId: req.clientRequestId, method: req.method, route: routePattern(req) };
   }
 }

@@ -26,6 +26,9 @@ export function AppHeader({ user }: { user: Pick<StaffUser, 'displayName' | 'rol
               </Link>
             </nav>
           )}
+          <Link href="/simulators" className="text-sm text-amber-800 hover:underline">
+            Simulator controls
+          </Link>
         </div>
         <div className="flex items-center gap-4">
           <p className="text-sm">

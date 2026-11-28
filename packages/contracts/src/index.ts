@@ -6,7 +6,7 @@
  * with a way to trigger failures (outage, timeout, malformed reply).
  *
  * The ports themselves are added slice by slice:
- *   - CreditBureauPort, KycAmlPort      → slice 3 (credit decision)
+ *   - CreditBureauPort, KycAmlPort, CoreBankingPort (read) → slice 3 (credit decision)
  *   - CoreBankingPort, DisbursementPort → slice 4 (booking)
  */
 
@@ -15,3 +15,5 @@ export type ProviderMode = 'simulated';
 
 /** Failure modes every simulated provider can be switched into. */
 export type SimulatedFault = 'none' | 'outage' | 'timeout' | 'malformed';
+
+export * from './providers';

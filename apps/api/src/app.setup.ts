@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { rejectDeepBodies } from './common/body-depth';
 import { rejectNulInBodies } from './common/body-nul';
+import { rejectReservedKeys } from './common/body-reserved-keys';
 import { bodyReadErrors } from './common/body-read-errors';
 import { ProblemDetailsFilter } from './common/problem-details.filter';
 import { requestIdMiddleware } from './common/request-id.middleware';
@@ -36,6 +37,9 @@ export function configureApp(app: NestExpressApplication): void {
   // A JSON body containing U+0000 gets a fixed 400 here, since PostgreSQL text
   // cannot hold it and the query would fail with a 500 (design D12).
   app.use(rejectNulInBodies);
+  // Own `__proto__`, `constructor` or `prototype` keys get a fixed 400; the
+  // ValidationPipe's undeclared-field check does not see them (add-credit-decision D9).
+  app.use(rejectReservedKeys);
   app.use(bodyReadErrors);
   app.useGlobalPipes(
     new ValidationPipe({

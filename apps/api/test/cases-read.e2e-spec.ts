@@ -1,7 +1,8 @@
 import { type INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
 import type { DataSource } from 'typeorm';
-import { MARIA_ID, staffUser } from './cases';
+import { SEED_APPLICANTS } from '../src/database/seed/applicants';
+import { insertCaseInStatus, MARIA_ID, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { cookieFor, createTestApp, expectProblem } from './helpers';
 
@@ -78,7 +79,7 @@ describe('listing applications', () => {
     expect(res.body.items[0]).toEqual({
       id: second.id,
       reference: second.reference,
-      status: 'SUBMITTED',
+      status: 'APPROVED',
       applicantName: 'Maria Santos',
       amountCentavos: 20_000_000,
       tenorMonths: 24,
@@ -102,8 +103,9 @@ describe('reading a case', () => {
     const read = await getCase(paolo, created.id);
     expect(read.status).toBe(200);
     expect(read.body).toEqual(created);
-    expect(read.body.status).toBe('SUBMITTED');
-    expect(read.body.history).toHaveLength(1);
+    expect(read.body.status).toBe('APPROVED');
+    expect(read.body.history.map((h: { toStatus: string }) => h.toStatus)).toEqual(['SUBMITTED', 'APPROVED']);
+    expect(read.body.decision).toMatchObject({ outcome: 'AUTO_APPROVED', score: 746, grade: 'A' });
 
     // A newly started API instance reads the same case from the database.
     const fresh = await createTestApp();
@@ -135,12 +137,27 @@ describe('reading a case', () => {
   });
 
   it('R4: approver and operations cannot see a Submitted case', async () => {
-    const created = await createCase(paolo);
+    // Placed in SUBMITTED by SQL: a case created through the API is decided at once (A-24).
+    const caseId = await insertCaseInStatus(db, 'SUBMITTED', (await staffUser(db, 'paolo.tan')).id);
     for (const cookie of [rina, marco]) {
-      const res = await getCase(cookie, created.id);
+      const res = await getCase(cookie, caseId);
       expectProblem(res, 404);
       expect(res.body.detail).toBe('Case not found.');
     }
+  });
+
+  it('R4: operations see an approved case but not a referred or declined one', async () => {
+    const approved = await createCase(paolo);
+    const referred = await createCase(paolo, { applicantId: SEED_APPLICANTS[1].id, amountCentavos: 20_000_000, tenorMonths: 36, declaredMonthlyIncomeCentavos: 4_500_000 });
+    const declined = await createCase(paolo, { applicantId: SEED_APPLICANTS[2].id, amountCentavos: 5_000_000, tenorMonths: 12, declaredMonthlyIncomeCentavos: 6_000_000 });
+    expect([approved.status, referred.status, declined.status]).toEqual(['APPROVED', 'REFERRED', 'AUTO_DECLINED']);
+    expect((await getCase(marco, approved.id)).status).toBe(200);
+    for (const c of [referred, declined]) {
+      const res = await getCase(marco, c.id);
+      expectProblem(res, 404);
+      expect(res.body.detail).toBe('Case not found.');
+    }
+    expectProblem(await getCase(rina, approved.id), 404);
   });
 
   it('R4: a refused case read changes nothing', async () => {

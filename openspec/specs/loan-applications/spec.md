@@ -34,19 +34,22 @@ A loan officer SHALL be able to submit an application naming a seeded
 applicant, an amount in centavos, a tenor in months and a declared monthly
 income in centavos. When valid, the system SHALL save one case in status
 `SUBMITTED` for personal loan product `PL` configuration `v1`, recording the
-officer from the session as its creator, and SHALL answer 201 with the case.
+officer from the session as its creator, then decide it in the same request
+(credit-decision spec), and SHALL answer 201 with the case as it stands after
+the decision.
 
 #### Scenario: A1 valid application saves as Submitted
 
 - **GIVEN** Paolo Tan (loan officer) is signed in
 - **WHEN** he submits Maria Santos, `amountCentavos` 15000000, `tenorMonths` 24 and `declaredMonthlyIncomeCentavos` 8500000 with a new idempotency key
-- **THEN** the response is 201 with the case: an ID, a reference of the form `PL-` followed by at least six digits (zero-padded), status `SUBMITTED`, product `PL` `v1`, the applicant, the three amounts as JSON numbers, and Paolo Tan as creator
+- **THEN** the response is 201 with the case: an ID, a reference of the form `PL-` followed by at least six digits (zero-padded), product `PL` `v1`, the applicant, the three amounts as JSON numbers, and Paolo Tan as creator
+- **AND** its history's first entry records the move to `SUBMITTED`, and its status is the decision's outcome (`APPROVED` for this application)
 
 #### Scenario: A1 the product limits are inclusive
 
 - **GIVEN** Paolo Tan is signed in
-- **WHEN** he submits an application at each edge: ₱20,000 for 6 months, and ₱500,000 for 36 months (`amountCentavos` 2000000 and 50000000)
-- **THEN** each response is 201 with status `SUBMITTED`
+- **WHEN** he submits Maria Santos at each edge: ₱20,000 for 6 months, and ₱500,000 for 36 months (`amountCentavos` 2000000 and 50000000)
+- **THEN** each response is 201 and each case's history starts with the move to `SUBMITTED`
 
 #### Scenario: R6 the creator comes from the session
 
@@ -118,17 +121,18 @@ type, with 400 problem details naming each failing field. Nothing SHALL be saved
 
 Each submission SHALL carry an `Idempotency-Key` header of 8–64 letters, digits
 and hyphens, unique per loan officer. A repeat with the same key and the same
-body SHALL return the original case with 200 and save nothing new. The same key
-with a different body SHALL get 422 and save nothing. A missing or malformed
-key SHALL get 400 naming `Idempotency-Key`.
+body SHALL return the original case, as it now stands, with 200 and save
+nothing new (no new case, decision or history entry). The same key with a
+different body SHALL get 422 and save nothing. A missing or malformed key
+SHALL get 400 naming `Idempotency-Key`.
 
 #### Scenario: A1 repeated submission returns the same case
 
 - **GIVEN** Paolo Tan submitted a valid application with key `k-0001-abcd` and got 201
 - **WHEN** he sends the identical request again; and, separately, sends three identical requests with the new key `k-0005-abcd` at the same time
-- **THEN** the repeat of `k-0001-abcd` is 200 with the same case ID and reference
+- **THEN** the repeat of `k-0001-abcd` is 200 with the same case ID, reference and status
 - **AND** of the three simultaneous requests exactly one is 201 and the others are 200, all with the same case ID
-- **AND** exactly one case and one history entry exist for each key
+- **AND** exactly one case, one decision record and two history entries (submitted, then decided) exist for each key
 
 #### Scenario: A1 same key with a different body is refused
 
@@ -198,7 +202,7 @@ labelled as synthetic.
 
 - **GIVEN** Paolo Tan fills the form validly
 - **WHEN** he submits and the API answers 201
-- **THEN** the console opens that case's detail page showing status Submitted
+- **THEN** the console opens that case's detail page showing the case with its decided status and decision
 
 #### Scenario: A1 double-click submits once
 

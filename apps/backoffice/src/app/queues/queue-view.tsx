@@ -1,3 +1,7 @@
+import Link from 'next/link';
+import type { ReferralQueueItem } from '@/lib/cases';
+import { formatPesos } from '@/lib/money';
+
 export const QUEUE_TITLE = {
   referrals: 'Referred cases',
   approvals: 'Awaiting approval',
@@ -9,8 +13,8 @@ export function isQueueName(value: string): value is QueueName {
   return Object.hasOwn(QUEUE_TITLE, value);
 }
 
-/** A role's work queue. Cases arrive in later slices; until then it says so plainly. */
-export function QueueView({ queue, items, count }: { queue: QueueName; items: unknown[]; count: number }) {
+/** A role's work queue: referred cases for officers; the other queues fill in later slices. */
+export function QueueView({ queue, items, count }: { queue: QueueName; items: ReferralQueueItem[]; count: number }) {
   return (
     <section>
       <div className="flex items-baseline justify-between">
@@ -22,7 +26,24 @@ export function QueueView({ queue, items, count }: { queue: QueueName; items: un
           No cases in this queue yet
         </p>
       ) : (
-        <ul className="mt-6">{/* Case rows arrive with applications (slice 2). */}</ul>
+        <ul className="mt-6 flex flex-col gap-2">
+          {items.map((c) => (
+            <li key={c.id} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm" data-testid="queue-row">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <Link href={`/cases/${c.id}`} className="font-mono text-slate-900 underline">
+                  {c.reference}
+                </Link>
+                <span>{c.applicantName}</span>
+                <span className="tabular-nums">{formatPesos(c.amountCentavos)}</span>
+              </div>
+              <ul className="mt-1 list-disc pl-5 text-slate-600">
+                {c.reasons.map((r) => (
+                  <li key={r.code}>{r.label}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
