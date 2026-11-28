@@ -61,7 +61,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
    * or the query string (design D8, AGENTS.md non-negotiable 13).
    */
   private log(problem: ProblemDetails, exception: unknown, req: AuthenticatedRequest): void {
-    const line = `[${problem.requestId ?? '-'}] ${req.method} ${routePattern(req)} ${problem.status} user=${req.user?.id ?? '-'}`;
+    const client = req.clientRequestId ? ` client=${req.clientRequestId}` : '';
+    const line = `[${problem.requestId ?? '-'}] ${req.method} ${routePattern(req)} ${problem.status} user=${req.user?.id ?? '-'}${client}`;
     if (problem.status >= 500) {
       const err = exception instanceof Error ? exception : new Error(String(exception));
       this.logger.error(`${line}: ${err.message}`, err.stack);

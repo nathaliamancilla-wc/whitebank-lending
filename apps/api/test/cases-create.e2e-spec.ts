@@ -126,19 +126,24 @@ describe('submitting a valid application', () => {
     const paoloUser = await staffUser(db, 'paolo.tan');
     const res = await submit(app(), paolo, VALID).set('x-request-id', 'trace-create-0001');
     expect(res.status).toBe(201);
-    expect(res.headers['x-request-id']).toBe('trace-create-0001');
+    // The API generates the request ID (A-29); the caller's value is only echoed back.
+    const requestId = res.headers['x-request-id'] as string;
+    expect(requestId).not.toBe('trace-create-0001');
+    expect(res.headers['x-client-request-id']).toBe('trace-create-0001');
     expect(res.body.history).toHaveLength(1);
     expect(res.body.history[0]).toMatchObject({
       action: 'APPLICATION_SUBMITTED',
       fromStatus: null,
       toStatus: 'SUBMITTED',
       actor: { id: paoloUser.id, displayName: 'Paolo Tan', role: 'LOAN_OFFICER' },
-      requestId: 'trace-create-0001',
+      requestId,
     });
     expect(Number.isNaN(Date.parse(res.body.history[0].occurredAt))).toBe(false);
     const stored = await caseHistory(db, res.body.id);
     expect(stored).toHaveLength(1);
-    expect(stored[0]).toMatchObject({ actor_id: paoloUser.id, actor_role: 'LOAN_OFFICER', request_id: 'trace-create-0001' });
+    expect(stored[0]).toMatchObject({ actor_id: paoloUser.id, actor_role: 'LOAN_OFFICER', request_id: requestId });
+    const [{ n }] = (await db.query("SELECT count(*)::int AS n FROM case_history WHERE request_id = 'trace-create-0001'")) as { n: number }[];
+    expect(n).toBe(0);
   });
 
   it('P4: non-JSON application is refused with 415', async () => {

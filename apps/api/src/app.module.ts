@@ -14,6 +14,7 @@ import { dataSourceOptions } from './database/data-source';
 import { databaseUrl } from './database/database-url';
 import { HealthController } from './health/health.controller';
 import { QueuesModule } from './queues/queues.module';
+import { SimulatorsModule } from './simulators/simulators.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -33,6 +34,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     AuthModule,
     QueuesModule,
+    SimulatorsModule,
     ApplicantsModule,
     CasesModule,
     // General limit: 100 requests per minute per signed-in user per route (A-17).

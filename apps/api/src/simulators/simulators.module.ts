@@ -1,0 +1,23 @@
+import { Module } from '@nestjs/common';
+import { CORE_BANKING_PORT, CREDIT_BUREAU_PORT, KYC_AML_PORT } from '@whitebank/contracts';
+import { BureauSimulator } from './bureau/bureau.simulator';
+import { CoreSimulator } from './core/core.simulator';
+import { KycAmlSimulator } from './kyc-aml/kyc-aml.simulator';
+import { SimulatorFaultsService } from './simulator-faults.service';
+import { SimulatorsController } from './simulators.controller';
+
+/**
+ * The only place simulator classes are bound to port tokens (ADR-005 R2, R3).
+ * Swapping in a real provider means changing a binding here, nothing else.
+ */
+@Module({
+  controllers: [SimulatorsController],
+  providers: [
+    SimulatorFaultsService,
+    { provide: CREDIT_BUREAU_PORT, useClass: BureauSimulator },
+    { provide: KYC_AML_PORT, useClass: KycAmlSimulator },
+    { provide: CORE_BANKING_PORT, useClass: CoreSimulator },
+  ],
+  exports: [CREDIT_BUREAU_PORT, KYC_AML_PORT, CORE_BANKING_PORT],
+})
+export class SimulatorsModule {}
