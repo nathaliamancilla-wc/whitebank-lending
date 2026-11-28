@@ -172,6 +172,114 @@ runs migrations; each suite resets and seeds. E2E runs in band
 Unit tests (guards with fake requests, throttle key, filter logging) need no
 database; the seed idempotency test uses the test database.
 
+### D10. Unreadable request bodies (added after code review)
+
+Express's body parsers run before routing, so the guards and the
+ValidationPipe never see a body they fail to read. Nest re-throws a JSON
+`SyntaxError` as `BadRequestException(err.message)`, so the client got the
+parser's text, which can quote part of the body
+(`@nestjs/core/router/routes-resolver.js`, `mapExternalException`). Every other
+body-parser error (413 too large, 415 charset or encoding) passed through
+unchanged, and the problem-details filter turned it into a 500 logged with a
+stack trace.
+
+Nest registers its own JSON and form parsers at `init()` and skips any parser
+already registered under the same name (`ExpressAdapter.isMiddlewareApplied`).
+So `configureApp` registers them itself with
+`app.useBodyParser('json', { limit: '100kb' })` and
+`app.useBodyParser('urlencoded', { extended: true, limit: '100kb' })` (the
+default limit, now explicit), followed by one Express error middleware
+(`common/body-read-errors.ts`). It turns a body-parser error (an `http-errors`
+error with `expose: true` and a 4xx `status`) into an `HttpException` with a
+fixed detail: 413 "The request body is too large.", 415 "The request body's
+character set or content encoding is not supported.", any other 4xx 400 "The
+request body could not be read. Send valid JSON." Any other error passes through
+untouched. The filter adds the title "Request too large" for 413. These 4xx are
+not refusals, so they are not logged (D8). They never reach the ThrottlerGuard,
+but each costs at most a 100 KB read and writes no log line. `configureApp`,
+`main.ts` and the e2e `createTestApp` use the `NestExpressApplication` type,
+which has `useBodyParser`.
+
+Because the body is read before any guard runs, an unreadable body wins over
+every later check: an oversized form-encoded sign-in (or one over the
+1000-parameter form limit, also 413) gets 413, not the JSON-only 415, and an
+unreadable body sent to a protected route without a session gets 400, 413 or
+415, not ADR-002 R3's 401. Both reveal and change nothing, and both were 500s
+before this fix. "Over 100 KB" means more than 102,400 bytes.
+
+### D11. Deeply nested JSON bodies (added after code review round 2)
+
+The ValidationPipe always turns the body into a DTO instance with
+class-transformer's `plainToInstance` before validating, whether or not
+`transform` is on (`@nestjs/common/pipes/validation.pipe.js`, `transform()`),
+and class-transformer walks nested objects by recursion
+(`class-transformer/cjs/TransformOperationExecutor.js`, `transform`). A JSON
+sign-in body nested about 5,000 levels deep (about 30 KB, under the 100 KB
+limit) overflowed the stack: 500 and a stack trace in the error log. Sign-in is
+public and its limit is per username, so rotating usernames made it unlimited.
+`JSON.parse` itself copes (it parsed 16,000 levels), and body-parser's JSON
+parser has no depth option (`body-parser/lib/types/json.js`: `JSON.parse` with
+an optional reviver only). Its form parser already refuses more than 32 bracket
+levels (`a[b][c]…`, which is 33 object levels by the count below) with a 400
+(`body-parser/lib/types/urlencoded.js`, `depth` default 32), which the D10
+middleware turns into a fixed 400.
+
+So `configureApp` registers one more middleware after the two body parsers and
+before the D10 error middleware (`common/body-depth.ts`). For a JSON request
+(`req.is('application/json')`) whose parsed body is an object or array, it
+measures the nesting with an explicit stack (no recursion, so it cannot
+overflow itself) and stops as soon as the body passes `MAX_BODY_DEPTH = 32`, the
+form parser's default. Counting: the top-level object or array is level 1, so
+`{"a":{"b":1}}` is 2. Too deep → `next(new BadRequestException("The request
+body is nested too deeply."))`. The D10 middleware passes that through
+unchanged (it has no `expose`), and the problem-details filter answers 400
+without logging it (D8). Form bodies are left to the form parser's own limit.
+
+As with D10, the check runs before routing and guards, so a too-deep body wins
+over every later check: sent to a protected route without a session it gets
+400, not 401. It reveals and changes nothing. Cost: one walk over at most
+100 KB, and no log line. The bodies later slices plan (application, applicant,
+address, employment) nest far less than 32 levels.
+
+### D12. Null characters in JSON bodies (added after code review round 3)
+
+PostgreSQL text cannot hold the null character: a parameter containing U+0000
+fails with `invalid byte sequence for encoding "UTF8": 0x00` (SQLSTATE 22021),
+and `SELECT chr(0)` fails with "null character not permitted"; other control
+characters (`chr(1)`) store normally. `JSON.parse` accepts `"\u0000"` in a
+string, and body-parser's JSON parser adds no check (`JSON.parse` with an
+optional reviver only, `body-parser/lib/types/json.js`). class-validator's
+`IsString`, `IsNotEmpty` and `MaxLength` accept it too. So a sign-in username
+containing it passed validation, reached the lookup in `AuthService`, and the
+query failed: 500 and a stack trace in the error log. Sign-in is public and
+its limit is per username, so rotating usernames made it unlimited (eight
+different usernames gave eight 500s). Every later slice that saves request
+text (applicant names, addresses, notes) would hit the same failure.
+
+So the fix is one check for every JSON body rather than a rule per DTO field.
+`configureApp` registers one more middleware after `rejectDeepBodies` and
+before the D10 error middleware (`common/body-nul.ts`). For a JSON request
+(`req.is('application/json')`) whose parsed body is an object or array, it
+walks the body with an explicit stack (no recursion, like D11) and looks at
+every string value and every field name; on the first one containing U+0000 it
+calls `next(new BadRequestException("The request body must not contain null
+characters."))`. The D10 middleware passes that through unchanged and the
+problem-details filter answers 400 without logging it (D8). It runs after the
+depth check, so a body that is both too deep and contains U+0000 gets the
+nesting detail. Only the `\u0000` escape reaches this check: a raw 0x00 byte
+inside a JSON string is rejected by `JSON.parse` (control characters must be
+escaped) and gets D10's "could not be read" 400. Form bodies are not checked: no endpoint accepts them (the
+JSON-only routes answer 415 first, and no other route reads a body).
+
+As with D10 and D11, the check runs before routing and guards, so such a body
+sent to a protected route without a session gets 400, not 401. It reveals and
+changes nothing. Cost: one more walk over at most 100 KB, and no log line.
+Query strings and route parameters are not covered: today no route reads them,
+and later slices that read them validate them (a UUID route parameter through
+a UUID check, as `UsersService.findById` already does). A later slice that
+reads free text from a query string (for example a search by applicant name)
+must refuse U+0000 there too; see Risks.
+
 ## Risks / Trade-offs
 
 - [No PostgreSQL on the developer machine yet] → e2e tests fail fast with a
@@ -216,6 +324,9 @@ database; the seed idempotency test uses the test database.
   non-JSON error bodies as "service unavailable".
 - [Shared demo password] → synthetic data only; listed on the sign-in page and
   in the design notes as a known limitation.
+- [D12 covers JSON bodies only] → a later slice that reads free text from a
+  query string or route parameter must refuse U+0000 itself, or the database
+  answers 500 (design D12).
 - [Next 16 `proxy.ts` is new] → it is a convenience redirect only; if it
   misbehaves, the API 401 still protects data.
 

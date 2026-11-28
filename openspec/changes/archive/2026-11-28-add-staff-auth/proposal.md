@@ -58,7 +58,14 @@ API reachability.
 - `api-errors`: "Invalid input is rejected with field errors" (P4) now applies
   to bodies in a content type the endpoint accepts; a new requirement answers
   any other content type with 415 "Unsupported content type" before validation
-  (used by sign-in and sign-out).
+  (used by sign-in and sign-out); and a new requirement gives unreadable
+  bodies (malformed JSON, over 100 KB, unsupported encoding) a fixed 400, 413
+  or 415 instead of the parser's message or a 500 (added after code review
+  round 1); and a new requirement answers a JSON body nested more than 32
+  levels deep with a fixed 400 instead of a 500 (added after code review
+  round 2); and a new requirement answers a JSON body containing the null
+  character (U+0000) with a fixed 400 instead of a 500 (added after code
+  review round 3).
 
 ## Out of scope
 

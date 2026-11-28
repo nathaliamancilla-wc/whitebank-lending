@@ -29,6 +29,11 @@ parts the MVP uses.
 |---|---|
 | API endpoint, guard, service | `apps/api/src/<module>/` (one Nest module per feature) |
 | Cross-cutting API concerns (errors, request ID, auth) | `apps/api/src/common/` |
+| Route access: `@Public()`, `@Roles()`, `@CurrentUser()`, global session and role guards, throttle trackers, JSON-only guard | `apps/api/src/common/auth/` |
+| Sign-in, sign-out, current user, session token and cookie, auth config | `apps/api/src/auth/` |
+| Staff user entity, roles, landing queues, public user view | `apps/api/src/users/` |
+| Role work queues (referrals, approvals, bookings) | `apps/api/src/queues/` |
+| Database connection, migration list, `db:migrate`/`db:reset` commands | `apps/api/src/database/` |
 | Simulated external service (bureau, KYC/AML, core, e-sign, disbursement) | `apps/api/src/simulators/<provider>/`, implementing a port |
 | Port interface for an external system | `packages/contracts/src/` |
 | Database schema change | `apps/api/src/database/migrations/` (never edit an applied migration) |

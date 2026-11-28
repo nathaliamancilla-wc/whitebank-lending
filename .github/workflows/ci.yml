@@ -16,6 +16,29 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      # Same user, password and port as docker-compose.yml. A service container
+      # cannot run the compose init script, so it creates the test database itself.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: whitebank
+          POSTGRES_PASSWORD: whitebank
+          POSTGRES_DB: whitebank_lending_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U whitebank -d whitebank_lending_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Next fixes rewrite destinations at build time.
+      API_URL: http://localhost:4000
+      # Test-only values. Never real secrets.
+      DATABASE_URL_TEST: postgres://whitebank:whitebank@localhost:5432/whitebank_lending_test
+      SESSION_SECRET: test-only-session-secret-0123456789abcdef
+      DEMO_PASSWORD: demo-password-for-tests
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

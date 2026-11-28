@@ -4,7 +4,7 @@ context: |
   WhiteBank Lending MVP: a staff web console taking a personal loan from
   application through automated decision, referral review and approval, to
   booking in a simulated core bank. Web only, synthetic data only.
-  Stack: Node 22, NestJS 11, TypeScript 5, PostgreSQL 16, Next.js 16, React 19,
+  Stack: Node 26, NestJS 11, TypeScript 5, PostgreSQL 16, Next.js 16, React 19,
   Tailwind 4, Jest (API), Vitest (UI), pnpm + Turborepo.
   Agent guide and non-negotiables: AGENTS.md. Binding decisions: docs/adr/.
   Acceptance criteria IDs: docs/acceptance-criteria.md. Domain rules: docs/domain.md.
