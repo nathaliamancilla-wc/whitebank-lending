@@ -55,7 +55,10 @@ API reachability.
 - `platform-health`: the "Console shows API reachability" requirement moves
   from the home page to the public sign-in page, and the home page routes by
   session. The API `/health` requirement is unchanged and stays public.
-  `api-errors` is unchanged; it already covers the shape of 401, 403 and 429.
+- `api-errors`: "Invalid input is rejected with field errors" (P4) now applies
+  to bodies in a content type the endpoint accepts; a new requirement answers
+  any other content type with 415 "Unsupported content type" before validation
+  (used by sign-in and sign-out).
 
 ## Out of scope
 
@@ -82,7 +85,9 @@ ADR-002 R1–R8 as amended on 2026-11-28: R3 now lists sign-out as public,
 because sign-out must work with an expired cookie and only clears it, and
 allows Swagger docs only when `ENABLE_API_DOCS=true` (local development). Also R1
 (hashed passwords), R2 (HttpOnly cookie, short expiry), R4 (deny by default),
-R6 (actor from session only), R8 (UI hiding is convenience only). AGENTS.md non-negotiables 1, 2, 4, 13 and 15.
+R6 (actor from session only), R8 (UI hiding is convenience only). ADR-001 R1
+(authority stored and returned as integer centavos). AGENTS.md non-negotiables
+1, 2, 4, 5, 13 and 15.
 
 ## Impact
 
@@ -93,8 +98,8 @@ R6 (actor from session only), R8 (UI hiding is convenience only). AGENTS.md non-
   session-aware layout, API proxy; the home page changes.
 - `.github/workflows/ci.yml`: PostgreSQL service for end-to-end tests.
 - `.env.example`, `docker-compose.yml`: session secret, demo password, test database.
-- `docs/acceptance-criteria.md`: adds R6; P1 now also covers the console's
-  reachability display.
-- `docs/adr/002-...`: R3 amended to list sign-out as public.
-- `docs/domain.md`: usernames defined as `first.last`.
+- Already updated alongside this proposal: `docs/acceptance-criteria.md` (R6
+  added; P1 covers the console's reachability display), ADR-002 R3 (public
+  sign-out, dev-only Swagger), `docs/domain.md` (`first.last` usernames),
+  `docs/assumptions.md` (A-13 to A-16).
 - Local development and tests now need PostgreSQL running (`docker compose up -d`).

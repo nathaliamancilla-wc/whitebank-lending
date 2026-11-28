@@ -28,8 +28,8 @@ public: the health check, sign-in and sign-out.
 #### Scenario: R6 public routes stay open
 
 - **GIVEN** no session cookie
-- **WHEN** a client calls the health check, sign-in or sign-out
-- **THEN** the request is processed without a 401
+- **WHEN** a client calls the health check, signs in with valid credentials, or signs out
+- **THEN** the responses are 200, 200 and 204, with no 401
 
 ### Requirement: Routes must declare their roles
 
@@ -71,16 +71,6 @@ A signed-in user whose role is not among a route's declared roles SHALL receive
 - **WHEN** he calls the referrals queue endpoint directly
 - **THEN** the response is 403 problem details
 
-### Requirement: Auth routes accept JSON only
-
-Sign-in and sign-out SHALL accept only `application/json` request bodies, so a
-plain HTML form on another site cannot sign a user in or out.
-
-#### Scenario: R6 auth routes reject cross-site form posts
-
-- **WHEN** a form-encoded request is sent to sign-in or sign-out
-- **THEN** the response is 415 problem details and no session cookie is set or cleared
-
 ### Requirement: Identity comes only from the session
 
 The acting user and role SHALL be taken from the session alone. Identity or
@@ -92,6 +82,24 @@ ignored or rejected, never trusted.
 - **GIVEN** Paolo Tan (loan officer) is signed in
 - **WHEN** he calls the approvals queue with a header, and again with a query parameter, claiming the approver role
 - **THEN** each response is still 403 problem details
+
+### Requirement: General request limit is per signed-in user
+
+The general limit of 100 requests per minute SHALL be counted per signed-in
+user per route. The health check and sign-out SHALL be exempt from it. Requests
+without a valid session to a protected route share a count per route (they are
+refused with 401 anyway). Sign-in keeps its own per-username limit.
+
+#### Scenario: R6 one user cannot use up another user's request limit
+
+- **GIVEN** Paolo Tan has made 100 requests to the referrals queue within one minute and is now refused with 429
+- **WHEN** Andrea Lim, another loan officer, opens the same referrals queue in that minute
+- **THEN** her request succeeds
+
+#### Scenario: R6 health check and sign-out are never rate limited
+
+- **WHEN** a client without a session makes 150 health checks and 150 sign-outs within one minute
+- **THEN** every health check returns 200 and every sign-out returns 204
 
 ### Requirement: Refusals are logged without personal data
 

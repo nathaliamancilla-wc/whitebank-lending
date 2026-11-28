@@ -94,6 +94,25 @@ whatever address they come from.
 - **WHEN** the sixth user signs in
 - **THEN** the sign-in succeeds
 
+### Requirement: Sign-in and sign-out require JSON requests
+
+Sign-in and sign-out SHALL require `Content-Type: application/json` (sign-out
+sends an empty JSON object). A request with any other content type, or none,
+SHALL get 415 problem details titled "Unsupported content type" (detail as in
+the api-errors spec), so a plain
+HTML form on another site cannot sign a user in or out.
+
+#### Scenario: R1 sign-in and sign-out reject non-JSON requests
+
+- **WHEN** sign-in or sign-out is sent form-encoded, as plain text, as multipart, or with no content type
+- **THEN** each response is 415 problem details titled "Unsupported content type" and no session cookie is set or cleared
+
+#### Scenario: R1 console sign-out really ends the session
+
+- **GIVEN** a signed-in user in the console
+- **WHEN** they use the sign-out control
+- **THEN** the console sends a JSON sign-out request and goes to the sign-in page only after a 204; any other response shows an error and keeps them on the page
+
 ### Requirement: Current user
 
 The system SHALL return the signed-in user's identity, role, authority (if
@@ -110,10 +129,16 @@ any) and landing queue to a request carrying a valid session, for every role.
 - **WHEN** a request for the current user carries no session cookie
 - **THEN** the response is 401 problem details
 
+#### Scenario: R1 a changed role takes effect at once
+
+- **GIVEN** a signed-in user whose role is then changed in the system
+- **WHEN** their existing session is used
+- **THEN** the response reflects the new role, not the role they signed in with
+
 #### Scenario: R1 session of a removed user is refused
 
 - **GIVEN** a signed-in user whose account is then removed
-- **WHEN** their existing session is used on any protected route
+- **WHEN** their existing session is used on the current-user endpoint or a queue
 - **THEN** the response is 401 problem details
 
 ### Requirement: Session expiry and sign-out

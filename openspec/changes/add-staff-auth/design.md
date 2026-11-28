@@ -48,7 +48,8 @@ drops, migrates and seeds.
 ADR-002 R1 allows argon2 or bcrypt. bcryptjs is pure JavaScript, so it needs no
 native build on the dev environment or in CI. Comparison runs even when the
 username does not exist (against a fixed dummy hash), so response time does
-not reveal which usernames exist.
+not reveal which usernames exist. Always the async `bcrypt.compare`, never
+`compareSync`, so a hash never blocks the event loop for other staff.
 *Alternative:* argon2 (stronger against GPU attacks, but a native module; worth
 revisiting for production).
 
@@ -63,7 +64,7 @@ Path=/, `Max-Age=3600` (the same lifetime as the token's `exp`, both from one
 `SESSION_TTL_SECONDS = 3600` constant), `Secure` unless `COOKIE_SECURE=false`
 (fails closed: unset means Secure; only local http sets `false`). The guard re-reads the user from the
 database on each request, so a deleted user or a changed role takes effect
-immediately and the token never has to carry authority amounts.
+immediately (both tested) and the token never has to carry authority amounts.
 Route access: sign-in and sign-out are `@Public()` (sign-out must work with an
 expired cookie and only clears it); `/auth/me` declares all three roles.
 *Alternatives:* server-side session table (instant revocation, but another
@@ -83,6 +84,15 @@ A `@CurrentUser()` parameter decorator is the only way handlers get the actor.
 DTOs never declare actor or role fields, and the global `forbidNonWhitelisted`
 validation already rejects bodies that try to send them.
 
+The global limit (100/min) uses a tracker that verifies the session cookie
+itself (same secret and HS256 pin as the session service, since the
+ThrottlerGuard runs before the SessionGuard): a valid token is keyed
+`user:<sub>`, anything else `anon` (A-17). The throttler's storage key also
+includes the controller and handler, so counts are per user per route. The
+health check and sign-out carry `@SkipThrottle()`, so no one can make them
+return 429; the `anon` buckets then only hold requests to protected routes,
+which get 401 anyway. Sign-in has its own tracker.
+
 Global guards run in registration order, so `app.module.ts` registers
 `ThrottlerGuard`, then `SessionGuard`, then `RolesGuard`. Sign-in gets
 `@Throttle` at 5 per minute (A-14) with a custom tracker keyed on the
@@ -90,7 +100,16 @@ normalized username only, where the username is normalized exactly as
 the sign-in lookup does (string, trimmed, lower-cased; a missing or non-string
 value becomes an empty string, never a crash, and validation then answers 400).
 Guards run before validation, so the tracker cannot rely on the DTO's
-transform. This way a throttled attempt never reaches the
+transform. The JSON-only check for sign-in and sign-out is a guard
+(`JsonOnlyGuard`) applied to those two routes, so it runs before the
+ValidationPipe (in Express 5 a text/plain body leaves `req.body` undefined, and
+the pipe would otherwise answer 400). It runs after the ThrottlerGuard, so a
+415 attempt still counts: a form-encoded one against the username's bucket (a
+cross-site post can use up a colleague's allowance, within the A-14 risk); plain
+text, multipart or no content type leave `req.body` undefined and so count
+against one shared empty-username bucket. 415s
+on these public routes are not logged as refusals: they carry no user and no
+security signal beyond the 429s, which are logged. This way a throttled attempt never reaches the
 password check, guessing one account is blocked, and different staff never
 share a bucket. The client IP is deliberately not part of the key: behind the
 console's rewrite the API cannot learn the browser's real address (Next fills
@@ -119,7 +138,8 @@ no real route without roles ever ships.
 
 Next.js rewrites `/api/:path*` to the API URL. The browser only ever talks to
 the console's origin, so the cookie is first-party and no CORS is needed: the
-existing `enableCors({ credentials: true })` in `main.ts` is removed, and SameSite=Lax blocks cross-site form posts (CSRF). Server
+existing `enableCors({ credentials: true })` in `main.ts` is removed, and SameSite=Lax protects authenticated routes from cross-site form posts
+(the public sign-in and sign-out routes rely on the JSON-only check instead). Server
 components forward the incoming cookie when they call the API directly.
 The home page `/` redirects to the user's queue or to `/sign-in`; API
 reachability moves to the public sign-in page (platform-health MODIFIED, A-15),
@@ -147,7 +167,8 @@ switches from `req.originalUrl` to the route pattern too.
 
 Guards, uniqueness and later row locks need the real database, so e2e tests
 use `DATABASE_URL_TEST` (database `whitebank_lending_test`). Jest global setup
-runs migrations; each suite resets and seeds. CI adds a `postgres:16` service.
+runs migrations; each suite resets and seeds. E2E runs in band
+(`--runInBand`, one worker) because all suites share one test database. CI adds a `postgres:16` service.
 Unit tests (guards with fake requests, throttle key, filter logging) need no
 database; the seed idempotency test uses the test database.
 
@@ -166,17 +187,28 @@ database; the seed idempotency test uses the test database.
 - [Public sign-out allows a cross-site page to sign a user out; public sign-in
   allows login CSRF (signing a victim in as another account)] → low impact with
   synthetic data and a shared demo password. SameSite=Lax protects
-  authenticated routes but not these two; auth routes therefore accept JSON only
-  (415 for form posts), which a cross-site HTML form cannot send without a CORS
-  preflight the API never grants.
+  authenticated routes but not these two; sign-in and sign-out therefore require
+  `Content-Type: application/json` by allow-list (415 for anything else,
+  including no content type), which a cross-site HTML form cannot send and a
+  cross-site script cannot send without a CORS preflight the API never grants.
+  The console's sign-out sends `{}` as JSON.
 - [Per-username limit lets anyone who knows a colleague's username lock them
   out for up to a minute (A-14)] → acceptable for the demo; production would
   add per-IP limits at a trusted edge proxy and SSO.
 - [Password longer than 72 bytes is silently truncated by bcrypt] → the DTO
   caps the password at 72 bytes (`Buffer.byteLength`, 400 above that).
-- [Global 100/min throttle keys on `req.ip`, which behind the console is always
-  the Next server] → all staff share that bucket; ample for a single-user demo,
-  but it would need per-user keys at scale.
+- [Signed-out requests to a protected route share a bucket per route] → they
+  get 401 anyway; health and sign-out are exempt, and signed-in users each have
+  their own count per route (A-17). An anonymous flood can turn later
+  signed-out requests on that route into 429 instead of 401 for a minute; a page
+  refresh still reaches `proxy.ts`, which redirects to sign-in, because the
+  cookie expires with the token.
+- [Scripted sign-in lockout: about 6 bad attempts a minute per listed username
+  keeps that user locked out indefinitely] → accepted demo risk (A-14).
+- [429 log lines carry no user ID] → the ThrottlerGuard runs before the
+  SessionGuard; the request ID still traces them.
+- [Next fixes rewrite destinations at build time] → `API_URL` must be set when
+  `next build` runs (declared in `turbo.json` so strict env mode passes it).
 - [No overall cap on sign-in: rotating usernames means each attempt costs a
   cost-12 bcrypt compare (CPU) and allows password spraying] → known risk; a
   global sign-in cap needs a human-chosen number (deferred, A-14).

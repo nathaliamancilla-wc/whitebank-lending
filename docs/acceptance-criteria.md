@@ -15,7 +15,7 @@ if they disagree, domain.md wins and this file is fixed.
 - **R3** An approver calling the book API gets 403.
 - **R4** A user can't view or act on a case outside their role.
 - **R5** The user who prepared a booking (or an override) can't approve it, even with the right role.
-- **R6** Every API route requires sign-in unless explicitly public, refuses any role it doesn't name (deny by default), takes identity only from the session, and logs refusals without personal data.
+- **R6** Every API route requires sign-in unless explicitly public, refuses any role it doesn't name (deny by default), takes identity only from the session, logs refusals without personal data, and keeps one user's request volume from blocking another user.
 
 ## Application (A)
 
