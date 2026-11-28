@@ -60,7 +60,10 @@ API reachability.
   any other content type with 415 "Unsupported content type" before validation
   (used by sign-in and sign-out); and a new requirement gives unreadable
   bodies (malformed JSON, over 100 KB, unsupported encoding) a fixed 400, 413
-  or 415 instead of the parser's message or a 500 (added after code review).
+  or 415 instead of the parser's message or a 500 (added after code review
+  round 1); and a new requirement answers a JSON body nested more than 32
+  levels deep with a fixed 400 instead of a 500 (added after code review
+  round 2).
 
 ## Out of scope
 

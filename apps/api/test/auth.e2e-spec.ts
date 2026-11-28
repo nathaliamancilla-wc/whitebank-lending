@@ -288,6 +288,40 @@ describe('unreadable request bodies', () => {
     expect(res.body.detail).toBe("The request body's character set or content encoding is not supported.");
     expect(errorLog).not.toHaveBeenCalled();
   });
+
+  /** A sign-in body nested `levels` deep in total (the body itself is level 1) through the undeclared field `extra`. */
+  const nestedSignIn = (levels: number, username: string): string => {
+    let extra: unknown = { end: true };
+    for (let level = 3; level <= levels; level++) extra = { extra };
+    return JSON.stringify({ username, password: 'wrong-password', extra });
+  };
+  const TOO_DEEP = 'The request body is nested too deeply.';
+
+  it('P4: deeply nested body gets a plain 400', async () => {
+    const body = nestedSignIn(10_000, 'paolo.tan');
+    expect(Buffer.byteLength(body)).toBeLessThan(102_400);
+    const res = await postRaw(body);
+    expectProblem(res, 400);
+    expect(res.body.detail).toBe(TOO_DEEP);
+    expect(sessionCookie(res)).toBeUndefined();
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it('P4: a body at the nesting limit is validated as usual', async () => {
+    // 32 levels: passes the depth check, then validation rejects the undeclared field.
+    // (The only request in this describe that reaches the sign-in throttler.)
+    const atLimit = await postRaw(nestedSignIn(32, 'jose.santos'));
+    expectProblem(atLimit, 400);
+    expect(atLimit.body.detail).not.toBe(TOO_DEEP);
+    expect(atLimit.body.errors.map((e: { field: string }) => e.field)).toContain('extra');
+
+    // 33 levels: refused by the depth check.
+    const overLimit = await postRaw(nestedSignIn(33, 'jose.santos'));
+    expectProblem(overLimit, 400);
+    expect(overLimit.body.detail).toBe(TOO_DEEP);
+    expect(overLimit.body.errors).toBeUndefined();
+    expect(errorLog).not.toHaveBeenCalled();
+  });
 });
 
 describe('sign-in throttling: before credentials are checked', () => {

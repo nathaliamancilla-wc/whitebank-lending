@@ -2,6 +2,7 @@ import { BadRequestException, INestApplication, Logger, ValidationError, Validat
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import { rejectDeepBodies } from './common/body-depth';
 import { bodyReadErrors } from './common/body-read-errors';
 import { ProblemDetailsFilter } from './common/problem-details.filter';
 import { requestIdMiddleware } from './common/request-id.middleware';
@@ -28,6 +29,9 @@ export function configureApp(app: NestExpressApplication): void {
   // a fixed 400, 413 or 415 instead of the parser's message or a 500 (design D10).
   app.useBodyParser('json', { limit: '100kb' });
   app.useBodyParser('urlencoded', { extended: true, limit: '100kb' });
+  // A JSON body nested more than 32 levels gets a fixed 400 before validation,
+  // whose recursion it would otherwise overflow (design D11).
+  app.use(rejectDeepBodies);
   app.use(bodyReadErrors);
   app.useGlobalPipes(
     new ValidationPipe({

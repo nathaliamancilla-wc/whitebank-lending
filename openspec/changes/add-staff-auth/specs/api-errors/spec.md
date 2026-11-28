@@ -56,3 +56,23 @@ error.
 - **GIVEN** the sign-in endpoint
 - **WHEN** a client sends a JSON body larger than 100 KB
 - **THEN** the response is 413 problem details titled "Request too large" with the detail "The request body is too large.", and no error is logged
+
+### Requirement: Deeply nested request bodies are refused
+
+A JSON request body nested more than 32 levels deep (objects and arrays inside
+one another; the top-level object or array is level 1) SHALL get 400 problem
+details with the fixed detail "The request body is nested too deeply.", before
+any guard or validation runs. It SHALL NOT be answered with 500 or logged as a
+server error. A body nested 32 levels or fewer is validated as usual.
+
+#### Scenario: P4 deeply nested body gets a plain 400
+
+- **GIVEN** the sign-in endpoint
+- **WHEN** a client sends a JSON body under 100 KB whose objects are nested 10,000 levels deep
+- **THEN** the response is 400 problem details with the detail "The request body is nested too deeply.", and no error is logged
+
+#### Scenario: P4 a body at the nesting limit is validated as usual
+
+- **GIVEN** the sign-in endpoint
+- **WHEN** a client sends a JSON body nested exactly 32 levels deep through an undeclared field
+- **THEN** the response is the usual 400 with an `errors` entry naming that field, not the nesting detail

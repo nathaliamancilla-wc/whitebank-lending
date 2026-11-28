@@ -207,6 +207,40 @@ unreadable body sent to a protected route without a session gets 400, 413 or
 415, not ADR-002 R3's 401. Both reveal and change nothing, and both were 500s
 before this fix. "Over 100 KB" means more than 102,400 bytes.
 
+### D11. Deeply nested JSON bodies (added after code review round 2)
+
+The ValidationPipe always turns the body into a DTO instance with
+class-transformer's `plainToInstance` before validating, whether or not
+`transform` is on (`@nestjs/common/pipes/validation.pipe.js`, `transform()`),
+and class-transformer walks nested objects by recursion
+(`class-transformer/cjs/TransformOperationExecutor.js`, `transform`). A JSON
+sign-in body nested about 5,000 levels deep (about 30 KB, under the 100 KB
+limit) overflowed the stack: 500 and a stack trace in the error log. Sign-in is
+public and its limit is per username, so rotating usernames made it unlimited.
+`JSON.parse` itself copes (it parsed 16,000 levels), and body-parser's JSON
+parser has no depth option (`body-parser/lib/types/json.js`: `JSON.parse` with
+an optional reviver only). Its form parser already refuses more than 32 bracket
+levels (`a[b][c]…`, which is 33 object levels by the count below) with a 400
+(`body-parser/lib/types/urlencoded.js`, `depth` default 32), which the D10
+middleware turns into a fixed 400.
+
+So `configureApp` registers one more middleware after the two body parsers and
+before the D10 error middleware (`common/body-depth.ts`). For a JSON request
+(`req.is('application/json')`) whose parsed body is an object or array, it
+measures the nesting with an explicit stack (no recursion, so it cannot
+overflow itself) and stops as soon as the body passes `MAX_BODY_DEPTH = 32`, the
+form parser's default. Counting: the top-level object or array is level 1, so
+`{"a":{"b":1}}` is 2. Too deep → `next(new BadRequestException("The request
+body is nested too deeply."))`. The D10 middleware passes that through
+unchanged (it has no `expose`), and the problem-details filter answers 400
+without logging it (D8). Form bodies are left to the form parser's own limit.
+
+As with D10, the check runs before routing and guards, so a too-deep body wins
+over every later check: sent to a protected route without a session it gets
+400, not 401. It reveals and changes nothing. Cost: one walk over at most
+100 KB, and no log line. The bodies later slices plan (application, applicant,
+address, employment) nest far less than 32 levels.
+
 ## Risks / Trade-offs
 
 - [No PostgreSQL on the developer machine yet] → e2e tests fail fast with a

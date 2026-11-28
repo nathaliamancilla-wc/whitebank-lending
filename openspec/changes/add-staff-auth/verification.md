@@ -6,12 +6,12 @@ Node 26, PostgreSQL 16.16 (Homebrew), Chrome, API and console in dev mode.
 ## Automated (task 7.1)
 
 `pnpm build && pnpm typecheck && pnpm lint && pnpm test`, all green with
-PostgreSQL running: 102 tests (95 after task group 7, plus 7 from the code-review fixes in group 8).
+PostgreSQL running: 106 tests (95 after task group 7, plus 7 from the code-review fixes in group 8 and 4 from group 9).
 
 | Suite | Tests |
 |---|---|
-| API unit (Jest, `apps/api/src/**/*.spec.ts`) | 25 |
-| API end-to-end (Jest, real PostgreSQL, `apps/api/test/*.e2e-spec.ts`) | 52 |
+| API unit (Jest, `apps/api/src/**/*.spec.ts`) | 27 |
+| API end-to-end (Jest, real PostgreSQL, `apps/api/test/*.e2e-spec.ts`) | 54 |
 | Console (Vitest + Testing Library, `apps/backoffice/src/**/*.test.ts(x)`) | 25 |
 
 Each test that guards a security control was checked to fail when that
@@ -26,6 +26,20 @@ input" comes back, and the other two get 500. They pass with it restored.
 Against the built API (`node dist/main.js`): `{"username":` → 400 with the
 fixed detail; a 200 KB JSON body → 413 "Request too large"; a normal wrong
 sign-in → 401; sign-out → 204; no error lines in the API log.
+
+## Code-review fixes, round 2 (task group 9)
+
+The two new end-to-end tests fail with the task 9.2 wiring commented out:
+`P4: deeply nested body gets a plain 400` gets 500, and
+`P4: a body at the nesting limit is validated as usual` gets the field error
+instead of the nesting detail at 33 levels. Both pass with it restored.
+Against the built API (`node dist/main.js`): JSON sign-in bodies nested
+16,001 levels (96 KB) and 5,001 levels → 400 "The request body is nested too
+deeply."; 32 levels → the usual 400 field error; 33 levels → the nesting
+detail; eight 16,001-level bodies with eight different usernames → eight 400s
+(before the fix: eight 500s, each logging a stack trace); a nested JSON body
+to `/queues/referrals` without a session → 400 (D11 precedence); a normal
+wrong sign-in → 401; sign-out → 204; no error lines in the API log.
 
 ## Manual walk through the console (task 7.2)
 
