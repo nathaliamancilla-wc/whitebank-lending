@@ -241,6 +241,45 @@ over every later check: sent to a protected route without a session it gets
 100 KB, and no log line. The bodies later slices plan (application, applicant,
 address, employment) nest far less than 32 levels.
 
+### D12. Null characters in JSON bodies (added after code review round 3)
+
+PostgreSQL text cannot hold the null character: a parameter containing U+0000
+fails with `invalid byte sequence for encoding "UTF8": 0x00` (SQLSTATE 22021),
+and `SELECT chr(0)` fails with "null character not permitted"; other control
+characters (`chr(1)`) store normally. `JSON.parse` accepts `"\u0000"` in a
+string, and body-parser's JSON parser adds no check (`JSON.parse` with an
+optional reviver only, `body-parser/lib/types/json.js`). class-validator's
+`IsString`, `IsNotEmpty` and `MaxLength` accept it too. So a sign-in username
+containing it passed validation, reached the lookup in `AuthService`, and the
+query failed: 500 and a stack trace in the error log. Sign-in is public and
+its limit is per username, so rotating usernames made it unlimited (eight
+different usernames gave eight 500s). Every later slice that saves request
+text (applicant names, addresses, notes) would hit the same failure.
+
+So the fix is one check for every JSON body rather than a rule per DTO field.
+`configureApp` registers one more middleware after `rejectDeepBodies` and
+before the D10 error middleware (`common/body-nul.ts`). For a JSON request
+(`req.is('application/json')`) whose parsed body is an object or array, it
+walks the body with an explicit stack (no recursion, like D11) and looks at
+every string value and every field name; on the first one containing U+0000 it
+calls `next(new BadRequestException("The request body must not contain null
+characters."))`. The D10 middleware passes that through unchanged and the
+problem-details filter answers 400 without logging it (D8). It runs after the
+depth check, so a body that is both too deep and contains U+0000 gets the
+nesting detail. Only the `\u0000` escape reaches this check: a raw 0x00 byte
+inside a JSON string is rejected by `JSON.parse` (control characters must be
+escaped) and gets D10's "could not be read" 400. Form bodies are not checked: no endpoint accepts them (the
+JSON-only routes answer 415 first, and no other route reads a body).
+
+As with D10 and D11, the check runs before routing and guards, so such a body
+sent to a protected route without a session gets 400, not 401. It reveals and
+changes nothing. Cost: one more walk over at most 100 KB, and no log line.
+Query strings and route parameters are not covered: today no route reads them,
+and later slices that read them validate them (a UUID route parameter through
+a UUID check, as `UsersService.findById` already does). A later slice that
+reads free text from a query string (for example a search by applicant name)
+must refuse U+0000 there too; see Risks.
+
 ## Risks / Trade-offs
 
 - [No PostgreSQL on the developer machine yet] → e2e tests fail fast with a
@@ -285,6 +324,9 @@ address, employment) nest far less than 32 levels.
   non-JSON error bodies as "service unavailable".
 - [Shared demo password] → synthetic data only; listed on the sign-in page and
   in the design notes as a known limitation.
+- [D12 covers JSON bodies only] → a later slice that reads free text from a
+  query string or route parameter must refuse U+0000 itself, or the database
+  answers 500 (design D12).
 - [Next 16 `proxy.ts` is new] → it is a convenience redirect only; if it
   misbehaves, the API 401 still protects data.
 

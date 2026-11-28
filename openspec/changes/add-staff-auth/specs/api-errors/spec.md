@@ -6,9 +6,9 @@
 
 The API SHALL reject a request body that fails validation, or that contains
 fields the endpoint does not declare, with HTTP 400 and an `errors` list of
-`{ field, messages }`. This applies to bodies sent in a content type the
-endpoint accepts; a body in a content type the endpoint does not accept is
-rejected with 415 before validation.
+`{ field, messages }`. A body in a content type the endpoint does not accept
+gets 415 instead, and a body the requirements below refuse before validation
+gets their fixed answer.
 
 #### Scenario: P4 invalid body returns field-level errors
 
@@ -76,3 +76,23 @@ server error. A body nested 32 levels or fewer is validated as usual.
 - **GIVEN** the sign-in endpoint
 - **WHEN** a client sends a JSON body nested exactly 32 levels deep through an undeclared field
 - **THEN** the response is the usual 400 with an `errors` entry naming that field, not the nesting detail
+
+### Requirement: Null characters in request bodies are refused
+
+A JSON request body containing the null character (U+0000, the `\u0000`
+escape) in any string value or field name, at any nesting level, SHALL get 400
+problem details with the fixed detail "The request body must not contain null
+characters." before any guard or validation runs, never 500 or an error log.
+A body also nested too deeply gets the nesting detail instead.
+
+#### Scenario: P4 null character in a body field gets a plain 400
+
+- **GIVEN** the sign-in endpoint
+- **WHEN** a client sends a JSON body whose username contains a null character
+- **THEN** the response is 400 problem details with the detail "The request body must not contain null characters.", no session cookie is set, and no error is logged
+
+#### Scenario: P4 null character anywhere in the body is refused
+
+- **GIVEN** the sign-in endpoint
+- **WHEN** a client sends a JSON body with a null character in the password, in the name of an undeclared field, or in a string nested inside an undeclared field
+- **THEN** each response is 400 problem details with that detail and no `errors` list

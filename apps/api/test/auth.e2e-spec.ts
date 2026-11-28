@@ -322,6 +322,44 @@ describe('unreadable request bodies', () => {
     expect(overLimit.body.errors).toBeUndefined();
     expect(errorLog).not.toHaveBeenCalled();
   });
+
+  const NUL_DETAIL = 'The request body must not contain null characters.';
+
+  it('P4: null character in a body field gets a plain 400', async () => {
+    // paolo.tan: 2 requests here (the 10,000-level one above never reaches the throttler).
+    for (const username of ['paolo.tan\u0000', ' \u0000 ']) {
+      const res = await postRaw(JSON.stringify({ username, password: 'wrong-password' }));
+      expectProblem(res, 400);
+      expect(res.body.detail).toBe(NUL_DETAIL);
+      expect(sessionCookie(res)).toBeUndefined();
+    }
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it('P4: null character anywhere in the body is refused', async () => {
+    // ella.reyes: 3 requests that could reach the throttler, so at most 3 even without the fix.
+    const bodies = [
+      { username: 'ella.reyes', password: 'wrong\u0000password' },
+      { username: 'ella.reyes', password: 'wrong-password', 'ext\u0000ra': 1 },
+      { username: 'ella.reyes', password: 'wrong-password', extra: { a: { b: ['x\u0000'] } } },
+    ];
+    for (const body of bodies) {
+      const res = await postRaw(JSON.stringify(body));
+      expectProblem(res, 400);
+      expect(res.body.detail).toBe(NUL_DETAIL);
+      expect(res.body.errors).toBeUndefined();
+    }
+
+    // Too deep and containing U+0000: the depth check runs first.
+    const deep = JSON.parse(nestedSignIn(33, 'ella.reyes')) as Record<string, unknown>;
+    let inner = deep.extra as Record<string, unknown>;
+    while (typeof inner.extra === 'object') inner = inner.extra as Record<string, unknown>;
+    inner.end = 'x\u0000';
+    const both = await postRaw(JSON.stringify(deep));
+    expectProblem(both, 400);
+    expect(both.body.detail).toBe(TOO_DEEP);
+    expect(errorLog).not.toHaveBeenCalled();
+  });
 });
 
 describe('sign-in throttling: before credentials are checked', () => {

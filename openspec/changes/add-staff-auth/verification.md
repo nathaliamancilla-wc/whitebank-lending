@@ -6,12 +6,12 @@ Node 26, PostgreSQL 16.16 (Homebrew), Chrome, API and console in dev mode.
 ## Automated (task 7.1)
 
 `pnpm build && pnpm typecheck && pnpm lint && pnpm test`, all green with
-PostgreSQL running: 106 tests (95 after task group 7, plus 7 from the code-review fixes in group 8 and 4 from group 9).
+PostgreSQL running: 110 tests (95 after task group 7, plus 7 from the code-review fixes in group 8, 4 from group 9 and 4 from group 10).
 
 | Suite | Tests |
 |---|---|
-| API unit (Jest, `apps/api/src/**/*.spec.ts`) | 27 |
-| API end-to-end (Jest, real PostgreSQL, `apps/api/test/*.e2e-spec.ts`) | 54 |
+| API unit (Jest, `apps/api/src/**/*.spec.ts`) | 29 |
+| API end-to-end (Jest, real PostgreSQL, `apps/api/test/*.e2e-spec.ts`) | 56 |
 | Console (Vitest + Testing Library, `apps/backoffice/src/**/*.test.ts(x)`) | 25 |
 
 Each test that guards a security control was checked to fail when that
@@ -40,6 +40,23 @@ detail; eight 16,001-level bodies with eight different usernames → eight 400s
 (before the fix: eight 500s, each logging a stack trace); a nested JSON body
 to `/queues/referrals` without a session → 400 (D11 precedence); a normal
 wrong sign-in → 401; sign-out → 204; no error lines in the API log.
+
+## Code-review fixes, round 3 (task group 10)
+
+The two new end-to-end tests fail with the task 10.2 wiring absent:
+`P4: null character in a body field gets a plain 400` gets 500 (the
+PostgreSQL error `invalid byte sequence for encoding "UTF8": 0x00`), and
+`P4: null character anywhere in the body is refused` gets 401 for U+0000 in
+the password. Both pass with it. Against the built API (`node dist/main.js`):
+eight JSON sign-in bodies with eight different usernames containing U+0000 →
+eight 400s "The request body must not contain null characters." (before the
+fix: eight 500s, each logging a stack trace); U+0000 in a field name sent to
+`/queues/referrals` without a session → the same 400 (D12 precedence); a raw
+0x00 byte inside a JSON string → the D10 "could not be read" 400; U+0001 in a
+username → the normal 401; a normal wrong sign-in → 401; sign-out → 204; a real
+sign-in and its queue → 200; the round-3 edge-case probe set re-run (bodies,
+content types, encodings, paths, cookies) → no 500; no error lines in the API
+log.
 
 ## Manual walk through the console (task 7.2)
 

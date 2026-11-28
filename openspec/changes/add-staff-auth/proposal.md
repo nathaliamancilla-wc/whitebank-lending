@@ -63,7 +63,9 @@ API reachability.
   or 415 instead of the parser's message or a 500 (added after code review
   round 1); and a new requirement answers a JSON body nested more than 32
   levels deep with a fixed 400 instead of a 500 (added after code review
-  round 2).
+  round 2); and a new requirement answers a JSON body containing the null
+  character (U+0000) with a fixed 400 instead of a 500 (added after code
+  review round 3).
 
 ## Out of scope
 

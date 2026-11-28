@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { rejectDeepBodies } from './common/body-depth';
+import { rejectNulInBodies } from './common/body-nul';
 import { bodyReadErrors } from './common/body-read-errors';
 import { ProblemDetailsFilter } from './common/problem-details.filter';
 import { requestIdMiddleware } from './common/request-id.middleware';
@@ -32,6 +33,9 @@ export function configureApp(app: NestExpressApplication): void {
   // A JSON body nested more than 32 levels gets a fixed 400 before validation,
   // whose recursion it would otherwise overflow (design D11).
   app.use(rejectDeepBodies);
+  // A JSON body containing U+0000 gets a fixed 400 here, since PostgreSQL text
+  // cannot hold it and the query would fail with a 500 (design D12).
+  app.use(rejectNulInBodies);
   app.use(bodyReadErrors);
   app.useGlobalPipes(
     new ValidationPipe({
