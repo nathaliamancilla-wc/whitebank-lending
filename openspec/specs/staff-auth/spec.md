@@ -144,7 +144,9 @@ any) and landing queue to a request carrying a valid session, for every role.
 ### Requirement: Session expiry and sign-out
 
 A session SHALL expire 1 hour after sign-in. Signing out SHALL clear the
-session cookie and SHALL work even when the session has already expired.
+session cookie and SHALL work even when the session has already expired. A
+session token without a numeric expiry SHALL be refused, even when correctly
+signed.
 
 #### Scenario: R1 session lasts one hour
 
@@ -162,6 +164,12 @@ session cookie and SHALL work even when the session has already expired.
 - **GIVEN** a session cookie whose contents were altered
 - **WHEN** it is used on any protected route
 - **THEN** the response is 401 problem details
+
+#### Scenario: R1 session without an expiry is refused
+
+- **GIVEN** a session token signed with the real secret whose `exp` claim is missing, and another whose `exp` is the string "9999999999"
+- **WHEN** each is used on the current-user endpoint
+- **THEN** each response is 401 problem details
 
 #### Scenario: R1 sign-out clears the session
 
