@@ -1,5 +1,6 @@
 import type { StaffRole } from '../users/staff-role';
 import type { CaseStatus } from './case-status';
+import type { CaseBookingParts } from './case-booking.view';
 import type { DecisionView } from './decision.view';
 
 /** One history entry as the API returns it (case-lifecycle spec). */
@@ -17,7 +18,7 @@ export interface CaseHistoryView {
  * "View a case with its history"). Money in integer centavos (ADR-001 R1);
  * dates as ISO strings, `birthDate` as `YYYY-MM-DD`.
  */
-export interface CaseView {
+export interface CaseView extends CaseBookingParts {
   id: string;
   reference: string;
   status: CaseStatus;

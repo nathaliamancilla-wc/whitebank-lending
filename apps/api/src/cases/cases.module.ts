@@ -14,6 +14,6 @@ import { LoanCase } from './loan-case.entity';
   imports: [TypeOrmModule.forFeature([LoanCase, CaseHistoryEntry]), ApplicantsModule, DecisionModule],
   controllers: [CasesController],
   providers: [CaseTransitionService, CasesService, CaseDecisionService],
-  exports: [CaseTransitionService, CaseDecisionService],
+  exports: [CaseTransitionService, CaseDecisionService, CasesService],
 })
 export class CasesModule {}

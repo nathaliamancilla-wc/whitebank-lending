@@ -2,6 +2,7 @@ import { type INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
 import type { DataSource } from 'typeorm';
 import { SEED_APPLICANTS } from '../src/database/seed/applicants';
+import { approve, signedCase } from './booking';
 import { insertCaseInStatus, MARIA_ID, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { cookieFor, createTestApp, expectProblem } from './helpers';
@@ -113,6 +114,25 @@ describe('reading a case', () => {
       const again = await request(fresh.getHttpServer()).get(`/cases/${created.id}`).set('Cookie', await cookieFor(fresh, 'paolo.tan'));
       expect(again.status).toBe(200);
       expect(again.body).toEqual(created);
+    } finally {
+      await fresh.close();
+    }
+  });
+
+  it('A3: a disbursed case reads the same after a restart', async () => {
+    const [marco, ella] = [await cookieFor(app, 'marco.bautista'), await cookieFor(app, 'ella.reyes')];
+    const id = await signedCase(app, paolo, { maker: marco });
+    const approved = await approve(app, ella, id);
+    expect(approved.status).toBe(200);
+    expect(approved.body.status).toBe('DISBURSED');
+
+    const fresh = await createTestApp();
+    try {
+      const again = await request(fresh.getHttpServer()).get(`/cases/${id}`).set('Cookie', await cookieFor(fresh, 'marco.bautista'));
+      expect(again.status).toBe(200);
+      for (const part of ['offer', 'bookingChecklist', 'booking', 'loanAccount', 'disbursement', 'bookingAttempts', 'history', 'status']) {
+        expect(again.body[part]).toEqual(approved.body[part]);
+      }
     } finally {
       await fresh.close();
     }

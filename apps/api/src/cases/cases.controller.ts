@@ -1,24 +1,17 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user';
 import { CurrentUser } from '../common/auth/current-user.decorator';
 import { JsonOnlyGuard } from '../common/auth/json-only.guard';
 import { Roles } from '../common/auth/roles.decorator';
-import { fieldError } from '../common/field-error';
-import { routePattern } from '../common/problem-details.filter';
 import type { RequestWithId } from '../common/request-id.middleware';
 import type { CaseListItemView, CaseView } from './case.view';
-import { CasesService } from './cases.service';
+import { caseIdPipe } from './case-id.pipe';
+import { CasesService, traceOf } from './cases.service';
 import { CreateCaseDto } from './dto/create-case.dto';
 import { IdempotencyKey } from './idempotency-key.pipe';
 
-/**
- * Case IDs in routes must be UUIDs (design D7, carrying add-staff-auth D12):
- * anything else, including an encoded null character, gets 400 naming `id`
- * before any database query.
- */
-const caseIdPipe = new ParseUUIDPipe({ exceptionFactory: () => fieldError('id', 'The case ID must be a UUID.') });
 
 @ApiTags('cases')
 @Controller('cases')
@@ -69,6 +62,6 @@ export class CasesController {
   }
 
   private trace(req: RequestWithId) {
-    return { requestId: req.requestId as string, clientRequestId: req.clientRequestId, method: req.method, route: routePattern(req) };
+    return traceOf(req);
   }
 }

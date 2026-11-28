@@ -50,9 +50,9 @@ preparing and approving go in `apps/api/test/booking.ts`.
 
 ## 4. Offer and simulated borrower action (API)
 
-- [ ] 4.1 Add `offers/offer-terms.ts` and the offer view (design D9); extend `CaseView` with `offer` (computed in `APPROVED`, stored from `SIGNED`, null before); move the case-ID pipe to `cases/case-id.pipe.ts`; make `assertVisible` public; export `CasesService` and `CaseTransitionService` from `CasesModule`
-- [ ] 4.2 Add `OffersModule` with `POST /cases/:id/offer/acceptance` and `POST /cases/:id/offer/decline` (design D1, D5, D10, D11): officer role, JSON only, empty DTO, visibility check, locked step with `esign-<caseId>`, reply check, 503 on e-signature failure; register in `AppModule`
-- [ ] 4.3 E2e tests in `apps/api/test/loan-offers.e2e-spec.ts`, all passing:
+- [x] 4.1 Add `offers/offer-terms.ts` and the offer view (design D9); extend `CaseView` with `offer` (computed in `APPROVED`, stored from `SIGNED`, null before); move the case-ID pipe to `cases/case-id.pipe.ts`; make `assertVisible` public; export `CasesService` and `CaseTransitionService` from `CasesModule`
+- [x] 4.2 Add `OffersModule` with `POST /cases/:id/offer/acceptance` and `POST /cases/:id/offer/decline` (design D1, D5, D10, D11): officer role, JSON only, empty DTO, visibility check, locked step with `esign-<caseId>`, reply check, 503 on e-signature failure; register in `AppModule`
+- [x] 4.3 E2e tests in `apps/api/test/loan-offers.e2e-spec.ts`, all passing:
   - `B5: Maria's auto-approved case shows its offer`
   - `B5: a referred or declined case has no offer`
   - `B6: acceptance and signature move the case to Signed`
@@ -68,9 +68,9 @@ preparing and approving go in `apps/api/test/booking.ts`.
 
 ## 5. Prepare and reject a booking; maker-checker (API)
 
-- [ ] 5.1 Add `booking/checklist.ts`, the checklist view on `CaseView` (design D9), the prepare DTO (nested `@Equals(true)` items) and the reject DTO (trimmed reason, 1–500 characters)
-- [ ] 5.2 Add `BookingModule` with `POST /cases/:id/booking` and `POST /cases/:id/booking/rejection` (design D1, D5, D9, D10, D11): loan operations role, JSON only, locked step, server re-check of the checklist, maker rule by stored user ID with the D14 warn line (a case with no preparation answers 409, never 500); booking view (maker, checker, outcome, reason) on `CaseView`; register in `AppModule`
-- [ ] 5.3 E2e tests in `apps/api/test/loan-booking.e2e-spec.ts`, all passing:
+- [x] 5.1 Add `booking/checklist.ts`, the checklist view on `CaseView` (design D9), the prepare DTO (nested `@Equals(true)` items) and the reject DTO (trimmed reason, 1–500 characters)
+- [x] 5.2 Add `BookingModule` with `POST /cases/:id/booking` and `POST /cases/:id/booking/rejection` (design D1, D5, D9, D10, D11): loan operations role, JSON only, locked step, server re-check of the checklist, maker rule by stored user ID with the D14 warn line (a case with no preparation answers 409, never 500); booking view (maker, checker, outcome, reason) on `CaseView`; register in `AppModule`
+- [x] 5.3 E2e tests in `apps/api/test/loan-booking.e2e-spec.ts`, all passing:
   - `B1: a signed case passes every checklist item`
   - `B1: an unsigned case fails the signature items`
   - `B1: the maker prepares a signed case`
@@ -82,9 +82,9 @@ preparing and approving go in `apps/api/test/booking.ts`.
 
 ## 6. Approve, book, disburse, fail and retry (API)
 
-- [ ] 6.1 Add `booking/keys.ts`, `booking/core-reply.ts` (design D7 checks; unit tests in `core-reply.spec.ts`: a valid reply passes; a wrong principal, rate, interest, row count, row sum, date order, extra key or unsafe number each fails) and `BookingSteps` (booking step and disbursement step per design D5, attempts and transitions in one transaction, D14 warn lines)
-- [ ] 6.2 Add `POST /cases/:id/booking/approval`, `POST /cases/:id/booking/retry` and `POST /cases/:id/disbursement/retry` (design D5, D10); loan account, schedule, disbursement and attempts on `CaseView`, each marked `simulated: true`
-- [ ] 6.3 E2e tests in `apps/api/test/loan-booking.e2e-spec.ts`, all passing:
+- [x] 6.1 Add `booking/keys.ts`, `booking/core-reply.ts` (design D7 checks; unit tests in `core-reply.spec.ts`: a valid reply passes; a wrong principal, rate, interest, row count, row sum, date order, extra key or unsafe number each fails) and `BookingSteps` (booking step and disbursement step per design D5, attempts and transitions in one transaction, D14 warn lines)
+- [x] 6.2 Add `POST /cases/:id/booking/approval`, `POST /cases/:id/booking/retry` and `POST /cases/:id/disbursement/retry` (design D5, D10); loan account, schedule, disbursement and attempts on `CaseView`, each marked `simulated: true`
+- [x] 6.3 E2e tests in `apps/api/test/loan-booking.e2e-spec.ts`, all passing:
   - `R5: the maker's own approval is refused` (approve and reject: 403, no attempt, no core record for `book-<caseId>`; the warn line has request ID, route, user ID and case ID only)
   - `R5: roles swapped, the rule still holds`
   - `B2: maker prepares, checker approves: one account, one schedule, one disbursement`
@@ -105,13 +105,13 @@ preparing and approving go in `apps/api/test/booking.ts`.
   - `B6: booking records cannot be changed or removed` (UPDATE and DELETE on each of the six tables → "<that table> is append-only"; TRUNCATE ... CASCADE on each → any "<table> is append-only", design D3)
   - `P4: booking actions refuse non-JSON and extra fields`
   - `R3: an approver or loan officer cannot use the booking API`
-- [ ] 6.4 E2e test in `apps/api/test/simulators.e2e-spec.ts`: `X2: a stuck core cannot hang a booking` (default 3 s timeout; approval answers within 5 s with `BOOKING_FAILED`); verify it passes
+- [x] 6.4 E2e test in `apps/api/test/simulators.e2e-spec.ts`: `X2: a stuck core cannot hang a booking` (default 3 s timeout; approval answers within 5 s with `BOOKING_FAILED`); verify it passes
 
 ## 7. Queues, case view and access control (API)
 
-- [ ] 7.1 Fill the bookings queue (design D12) and update the work-queues wording; e2e tests in `apps/api/test/queues.e2e-spec.ts`: `B2: the bookings queue shows each stage`; the existing queue tests still pass
-- [ ] 7.2 E2e test in `apps/api/test/cases-read.e2e-spec.ts`: `A3: a disbursed case reads the same after a restart` (second app instance on the same database); verify it passes
-- [ ] 7.3 Update the access-control wording "until the referral-approval change" (spec only; the existing R4 tests are unchanged and must pass). Extend `R6: protected route without a session is refused` in `apps/api/test/access-control.e2e-spec.ts` with the seven new routes; verify it and `R6: every registered route is public or declares roles` pass
+- [x] 7.1 Fill the bookings queue (design D12) and update the work-queues wording; e2e tests in `apps/api/test/queues.e2e-spec.ts`: `B2: the bookings queue shows each stage`; the existing queue tests still pass
+- [x] 7.2 E2e test in `apps/api/test/cases-read.e2e-spec.ts`: `A3: a disbursed case reads the same after a restart` (second app instance on the same database); verify it passes
+- [x] 7.3 Update the access-control wording "until the referral-approval change" (spec only; the existing R4 tests are unchanged and must pass). Extend `R6: protected route without a session is refused` in `apps/api/test/access-control.e2e-spec.ts` with the seven new routes; verify it and `R6: every registered route is public or declares roles` pass
 
 ## 8. Console
 

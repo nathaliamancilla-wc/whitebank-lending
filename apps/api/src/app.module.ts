@@ -1,4 +1,3 @@
-import { ProviderCallModule } from './common/bounded-call';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -6,7 +5,9 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ApplicantsModule } from './applicants/applicants.module';
 import { AuthModule } from './auth/auth.module';
+import { BookingModule } from './booking/booking.module';
 import { CasesModule } from './cases/cases.module';
+import { ProviderCallModule } from './common/bounded-call';
 import { SessionService } from './auth/session.service';
 import { RolesGuard } from './common/auth/roles.guard';
 import { SessionGuard } from './common/auth/session.guard';
@@ -14,6 +15,7 @@ import { globalThrottleTracker } from './common/auth/throttle-trackers';
 import { dataSourceOptions } from './database/data-source';
 import { databaseUrl } from './database/database-url';
 import { HealthController } from './health/health.controller';
+import { OffersModule } from './offers/offers.module';
 import { QueuesModule } from './queues/queues.module';
 import { SimulatorsModule } from './simulators/simulators.module';
 import { UsersModule } from './users/users.module';
@@ -37,6 +39,8 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     QueuesModule,
     SimulatorsModule,
+    OffersModule,
+    BookingModule,
     ApplicantsModule,
     CasesModule,
     // General limit: 100 requests per minute per signed-in user per route (A-17).

@@ -1,5 +1,6 @@
 import { type INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
+import { approve, setFault, signedCase, withTimeout } from './booking';
 import { staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { cookieFor, createTestApp, expectProblem } from './helpers';
@@ -92,4 +93,29 @@ describe('simulator controls', () => {
     }
     await request(app.getHttpServer()).put('/simulators/core').set('Cookie', paolo).send({ fault: 'none' }).expect(200);
   });
+});
+
+describe('a stuck core with the default timeout', () => {
+  withTimeout(undefined);
+  let app: INestApplication;
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('X2: a stuck core cannot hang a booking', async () => {
+    const [paolo, marco, ella] = await Promise.all(['paolo.tan', 'marco.bautista', 'ella.reyes'].map((u) => cookieFor(app, u)));
+    const id = await signedCase(app, paolo, { maker: marco }); // decided and prepared before the core is stuck
+    await setFault(app, ella, 'core', 'timeout');
+    const started = Date.now();
+    const res = await approve(app, ella, id);
+    const elapsed = Date.now() - started;
+    await setFault(app, ella, 'core', 'none');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('BOOKING_FAILED');
+    expect(elapsed).toBeGreaterThanOrEqual(2900);
+    expect(elapsed).toBeLessThan(5000);
+  }, 15_000);
 });
