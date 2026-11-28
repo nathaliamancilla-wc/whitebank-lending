@@ -1,9 +1,12 @@
 import { DataSource, DataSourceOptions } from 'typeorm';
+import { Applicant } from '../applicants/applicant.entity';
+import { CaseHistoryEntry } from '../cases/case-history-entry.entity';
+import { LoanCase } from '../cases/loan-case.entity';
 import { StaffUser } from '../users/staff-user.entity';
 import { MIGRATIONS } from './migrations';
 
 /** Entities mapped by TypeORM. Each module adds its entity here. */
-export const ENTITIES: Function[] = [StaffUser];
+export const ENTITIES: Function[] = [StaffUser, Applicant, LoanCase, CaseHistoryEntry];
 
 /**
  * Shared TypeORM options. The schema changes only through migrations

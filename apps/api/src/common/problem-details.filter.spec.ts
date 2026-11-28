@@ -39,6 +39,18 @@ describe('ProblemDetailsFilter', () => {
     expect(filter.toProblem(new ConflictException('Already booked.'), req).status).toBe(409);
   });
 
+  it('B7: a refused transition is 409 problem details', () => {
+    // The exact exception CaseTransitionService throws for an illegal move.
+    const p = filter.toProblem(new ConflictException('This case is SUBMITTED and cannot move to BOOKED.'), req);
+    expect(p).toMatchObject({
+      status: 409,
+      title: 'Conflict',
+      detail: 'This case is SUBMITTED and cannot move to BOOKED.',
+      requestId: 'req-12345678',
+    });
+    expect(p.type).toContain('409');
+  });
+
   it('hides the internals of unexpected errors', () => {
     const p = filter.toProblem(new Error('connection string postgres://secret@db leaked'), req);
     expect(p.status).toBe(500);

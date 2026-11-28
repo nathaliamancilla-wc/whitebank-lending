@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import type { INestApplication, ModuleMetadata } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -80,4 +81,29 @@ export function expectProblem(res: Response, status: number): void {
   if (res.body.status !== status || typeof res.body.requestId !== 'string') {
     throw new Error(`Malformed problem body: ${JSON.stringify(res.body)}`);
   }
+}
+
+/** Signs `username` in with the demo password and returns the `wb_session=<token>` cookie pair. */
+export async function cookieFor(app: INestApplication, username: string): Promise<string> {
+  const res = await signIn(app, username);
+  const cookie = sessionCookie(res);
+  if (res.status !== 200 || !cookie) throw new Error(`Sign-in as ${username} failed: ${res.status}`);
+  return cookie;
+}
+
+/** A session cookie signed with the real secret but carrying no `exp` claim. */
+export function noExpirySessionCookie(userId: string, role: string): string {
+  const token = new JwtService({ secret: process.env.SESSION_SECRET }).sign({ sub: userId, role }, { algorithm: 'HS256' });
+  return `${SESSION_COOKIE}=${token}`;
+}
+
+/**
+ * A session cookie signed with the real secret whose `exp` is a string. Built by
+ * hand: jsonwebtoken.sign refuses a non-number `exp`.
+ */
+export function stringExpirySessionCookie(userId: string, role: string): string {
+  const enc = (v: object) => Buffer.from(JSON.stringify(v)).toString('base64url');
+  const body = `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub: userId, role, exp: '9999999999' })}`;
+  const signature = createHmac('sha256', process.env.SESSION_SECRET as string).update(body).digest('base64url');
+  return `${SESSION_COOKIE}=${body}.${signature}`;
 }

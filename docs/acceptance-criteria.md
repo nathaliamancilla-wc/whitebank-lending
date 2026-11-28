@@ -50,6 +50,7 @@ if they disagree, domain.md wins and this file is fixed.
 - **B4** A repeated or double-clicked booking returns the same account and creates no duplicate disbursement.
 - **B5** Case status, decision record, loan account, schedule and disbursement all agree.
 - **B6** Every state change appears in the history: who did what, and when.
+- **B7** Status changes only along the transitions in `docs/domain.md` §9; any other change is refused with 409 and changes nothing.
 
 ## Failure (X)
 
@@ -69,4 +70,4 @@ Already built in step 0.1; seeded as specs in `openspec/specs/`.
 - **P1** The API reports its health without authentication, and the console shows anyone whether the API is reachable.
 - **P2** Every response carries a request ID; a safe caller-supplied ID is reused, an unsafe one is replaced.
 - **P3** Every error is RFC 9457 problem details with the request ID; unexpected errors reveal no internals.
-- **P4** Invalid request bodies are rejected with field-level errors; undeclared fields are rejected.
+- **P4** Invalid requests (bodies and route parameters such as case IDs) are rejected with field-level errors; undeclared fields are rejected; a body in another content type, unreadable, nested too deeply or containing null characters gets a fixed 4xx answer, never a 500.

@@ -3,7 +3,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ApplicantsModule } from './applicants/applicants.module';
 import { AuthModule } from './auth/auth.module';
+import { CasesModule } from './cases/cases.module';
 import { SessionService } from './auth/session.service';
 import { RolesGuard } from './common/auth/roles.guard';
 import { SessionGuard } from './common/auth/session.guard';
@@ -31,6 +33,8 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     AuthModule,
     QueuesModule,
+    ApplicantsModule,
+    CasesModule,
     // General limit: 100 requests per minute per signed-in user per route (A-17).
     // Health and sign-out skip it; sign-in has its own per-username limit (A-14).
     ThrottlerModule.forRootAsync({

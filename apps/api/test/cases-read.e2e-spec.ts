@@ -1,0 +1,178 @@
+import { type INestApplication, Logger } from '@nestjs/common';
+import request from 'supertest';
+import type { DataSource } from 'typeorm';
+import { MARIA_ID, staffUser } from './cases';
+import { openTestDataSource, resetTestDatabase } from './db';
+import { cookieFor, createTestApp, expectProblem } from './helpers';
+
+/** GET /cases and GET /cases/:id (loan-applications, case-lifecycle and access-control specs). */
+
+const VALID = { applicantId: MARIA_ID, amountCentavos: 15_000_000, tenorMonths: 24, declaredMonthlyIncomeCentavos: 8_500_000 };
+let keySeq = 0;
+
+let db: DataSource;
+let app: INestApplication;
+let paolo: string;
+let andrea: string;
+let rina: string;
+let marco: string;
+
+beforeAll(async () => {
+  await resetTestDatabase();
+  db = await openTestDataSource();
+  app = await createTestApp();
+  [paolo, andrea, rina, marco] = await Promise.all(
+    ['paolo.tan', 'andrea.lim', 'rina.aquino', 'marco.bautista'].map((u) => cookieFor(app, u)),
+  );
+});
+
+afterAll(async () => {
+  await app.close();
+  await db.destroy();
+});
+
+async function createCase(cookie: string, body: object = VALID): Promise<{ id: string; reference: string } & Record<string, unknown>> {
+  const res = await request(app.getHttpServer())
+    .post('/cases')
+    .set('Cookie', cookie)
+    .set('Idempotency-Key', `read-${Date.now()}-${++keySeq}`)
+    .send(body);
+  if (res.status !== 201) throw new Error(`create failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body;
+}
+
+const getCase = (cookie: string, id: string) => request(app.getHttpServer()).get(`/cases/${id}`).set('Cookie', cookie);
+
+/** Captures what the app writes at warn and error level during one test. */
+function captureLogs(): { warnings: () => string[]; errors: () => string[] } {
+  let warn: jest.SpyInstance;
+  let error: jest.SpyInstance;
+  beforeEach(() => {
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    warn.mockRestore();
+    error.mockRestore();
+  });
+  const lines = (spy: jest.SpyInstance) => spy.mock.calls.map((args: unknown[]) => args.map(String).join(' '));
+  return { warnings: () => lines(warn), errors: () => lines(error) };
+}
+
+describe('listing applications', () => {
+  it('A3: officer sees only their own cases, newest first', async () => {
+    const first = await createCase(paolo);
+    const second = await createCase(paolo, { ...VALID, amountCentavos: 20_000_000 });
+    const andreaCase = await createCase(andrea);
+
+    const res = await request(app.getHttpServer()).get('/cases').set('Cookie', paolo);
+    expect(res.status).toBe(200);
+    const ids = (res.body.items as { id: string }[]).map((i) => i.id);
+    expect(ids).not.toContain(andreaCase.id);
+    // Only Paolo's cases from this test and earlier ones in this file; the two newest are second, first.
+    expect(ids.slice(0, 2)).toEqual([second.id, first.id]);
+    expect(res.body.count).toBe(ids.length);
+    const paoloUser = await staffUser(db, 'paolo.tan');
+    const [{ n }] = (await db.query('SELECT count(*)::int AS n FROM loan_case WHERE created_by = $1', [paoloUser.id])) as { n: number }[];
+    expect(res.body.count).toBe(n);
+    expect(res.body.items[0]).toEqual({
+      id: second.id,
+      reference: second.reference,
+      status: 'SUBMITTED',
+      applicantName: 'Maria Santos',
+      amountCentavos: 20_000_000,
+      tenorMonths: 24,
+      createdAt: expect.any(String),
+    });
+  });
+
+  it('R4: other roles cannot list applications', async () => {
+    for (const cookie of [rina, marco]) {
+      const res = await request(app.getHttpServer()).get('/cases').set('Cookie', cookie);
+      expectProblem(res, 403);
+    }
+  });
+});
+
+describe('reading a case', () => {
+  const logs = captureLogs();
+
+  it('A3: data and status are unchanged after a refresh', async () => {
+    const created = await createCase(paolo);
+    const read = await getCase(paolo, created.id);
+    expect(read.status).toBe(200);
+    expect(read.body).toEqual(created);
+    expect(read.body.status).toBe('SUBMITTED');
+    expect(read.body.history).toHaveLength(1);
+
+    // A newly started API instance reads the same case from the database.
+    const fresh = await createTestApp();
+    try {
+      const again = await request(fresh.getHttpServer()).get(`/cases/${created.id}`).set('Cookie', await cookieFor(fresh, 'paolo.tan'));
+      expect(again.status).toBe(200);
+      expect(again.body).toEqual(created);
+    } finally {
+      await fresh.close();
+    }
+  });
+
+  it('R4: officer opens their own case', async () => {
+    const created = await createCase(paolo);
+    const res = await getCase(paolo, created.id);
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(created.id);
+  });
+
+  it('R4: another officer cannot see the case', async () => {
+    const created = await createCase(paolo);
+    const refused = await getCase(andrea, created.id);
+    expectProblem(refused, 404);
+    expect(refused.body.detail).toBe('Case not found.');
+    const missing = await getCase(andrea, '0f0e0d0c-0b0a-4908-8706-050403020100');
+    expectProblem(missing, 404);
+    for (const key of ['status', 'title', 'detail', 'type'] as const) expect(refused.body[key]).toEqual(missing.body[key]);
+    expect(JSON.stringify(refused.body)).not.toContain('Maria');
+  });
+
+  it('R4: approver and operations cannot see a Submitted case', async () => {
+    const created = await createCase(paolo);
+    for (const cookie of [rina, marco]) {
+      const res = await getCase(cookie, created.id);
+      expectProblem(res, 404);
+      expect(res.body.detail).toBe('Case not found.');
+    }
+  });
+
+  it('R4: a refused case read changes nothing', async () => {
+    const created = await createCase(paolo);
+    expectProblem(await getCase(andrea, created.id), 404);
+    const after = await getCase(paolo, created.id);
+    expect(after.body).toEqual(created);
+  });
+
+  it('P4: malformed case ID is refused', async () => {
+    for (const id of ['not-a-uuid', '%00', 'a'.repeat(37)]) {
+      const res = await getCase(paolo, id);
+      expectProblem(res, 400);
+      expect(res.body.errors).toEqual([{ field: 'id', messages: ['The case ID must be a UUID.'] }]);
+    }
+    expect(logs.errors()).toEqual([]);
+  });
+
+  it('R6: refused case read is traceable', async () => {
+    const andreaUser = await staffUser(db, 'andrea.lim');
+    const created = await createCase(paolo);
+    const refused = await getCase(andrea, created.id);
+    expectProblem(refused, 404);
+
+    const lines = logs.warnings().filter((l) => l.includes(refused.body.requestId));
+    expect(lines).toHaveLength(1);
+    const [line] = lines;
+    for (const part of ['GET', '/cases/:id', andreaUser.id, created.id]) expect(line).toContain(part);
+    for (const personal of ['Maria Santos', '1992-05-14', '8500000', '15000000']) expect(line).not.toContain(personal);
+
+    const missing = await getCase(andrea, '0f0e0d0c-0b0a-4908-8706-050403020100');
+    expectProblem(missing, 404);
+    expect(logs.warnings().filter((l) => l.includes(missing.body.requestId))).toEqual([]);
+  });
+});

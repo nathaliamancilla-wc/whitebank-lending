@@ -1,7 +1,10 @@
 import type { DataSource } from 'typeorm';
 import { compare } from 'bcryptjs';
-import { seedStaffUsers } from '../src/database/seed/seed';
+import { isUUID } from 'class-validator';
+import { Applicant } from '../src/applicants/applicant.entity';
+import { seedApplicants, seedStaffUsers } from '../src/database/seed/seed';
 import { StaffUser } from '../src/users/staff-user.entity';
+import { ageOn } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 
 describe('seed (e2e)', () => {
@@ -49,6 +52,30 @@ describe('seed (e2e)', () => {
       expect(u.passwordHash).not.toBe(process.env.DEMO_PASSWORD);
     }
     expect(await compare(process.env.DEMO_PASSWORD as string, users[0].passwordHash)).toBe(true);
+  });
+
+  it('A1: applicant seed is idempotent and matches docs/domain.md §4', async () => {
+    // resetTestDatabase already seeded once; seed twice more.
+    await seedApplicants(ds);
+    await seedApplicants(ds);
+
+    const applicants = await ds.getRepository(Applicant).find();
+    expect(applicants).toHaveLength(6);
+    const byName = new Map(applicants.map((a) => [a.fullName, a]));
+    const expectedAges: [string, number][] = [
+      ['Maria Santos', 34],
+      ['Joel Reyes', 27],
+      ['Ramon Cruz', 41],
+      ['Lito Garcia', 67],
+      ['Bea Flores', 30],
+      ['Nico Ramos', 38],
+    ];
+    for (const [name, age] of expectedAges) {
+      const applicant = byName.get(name);
+      expect(applicant).toBeDefined();
+      expect(ageOn(applicant!.birthDate, '2026-12-01')).toBe(age);
+      expect(isUUID(applicant!.id, '4')).toBe(true);
+    }
   });
 
   it('seed refuses to run when DEMO_PASSWORD is unset', async () => {

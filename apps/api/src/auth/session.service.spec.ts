@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
 import { SESSION_TTL_SECONDS } from './auth.config';
 import { SessionService } from './session.service';
@@ -19,6 +20,17 @@ describe('SessionService', () => {
     const iat = Math.floor(Date.now() / 1000) - SESSION_TTL_SECONDS - 60;
     const expired = raw.sign({ sub: USER.id, role: USER.role, iat, exp: iat + SESSION_TTL_SECONDS }, { algorithm: 'HS256' });
     expect(await sessions.verify(expired)).toBeNull();
+  });
+
+  it('R1: session without an expiry is refused', async () => {
+    // Correctly signed, no `exp`: jsonwebtoken skips the expiry check entirely, so only our check refuses it.
+    const noExp = raw.sign({ sub: USER.id, role: USER.role }, { algorithm: 'HS256' });
+    expect(JSON.parse(Buffer.from(noExp.split('.')[1], 'base64url').toString()).exp).toBeUndefined();
+    expect(await sessions.verify(noExp)).toBeNull();
+
+    // `exp` as a string, built by hand because jsonwebtoken.sign refuses a non-number exp.
+    // jsonwebtoken.verify already refuses it; kept as a regression guard.
+    expect(await sessions.verify(handSignedToken({ sub: USER.id, role: USER.role, exp: '9999999999' }))).toBeNull();
   });
 
   it('R1: tampered session is refused', async () => {
@@ -49,3 +61,10 @@ describe('SessionService', () => {
     }
   });
 });
+
+/** An HS256 JWT signed with SECRET over any payload, bypassing jsonwebtoken's claim checks. */
+function handSignedToken(payload: Record<string, unknown>): string {
+  const enc = (v: object) => Buffer.from(JSON.stringify(v)).toString('base64url');
+  const body = `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc(payload)}`;
+  return `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`;
+}

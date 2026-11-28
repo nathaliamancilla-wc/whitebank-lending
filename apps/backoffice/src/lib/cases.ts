@@ -1,0 +1,105 @@
+import type { StaffRole } from './session';
+
+/** Mirrors the API's case statuses (docs/domain.md §9). */
+export type CaseStatus =
+  | 'SUBMITTED'
+  | 'AUTO_DECLINED'
+  | 'REFERRED'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'DECLINED'
+  | 'SIGNED'
+  | 'OFFER_DECLINED'
+  | 'PENDING_BOOKING_CHECK'
+  | 'BOOKED'
+  | 'BOOKING_FAILED'
+  | 'DISBURSED'
+  | 'DISBURSEMENT_FAILED';
+
+export const STATUS_LABEL: Record<CaseStatus, string> = {
+  SUBMITTED: 'Submitted',
+  AUTO_DECLINED: 'Auto-declined',
+  REFERRED: 'Referred',
+  PENDING_APPROVAL: 'Pending approval',
+  APPROVED: 'Approved',
+  DECLINED: 'Declined',
+  SIGNED: 'Signed',
+  OFFER_DECLINED: 'Offer declined',
+  PENDING_BOOKING_CHECK: 'Pending booking check',
+  BOOKED: 'Booked',
+  BOOKING_FAILED: 'Booking failed',
+  DISBURSED: 'Disbursed',
+  DISBURSEMENT_FAILED: 'Disbursement failed',
+};
+
+/** `GET /applicants` item. */
+export interface Applicant {
+  id: string;
+  fullName: string;
+  birthDate: string;
+}
+
+/** `GET /cases` item. Money in integer centavos. */
+export interface CaseListItem {
+  id: string;
+  reference: string;
+  status: CaseStatus;
+  applicantName: string;
+  amountCentavos: number;
+  tenorMonths: number;
+  createdAt: string;
+}
+
+/** `GET /cases/:id` and `POST /cases` body. Money in integer centavos. */
+export interface CaseView {
+  id: string;
+  reference: string;
+  status: CaseStatus;
+  productCode: string;
+  productConfigVersion: string;
+  applicant: Applicant;
+  amountCentavos: number;
+  tenorMonths: number;
+  declaredMonthlyIncomeCentavos: number;
+  createdBy: { id: string; displayName: string };
+  createdAt: string;
+  updatedAt: string;
+  history: {
+    action: string;
+    fromStatus: CaseStatus | null;
+    toStatus: CaseStatus;
+    actor: { id: string; displayName: string; role: StaffRole };
+    occurredAt: string;
+    requestId: string;
+  }[];
+}
+
+/** The form's own field names. */
+export type ApplicationField = 'applicant' | 'amount' | 'tenor' | 'income';
+
+const API_FIELD_TO_FORM: Record<string, ApplicationField> = {
+  applicantId: 'applicant',
+  amountCentavos: 'amount',
+  tenorMonths: 'tenor',
+  declaredMonthlyIncomeCentavos: 'income',
+};
+
+/** The form field an API `errors[].field` belongs to, or null if it has none (e.g. `Idempotency-Key`). */
+export function fieldForApiError(apiField: string): ApplicationField | null {
+  return Object.hasOwn(API_FIELD_TO_FORM, apiField) ? API_FIELD_TO_FORM[apiField] : null;
+}
+
+/**
+ * Product PL v1 limits, mirrored for quick feedback only; the API is the
+ * control and its messages are shown when it rejects a field. Same wording as
+ * the API's.
+ */
+export const LIMITS = {
+  amount: { min: 2_000_000, max: 50_000_000, message: 'Amount must be between ₱20,000 and ₱500,000, in whole pesos.' },
+  tenor: { min: 6, max: 36, message: 'Tenor must be between 6 and 36 months, in whole months.' },
+  income: { min: 100, max: 1_000_000_000, message: 'Declared monthly income must be between ₱1 and ₱10,000,000, in whole pesos.' },
+  applicant: { message: 'Choose an applicant from the list.' },
+} as const;
+
+export const SYNTHETIC_LABEL = 'Synthetic data: demo applicants only';
+export const ROLE_NOT_ALLOWED = 'Your role does not allow this action.';

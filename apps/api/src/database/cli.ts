@@ -4,7 +4,7 @@ import type { DataSource } from 'typeorm';
 import { createDataSource } from './data-source';
 import { databaseUrl } from './database-url';
 import { loadEnvFiles } from './load-env';
-import { seedStaffUsers } from './seed/seed';
+import { seedApplicants, seedStaffUsers } from './seed/seed';
 
 const logger = new Logger('Database');
 
@@ -27,9 +27,12 @@ export function revertLast(url: string): Promise<void> {
   return withDataSource(url, (ds) => ds.undoLastMigration({ transaction: 'each' }));
 }
 
-/** Seeds the staff users. Refuses to run without DEMO_PASSWORD. */
+/** Seeds the staff users and the applicants. Refuses to run without DEMO_PASSWORD. */
 export function seed(url: string, demoPassword: string | undefined): Promise<void> {
-  return withDataSource(url, (ds) => seedStaffUsers(ds, demoPassword));
+  return withDataSource(url, async (ds) => {
+    await seedStaffUsers(ds, demoPassword);
+    await seedApplicants(ds);
+  });
 }
 
 /** Drops every table and type, then migrates and seeds. Development and test databases only. */
@@ -55,7 +58,7 @@ async function main(command: string | undefined): Promise<void> {
       return;
     case 'seed':
       await seed(url, process.env.DEMO_PASSWORD);
-      logger.log('Seeded staff users.');
+      logger.log('Seeded staff users and applicants.');
       return;
     case 'reset':
       await reset(url, process.env.DEMO_PASSWORD);
