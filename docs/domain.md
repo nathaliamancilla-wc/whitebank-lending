@@ -225,3 +225,8 @@ committee, collections, analytics, notifications, SSO and MFA, multi-tenancy,
 kill switch and shadow mode, Truth in Lending disclosure statement and
 effective interest rate, fees, business-day calendars, SLA timers, request for
 more information, overrides of auto-decided cases.
+
+None of these are in the challenge's required capabilities; they are listed
+because the PRD includes them, so the design notes can show explicit deferrals.
+The one that touches F2: the PRD has the officer request bank statements and
+confirm income (F2 step 5). Our F2 skips that (assumption A-07).
