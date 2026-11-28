@@ -187,7 +187,8 @@ Each decision SHALL be stored once, in the same transaction as the case's
 status change and its history entry, with the inputs snapshot (application
 fields, every provider response or failure, the as-of date), rule-set and
 scorecard versions, each rule's result, DTI, score, grade, outcome, reason codes
-and time. The database SHALL refuse any update or delete of a decision record.
+and time. The database SHALL refuse any update, delete or truncation of
+decision records.
 
 #### Scenario: D8 the decision record holds inputs, versions and outcome
 
@@ -200,6 +201,12 @@ and time. The database SHALL refuse any update or delete of a decision record.
 - **GIVEN** a stored decision record
 - **WHEN** a database session tries to update its outcome, and then to delete it
 - **THEN** both statements fail with an error saying decision records are append-only, and the record is unchanged
+
+#### Scenario: D8 decision records cannot be truncated
+
+- **GIVEN** a stored decision record
+- **WHEN** a database session truncates the decision record table
+- **THEN** the statement fails with an error saying decision records are append-only, and the record is unchanged
 
 #### Scenario: B6 the decision moves the case and is recorded in its history
 

@@ -16,7 +16,7 @@ public: the health check, sign-in and sign-out.
 #### Scenario: R6 protected route without a session is refused
 
 - **GIVEN** no session cookie
-- **WHEN** a client calls any queue endpoint, the current-user endpoint, the applicant list, any case endpoint (submit, list, read, run decision), or the simulator controls (read, set)
+- **WHEN** a client calls any queue endpoint, the current-user endpoint, the applicant list, any case endpoint (submit, list, read, run decision, record the borrower's acceptance or decline, prepare, approve or reject a booking, retry a booking or a disbursement), or the simulator controls (read, set)
 - **THEN** the response is 401 problem details
 
 #### Scenario: R6 API docs are off unless enabled for local development
@@ -131,9 +131,9 @@ submitted usernames, display names or other personal data.
 A user SHALL be able to read a case only when their role allows it: a loan
 officer sees the cases they created; loan operations see cases in `APPROVED`
 or any later status of docs/domain.md §9 (A-28); approvers see none until
-slice 4 adds cases awaiting approval. A case the user may not see SHALL get 404
-problem details with the detail "Case not found.", the same as a case that
-does not exist, and SHALL change nothing.
+the referral-approval change adds cases awaiting approval. A case the user may
+not see SHALL get 404 problem details with the detail "Case not found.", the
+same as a case that does not exist, and SHALL change nothing.
 
 #### Scenario: R4 officer opens their own case
 
