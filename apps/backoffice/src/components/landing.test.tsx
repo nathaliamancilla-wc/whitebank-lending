@@ -108,3 +108,13 @@ describe('header links', () => {
     }
   });
 });
+
+describe('simulator controls link', () => {
+  it('every role sees the Simulator controls link', () => {
+    for (const u of USERS) {
+      const header = render(<AppHeader user={{ displayName: u.displayName, role: u.role }} />);
+      expect(screen.getByRole('link', { name: 'Simulator controls' }).getAttribute('href')).toBe('/simulators');
+      header.unmount();
+    }
+  });
+});

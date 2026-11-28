@@ -37,7 +37,8 @@ parts the MVP uses.
 | Loan case record, state machine, history, visibility, product `PL` `v1` limits (`product.ts`) | `apps/api/src/cases/` |
 | Money checks and (later) rounding: the one money module | `apps/api/src/common/money.ts` |
 | Database connection, migration list, `db:migrate`/`db:reset` commands | `apps/api/src/database/` |
-| Simulated external service (bureau, KYC/AML, core, e-sign, disbursement) | `apps/api/src/simulators/<provider>/`, implementing a port |
+| Simulated external service (bureau, KYC/AML, core, e-sign, disbursement) | `apps/api/src/simulators/<provider>/`, implementing a port; port bindings, fault switches and the "Simulator controls" API in `apps/api/src/simulators/` |
+| Decision engine, rule set and scorecard versions, reason codes and labels, decision records, provider gateway | `apps/api/src/decision/` (applying a decision to a case: `apps/api/src/cases/case-decision.service.ts`) |
 | Port interface for an external system | `packages/contracts/src/` |
 | Database schema change | `apps/api/src/database/migrations/` (never edit an applied migration) |
 | Seed users and applicants | `apps/api/src/database/seed/` |

@@ -72,7 +72,52 @@ export interface CaseView {
     occurredAt: string;
     requestId: string;
   }[];
+  decision: DecisionView | null;
 }
+
+export type DecisionOutcome = 'AUTO_APPROVED' | 'REFERRED' | 'AUTO_DECLINED';
+
+export const OUTCOME_LABEL: Record<DecisionOutcome, string> = {
+  AUTO_APPROVED: 'Auto-approved',
+  REFERRED: 'Referred for review',
+  AUTO_DECLINED: 'Auto-declined',
+};
+
+/** The latest automated decision on a case. DTI is a string such as "16.1", never a float. */
+export interface DecisionView {
+  outcome: DecisionOutcome;
+  score: number | null;
+  grade: string | null;
+  dtiPercent: string | null;
+  reasons: { code: string; label: string }[];
+  ruleResults: { rule: string; label: string; result: 'pass' | 'fail' | 'not_evaluated' }[];
+  providers: { bureau: 'answered' | 'unavailable'; kycAml: 'answered' | 'unavailable'; core: 'answered' | 'unavailable' };
+  rulesetVersion: string;
+  scorecardVersion: string;
+  decidedAt: string;
+  simulated: true;
+}
+
+/** A referred case in the referrals queue. */
+export interface ReferralQueueItem {
+  id: string;
+  reference: string;
+  applicantName: string;
+  amountCentavos: number;
+  tenorMonths: number;
+  reasons: { code: string; label: string }[];
+  decidedAt: string;
+}
+
+export interface SimulatorView {
+  name: string;
+  label: string;
+  fault: 'none' | 'outage' | 'timeout' | 'malformed';
+  simulated: true;
+}
+
+export const SIMULATED_PROVIDER_LABEL = 'Simulated provider data';
+export const SIMULATED_SERVICES_LABEL = 'Simulated services: demo only';
 
 /** The form's own field names. */
 export type ApplicationField = 'applicant' | 'amount' | 'tenor' | 'income';

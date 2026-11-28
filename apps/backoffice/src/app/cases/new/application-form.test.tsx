@@ -72,7 +72,7 @@ describe('new application form', () => {
   });
 
   it('A1: successful submission opens the new case', async () => {
-    const fetchMock = vi.fn(async () => json(201, { id: 'case-123', status: 'SUBMITTED' }));
+    const fetchMock = vi.fn(async () => json(201, { id: 'case-123', status: 'APPROVED' }));
     vi.stubGlobal('fetch', fetchMock);
     render(<ApplicationForm applicants={[MARIA]} />);
     fill(VALID);

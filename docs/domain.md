@@ -126,15 +126,18 @@ scorecard gives 746 for our seeded Maria, and the code is the source of truth.
 | No bureau file | `NO_BUREAU_FILE` |
 | DTI above 40% (and not above 60%) | `DTI_ABOVE_40` |
 | Amount above ₱300,000 auto-approval limit | `AMOUNT_ABOVE_AUTO_LIMIT` |
-| Bureau or AML unavailable (outage, timeout, bad reply) | `BUREAU_UNAVAILABLE` / `AML_UNAVAILABLE` |
+| Bureau, AML or core unavailable (outage, timeout, bad reply) | `BUREAU_UNAVAILABLE` / `AML_UNAVAILABLE` / `CORE_UNAVAILABLE` (A-25) |
 
 ### 5.5 Outcome, in order of precedence
 
 1. Any knockout fails → **auto-decline** with the knockout reason codes.
-2. A provider needed for scoring is unavailable → **refer** (never decline).
-   A sanctions match still declines if AML answered, because knockouts come first.
+2. Any provider (bureau, KYC/AML or core) is unavailable → **refer** (never
+   decline, A-33), with each unavailable provider's code followed by every
+   referral trigger that can still be checked. A sanctions match still declines
+   if AML answered, because knockouts come first.
 3. Score < 600 → **auto-decline** with `SCORE_BELOW_THRESHOLD` plus the
-   scorecard's negative factors.
+   scorecard's negative factors present: `HIGH_DTI` (DTI 45% or more),
+   `RECENT_MISSED_PAYMENT`, `NO_BUREAU_FILE` (A-32).
 4. Score 600–699, or any referral trigger → **refer** with every trigger's code.
 5. Otherwise (score ≥ 700, no trigger, amount ≤ ₱300,000) → **auto-approve**.
 
@@ -211,6 +214,7 @@ the same transaction.
 |---|---|---|
 | Bureau outage / timeout / bad reply | Refer with `BUREAU_UNAVAILABLE`; never decline | X1 |
 | AML outage / timeout | Refer with `AML_UNAVAILABLE` | X1 |
+| Core outage / timeout (relationship data) | Refer with `CORE_UNAVAILABLE` (A-25) | X1 |
 | Core timeout or outage on booking | `BOOKING_FAILED`, shown in the exception queue; retry reuses the same idempotency key and yields exactly one account | X2 |
 | Disbursement failure | `DISBURSEMENT_FAILED`; retry reuses its key; one disbursement | X2 |
 | Double-click / repeated request | Same response returned; no duplicate record | B4 |
