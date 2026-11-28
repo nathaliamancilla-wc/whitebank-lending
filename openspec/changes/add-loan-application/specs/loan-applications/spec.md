@@ -71,7 +71,7 @@ is validated, and nothing SHALL be saved.
 #### Scenario: P4 non-JSON application is refused with 415
 
 - **GIVEN** Paolo Tan is signed in
-- **WHEN** he submits an otherwise valid application form-encoded, then as plain text
+- **WHEN** he submits an otherwise valid application form-encoded, then as plain text, then with no content type
 - **THEN** each response is 415 problem details titled "Unsupported content type", and no case or history entry is saved
 
 ### Requirement: Invalid application is rejected with field errors

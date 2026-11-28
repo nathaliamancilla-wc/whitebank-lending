@@ -54,3 +54,28 @@ amount. The response SHALL stay identical to the response for a missing case.
 - **WHEN** support looks up the request ID from the error body
 - **THEN** the server log has one warn line with that request ID, the route pattern `/cases/:id`, Andrea's user ID and the case ID, and none of the applicant's name, birth date, income or amount
 - **AND** a request for a case ID that does not exist writes no such line
+
+## MODIFIED Requirements
+
+### Requirement: Routes require a session unless public
+
+Every API route SHALL require a valid session, except routes explicitly marked
+public: the health check, sign-in and sign-out.
+
+#### Scenario: R6 protected route without a session is refused
+
+- **GIVEN** no session cookie
+- **WHEN** a client calls any queue endpoint, the current-user endpoint, the applicant list, or any case endpoint (submit, list, read)
+- **THEN** the response is 401 problem details
+
+#### Scenario: R6 API docs are off unless enabled for local development
+
+- **GIVEN** the API started without `ENABLE_API_DOCS=true`
+- **WHEN** a client without a session requests `/docs` or `/docs-json`
+- **THEN** each response is 404
+
+#### Scenario: R6 public routes stay open
+
+- **GIVEN** no session cookie
+- **WHEN** a client calls the health check, signs in with valid credentials, or signs out
+- **THEN** the responses are 200, 200 and 204, with no 401

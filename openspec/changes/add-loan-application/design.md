@@ -216,8 +216,9 @@ The response for an invisible case is exactly the missing-case 404, by
 design. Server-side, `CasesService` writes one warn line before throwing when
 the case exists but `canViewCase` is false: `[<requestId>] GET /cases/:id case
 refused user=<userId> case=<caseId>` (access-control "Refused case reads are
-logged without personal data"). Case IDs and user IDs are allowed in logs
-(non-negotiable 13); applicant data and amounts never are. A missing case
+logged without personal data"). Case, request and staff user IDs are allowed in
+logs (non-negotiable 13 and the access-control logging requirement); applicant
+IDs are not; applicant data and amounts never are. A missing case
 writes no line; the filter still does not log 404s.
 
 ### D7. Case ID validation (carries add-staff-auth D12)
@@ -274,7 +275,8 @@ route text reaches PostgreSQL. No route in this slice reads a query string.
 This slice adds exactly one log line: the warn line for a refused read of an
 existing case (D6). It carries the request ID, the method, the route pattern
 `/cases/:id` (not the raw URL), the user ID and, as a separate field, the case
-ID; IDs are allowed in logs (non-negotiable 13). It never carries the
+ID (case, request and staff user IDs are allowed in logs; applicant IDs are
+not). It never carries the
 applicant's name, birth date, income or any amount. Applicant data appears
 only in API responses to permitted staff. The problem-details filter is
 unchanged: it logs only 401, 403, 429 and 5xx, with request ID, method, route

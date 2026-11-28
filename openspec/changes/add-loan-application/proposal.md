@@ -48,7 +48,7 @@ an expiry is now refused (slice 1 known issue).
   may not see gets 404, whether or not it exists. A case ID that is not a UUID
   gets 400 (carries forward design D12 of add-staff-auth: route text never
   reaches PostgreSQL unchecked). A refused read of an existing case writes one
-  warn log line (request ID, route pattern, user ID, case ID; no applicant
+  warn log line (request ID, method, route pattern, user ID, case ID; no applicant
   data) so Compliance can trace it, while the response stays the plain 404.
 - **Session expiry**: a session token whose `exp` claim is missing or not a
   number is refused with 401.
@@ -71,7 +71,8 @@ an expiry is now refused (slice 1 known issue).
 
 - `access-control`: new requirements that a user sees only the cases their role
   allows (case-level R4), answered 404 otherwise, and that such a refusal is
-  logged without personal data (R6).
+  logged without personal data (R6); "Routes require a session unless
+  public" widens its no-session scenario to the new routes.
 - `staff-auth`: "Session expiry and sign-out" gains a scenario: a token
   without a numeric expiry is refused.
 
