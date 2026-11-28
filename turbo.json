@@ -1,10 +1,72 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
-    "test": { "dependsOn": ["^build"], "outputs": ["coverage/**"] },
-    "lint": { "dependsOn": ["^build"], "outputs": [] },
-    "typecheck": { "dependsOn": ["^build"], "outputs": [] },
-    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**"
+      ],
+      "env": [
+        "API_URL"
+      ],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "DATABASE_URL_TEST",
+        "SESSION_SECRET",
+        "DEMO_PASSWORD",
+        "COOKIE_SECURE",
+        "ENABLE_API_DOCS"
+      ]
+    },
+    "test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "coverage/**"
+      ],
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "DATABASE_URL_TEST",
+        "SESSION_SECRET",
+        "DEMO_PASSWORD",
+        "COOKIE_SECURE",
+        "ENABLE_API_DOCS",
+        "API_URL"
+      ]
+    },
+    "lint": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": []
+    },
+    "typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": []
+    },
+    "dev": {
+      "dependsOn": [
+        "^build"
+      ],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "API_PORT",
+        "DATABASE_URL",
+        "SESSION_SECRET",
+        "DEMO_PASSWORD",
+        "COOKIE_SECURE",
+        "ENABLE_API_DOCS",
+        "API_URL"
+      ]
+    }
   }
 }

@@ -1,0 +1,58 @@
+import type { DataSource } from 'typeorm';
+import { compare } from 'bcryptjs';
+import { seedStaffUsers } from '../src/database/seed/seed';
+import { StaffUser } from '../src/users/staff-user.entity';
+import { openTestDataSource, resetTestDatabase } from './db';
+
+describe('seed (e2e)', () => {
+  let ds: DataSource;
+
+  beforeAll(async () => {
+    await resetTestDatabase();
+    ds = await openTestDataSource();
+  });
+
+  afterAll(async () => {
+    await ds.destroy();
+  });
+
+  it('seed is idempotent and matches docs/domain.md §2', async () => {
+    const repo = ds.getRepository(StaffUser);
+    const idsBefore = (await repo.find()).map((u) => [u.username, u.id]);
+
+    // resetTestDatabase already seeded once; seed twice more.
+    await seedStaffUsers(ds, process.env.DEMO_PASSWORD);
+    await seedStaffUsers(ds, process.env.DEMO_PASSWORD);
+
+    const users = await repo.find({ order: { username: 'ASC' } });
+    expect(users).toHaveLength(6);
+    expect(users.map((u) => [u.username, u.id])).toEqual(expect.arrayContaining(idsBefore));
+    expect(users.map(({ username, displayName, role, authorityCentavos, allowedGrades }) => ({
+      username,
+      displayName,
+      role,
+      authorityCentavos,
+      allowedGrades,
+    }))).toEqual([
+      { username: 'andrea.lim', displayName: 'Andrea Lim', role: 'LOAN_OFFICER', authorityCentavos: null, allowedGrades: null },
+      { username: 'ella.reyes', displayName: 'Ella Reyes', role: 'LOAN_OPERATIONS', authorityCentavos: null, allowedGrades: null },
+      { username: 'jose.santos', displayName: 'Jose Santos', role: 'APPROVER', authorityCentavos: 20_000_000, allowedGrades: ['A', 'B', 'C'] },
+      { username: 'marco.bautista', displayName: 'Marco Bautista', role: 'LOAN_OPERATIONS', authorityCentavos: null, allowedGrades: null },
+      { username: 'paolo.tan', displayName: 'Paolo Tan', role: 'LOAN_OFFICER', authorityCentavos: null, allowedGrades: null },
+      { username: 'rina.aquino', displayName: 'Rina Aquino', role: 'APPROVER', authorityCentavos: 100_000_000, allowedGrades: ['A', 'B', 'C'] },
+    ]);
+    // Authority comes back as a number, not the string pg returns for BIGINT.
+    expect(typeof users.find((u) => u.username === 'rina.aquino')?.authorityCentavos).toBe('number');
+    // Stored as a bcrypt hash of the demo password, never the password itself.
+    for (const u of users) {
+      expect(u.passwordHash.startsWith('$2')).toBe(true);
+      expect(u.passwordHash).not.toBe(process.env.DEMO_PASSWORD);
+    }
+    expect(await compare(process.env.DEMO_PASSWORD as string, users[0].passwordHash)).toBe(true);
+  });
+
+  it('seed refuses to run when DEMO_PASSWORD is unset', async () => {
+    await expect(seedStaffUsers(ds, undefined)).rejects.toThrow('DEMO_PASSWORD is not set');
+    await expect(seedStaffUsers(ds, '')).rejects.toThrow('DEMO_PASSWORD is not set');
+  });
+});
