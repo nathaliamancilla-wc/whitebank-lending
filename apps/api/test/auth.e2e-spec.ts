@@ -289,11 +289,15 @@ describe('unreadable request bodies', () => {
     expect(errorLog).not.toHaveBeenCalled();
   });
 
-  /** A sign-in body nested `levels` deep in total (the body itself is level 1) through the undeclared field `extra`. */
+  /**
+   * A sign-in body nested `levels` deep in total (the body itself is level 1) through the undeclared field `extra`.
+   * Built as a string, not with JSON.stringify on a nested object: that recursion overflows the stack at
+   * 10,000 levels on Node 22 (CI), before the request is ever sent.
+   */
   const nestedSignIn = (levels: number, username: string): string => {
-    let extra: unknown = { end: true };
-    for (let level = 3; level <= levels; level++) extra = { extra };
-    return JSON.stringify({ username, password: 'wrong-password', extra });
+    let extra = '{"end":true}';
+    for (let level = 3; level <= levels; level++) extra = `{"extra":${extra}}`;
+    return `{"username":${JSON.stringify(username)},"password":"wrong-password","extra":${extra}}`;
   };
   const TOO_DEEP = 'The request body is nested too deeply.';
 
