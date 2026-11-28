@@ -16,7 +16,7 @@ public: the health check, sign-in and sign-out.
 #### Scenario: R6 protected route without a session is refused
 
 - **GIVEN** no session cookie
-- **WHEN** a client calls any queue endpoint, the current-user endpoint, the applicant list, or any case endpoint (submit, list, read)
+- **WHEN** a client calls any queue endpoint, the current-user endpoint, the applicant list, any case endpoint (submit, list, read, run decision), or the simulator controls (read, set)
 - **THEN** the response is 401 problem details
 
 #### Scenario: R6 API docs are off unless enabled for local development
@@ -128,11 +128,12 @@ submitted usernames, display names or other personal data.
 
 ### Requirement: Users see only the cases their role allows
 
-A user SHALL be able to read a case only when their role allows it. In this
-change: a loan officer sees the cases they created; approvers and loan
-operations see no case in status `SUBMITTED`. A case the user may not see
-SHALL get 404 problem details with the detail "Case not found.", the same as a
-case that does not exist, and SHALL change nothing.
+A user SHALL be able to read a case only when their role allows it: a loan
+officer sees the cases they created; loan operations see cases in `APPROVED`
+or any later status of docs/domain.md §9 (A-28); approvers see none until
+slice 4 adds cases awaiting approval. A case the user may not see SHALL get 404
+problem details with the detail "Case not found.", the same as a case that
+does not exist, and SHALL change nothing.
 
 #### Scenario: R4 officer opens their own case
 
@@ -152,6 +153,12 @@ case that does not exist, and SHALL change nothing.
 - **GIVEN** Paolo Tan created a case in status `SUBMITTED`
 - **WHEN** Rina Aquino (approver) and Marco Bautista (loan operations) each request it
 - **THEN** each response is 404 problem details with the detail "Case not found."
+
+#### Scenario: R4 operations see an approved case but not a referred or declined one
+
+- **GIVEN** Paolo Tan has an auto-approved case (Maria Santos, ₱150,000, 24 months), a referred case (Joel Reyes, ₱200,000, 36 months) and an auto-declined case (Ramon Cruz, ₱50,000, 12 months)
+- **WHEN** Marco Bautista (loan operations) requests each, and Rina Aquino (approver) requests the approved one
+- **THEN** Marco gets 200 for the approved case and 404 "Case not found." for the referred and declined ones, and Rina gets 404 for the approved one
 
 #### Scenario: R4 a refused case read changes nothing
 
