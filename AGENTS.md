@@ -35,10 +35,13 @@ parts the MVP uses.
 | Role work queues (referrals, approvals, bookings) | `apps/api/src/queues/` |
 | Seeded synthetic applicants and the applicant list | `apps/api/src/applicants/` |
 | Loan case record, state machine, history, visibility, product `PL` `v1` limits (`product.ts`) | `apps/api/src/cases/` |
-| Money checks and (later) rounding: the one money module | `apps/api/src/common/money.ts` |
+| Money checks, add-on interest and the schedule split: the one money module (all rounding) | `apps/api/src/common/money.ts` |
 | Database connection, migration list, `db:migrate`/`db:reset` commands | `apps/api/src/database/` |
 | Simulated external service (bureau, KYC/AML, core, e-sign, disbursement) | `apps/api/src/simulators/<provider>/`, implementing a port; port bindings, fault switches and the "Simulator controls" API in `apps/api/src/simulators/` |
 | Decision engine, rule set and scorecard versions, reason codes and labels, decision records, provider gateway | `apps/api/src/decision/` (applying a decision to a case: `apps/api/src/cases/case-decision.service.ts`) |
+| Offer terms and the simulated borrower's answer (accept and e-sign, decline) | `apps/api/src/offers/` |
+| Pre-booking checklist, maker-checker booking, core and disbursement steps, retries, idempotency keys, reply checks | `apps/api/src/booking/` (the case view's booking parts: `apps/api/src/cases/case-booking.view.ts`) |
+| Bounded provider call and its timeout, shared by decision, offers and booking | `apps/api/src/common/bounded-call.ts` |
 | Port interface for an external system | `packages/contracts/src/` |
 | Database schema change | `apps/api/src/database/migrations/` (never edit an applied migration) |
 | Seed users and applicants | `apps/api/src/database/seed/` |

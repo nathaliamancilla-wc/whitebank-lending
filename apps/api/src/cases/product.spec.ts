@@ -5,6 +5,7 @@ import {
   INCOME_MAX_CENTAVOS,
   INCOME_MESSAGE,
   INCOME_MIN_CENTAVOS,
+  MONTHLY_RATE_BP_BY_GRADE,
   TENOR_MAX_MONTHS,
   TENOR_MESSAGE,
   TENOR_MIN_MONTHS,
@@ -26,5 +27,10 @@ describe('product PL v1', () => {
     }
     expect(TENOR_MESSAGE).toContain(`between ${TENOR_MIN_MONTHS} and ${TENOR_MAX_MONTHS} months`);
     expect([TENOR_MIN_MONTHS, TENOR_MAX_MONTHS]).toEqual([6, 36]);
+  });
+
+  it('B3: monthly add-on rates by grade match docs/domain.md section 3', () => {
+    // A 1.2%, B 1.4%, C 1.6% per month = 120, 140, 160 basis points.
+    expect(MONTHLY_RATE_BP_BY_GRADE).toEqual({ A: 120, B: 140, C: 160 });
   });
 });

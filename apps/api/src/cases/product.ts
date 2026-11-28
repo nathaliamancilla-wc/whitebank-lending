@@ -21,3 +21,13 @@ export const AMOUNT_MESSAGE = 'Amount must be between ₱20,000 and ₱500,000, 
 export const TENOR_MESSAGE = 'Tenor must be between 6 and 36 months, in whole months.';
 export const INCOME_MESSAGE = 'Declared monthly income must be between ₱1 and ₱10,000,000, in whole pesos.';
 export const APPLICANT_MESSAGE = 'Choose an applicant from the list.';
+
+/** The core bank's product code for PL (docs/domain.md §3). */
+export const CORE_PRODUCT_CODE = 'CORE-PL-01';
+
+/**
+ * Monthly add-on interest rate by grade, in basis points (docs/domain.md §3,
+ * A-02; ADR-001 R2). Grades D and E have no rate: a case with them is never
+ * approved, so it never becomes an offer.
+ */
+export const MONTHLY_RATE_BP_BY_GRADE: Readonly<Record<'A' | 'B' | 'C', number>> = { A: 120, B: 140, C: 160 };

@@ -4,8 +4,11 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { ApplicantsService } from '../applicants/applicants.service';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user';
 import { fieldError } from '../common/field-error';
+import { routePattern } from '../common/problem-details.filter';
+import type { RequestWithId } from '../common/request-id.middleware';
 import { DecisionRecord } from '../decision/decision-record.entity';
 import { CaseDecisionService } from './case-decision.service';
+import { type CaseBookingParts, loadBookingParts } from './case-booking.view';
 import { CaseHistoryEntry } from './case-history-entry.entity';
 import { canViewCase } from './case-visibility';
 import { CASE_NOT_FOUND_DETAIL, CaseTransitionService } from './case-transition.service';
@@ -18,7 +21,12 @@ import { APPLICANT_MESSAGE, PRODUCT_CODE, PRODUCT_CONFIG_VERSION } from './produ
 export const KEY_REUSED_DETAIL = 'This Idempotency-Key was already used for a different application.';
 
 type Actor = Pick<AuthenticatedUser, 'id' | 'role'>;
-type Trace = { requestId: string; clientRequestId?: string; method: string; route: string };
+/** Request facts for refusal log lines (IDs only, non-negotiable 13). */
+export type Trace = { requestId: string; clientRequestId?: string; method: string; route: string };
+
+export function traceOf(req: RequestWithId): Trace {
+  return { requestId: req.requestId as string, clientRequestId: req.clientRequestId, method: req.method, route: routePattern(req) };
+}
 
 @Injectable()
 export class CasesService {
@@ -141,8 +149,13 @@ export class CasesService {
     return this.loadView(this.ds.manager, id);
   }
 
+  /** The full case view as stored now (for actions in other modules, after their own visibility check). */
+  view(id: string): Promise<CaseView> {
+    return this.loadView(this.ds.manager, id);
+  }
+
   /** 404 for a missing case and, identically, for one the actor may not see (A-19), with a warn line for the latter. */
-  private async assertVisible(id: string, actor: Actor, trace: Trace): Promise<void> {
+  async assertVisible(id: string, actor: Actor, trace: Trace): Promise<void> {
     const c = await this.ds.getRepository(LoanCase).findOne({ where: { id } });
     if (!c) throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
     if (!canViewCase(actor, c)) {
@@ -157,7 +170,7 @@ export class CasesService {
     const c = await m.findOneOrFail(LoanCase, { where: { id }, relations: { applicant: true, creator: true } });
     const history = await m.find(CaseHistoryEntry, { where: { caseId: id }, relations: { actor: true }, order: { id: 'ASC' } });
     const decision = await m.findOne(DecisionRecord, { where: { caseId: id }, order: { decidedAt: 'DESC' } });
-    return toCaseView(c, history, decision);
+    return toCaseView(c, history, decision, await loadBookingParts(m, c, decision));
   }
 }
 
@@ -166,7 +179,7 @@ export function stackWithoutMessage(e: Error): string {
   return (e.stack ?? '').split('\n').slice(1).join('\n');
 }
 
-export function toCaseView(c: LoanCase, history: CaseHistoryEntry[], decision: DecisionRecord | null = null): CaseView {
+export function toCaseView(c: LoanCase, history: CaseHistoryEntry[], decision: DecisionRecord | null, parts: CaseBookingParts): CaseView {
   if (!c.applicant || !c.creator) throw new Error('Case view needs its applicant and creator loaded.');
   return {
     id: c.id,
@@ -193,5 +206,6 @@ export function toCaseView(c: LoanCase, history: CaseHistoryEntry[], decision: D
       };
     }),
     decision: decision ? toDecisionView(decision) : null,
+    ...parts,
   };
 }

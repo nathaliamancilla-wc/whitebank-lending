@@ -1,11 +1,11 @@
-import type { CoreRelationship, CreditBureauReport, KycAmlScreening, ProviderFailure } from '@whitebank/contracts';
+import type { CoreRelationship, CreditBureauReport, KycAmlScreening, ProviderResult } from '@whitebank/contracts';
 import { dtiFraction, type Fraction, isAbovePercent, isBelowPercent } from '../common/money';
 import type { ReasonCode } from './reason-codes';
 import { RULESETS, type Ruleset } from './ruleset-v1';
 import { clampScore, type Grade, gradeFor, SCORECARDS, type Scorecard } from './scorecard-v1';
 
-/** A provider's part of the inputs: its answer, or why there is none. */
-export type ProviderResult<T> = { status: 'answered'; response: T } | { status: 'unavailable'; reason: ProviderFailure };
+/** A provider's part of the inputs: its answer, or why there is none (defined in contracts, add-booking design D6). */
+export type { ProviderResult };
 
 /** Everything the engine decides on (ADR-004 R3). Stored as the inputs snapshot. */
 export interface DecisionInputs {

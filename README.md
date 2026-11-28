@@ -47,8 +47,20 @@ Other database commands (from `apps/api`, or with `pnpm --filter @whitebank/api`
 `db:seed` (upsert the demo users and applicants without dropping anything).
 
 Simulated providers: every external system (credit bureau, KYC/AML, core
-banking) is a simulator. Any signed-in user can make one fail from the
-console's "Simulator controls" page (outage, timeout or malformed reply) to
-show that a failure refers a case instead of declining it. Modes reset when the
-API restarts. `SIMULATOR_TIMEOUT_MS` (default 3000) is how long a decision waits
-for a provider.
+banking, e-signature, disbursement) is a simulator. Any signed-in user can make
+one fail from the console's "Simulator controls" page (outage, timeout or
+malformed reply): a failed check refers a case instead of declining it, and a
+failed booking or disbursement goes to the bookings queue's "Exceptions" with a
+retry that reuses the same key. On a write, `timeout` and `malformed` still do
+the work and lose the reply (assumption A-34), so a retry shows that exactly one
+account is created. Modes and the simulators' memory of keys reset when the API
+restarts. `SIMULATOR_TIMEOUT_MS` (default 3000) is how long the API waits for a
+provider.
+
+Booking walk-through (flow F1): Paolo Tan submits Maria Santos, ₱150,000 for 24
+months (auto-approved), opens the case and records the "Simulated borrower
+action" (accept and e-sign). Marco Bautista ticks the pre-booking checklist and
+prepares the booking; Ella Reyes approves it, which books the loan in the
+simulated core (account and schedule) and disburses it. The maker can never
+approve their own booking. After pulling this change, run `pnpm db:migrate`
+(or `pnpm db:reset`).

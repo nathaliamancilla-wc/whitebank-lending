@@ -44,4 +44,36 @@ describe('queue page', () => {
     expect(rows[0].textContent).toContain('Thin bureau file: too little credit history to score confidently');
     expect(screen.queryByText('No cases in this queue yet')).toBeNull();
   });
+
+  it('X2: console shows the exception queue', () => {
+    const row = (id: string, reference: string, status: string, stage: string) => ({
+      id,
+      reference,
+      status,
+      stage,
+      applicantName: 'Maria Santos',
+      amountCentavos: 15_000_000,
+      tenorMonths: 24,
+      preparedBy: stage === 'AWAITING_CHECK' ? { id: 'u-marco', displayName: 'Marco Bautista' } : null,
+      updatedAt: '2026-11-28T08:00:00.000Z',
+    });
+    render(
+      <QueueView
+        queue="bookings"
+        count={3}
+        items={[
+          row('c-failed', 'PL-000009', 'BOOKING_FAILED', 'EXCEPTION'),
+          row('c-signed', 'PL-000007', 'SIGNED', 'READY_TO_PREPARE'),
+          row('c-pending', 'PL-000008', 'PENDING_BOOKING_CHECK', 'AWAITING_CHECK'),
+        ] as never}
+      />,
+    );
+    const sections = ['Ready to prepare', 'Awaiting check', 'Exceptions'].map((name) => screen.getByRole('region', { name }));
+    expect(sections[0].textContent).toContain('PL-000007');
+    expect(sections[1].textContent).toContain('Prepared by Marco Bautista');
+    expect(sections[2].textContent).toContain('PL-000009');
+    expect(sections[2].textContent).toContain('Booking failed');
+    const link = sections[2].querySelector('a');
+    expect(link?.getAttribute('href')).toBe('/cases/c-failed');
+  });
 });

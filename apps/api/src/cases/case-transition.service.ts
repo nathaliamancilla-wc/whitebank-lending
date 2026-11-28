@@ -33,12 +33,7 @@ export class CaseTransitionService {
    * the second re-checks against the first one's result.
    */
   async apply(manager: EntityManager, req: TransitionRequest): Promise<CaseStatus> {
-    const current = await manager
-      .createQueryBuilder(LoanCase, 'c')
-      .setLock('pessimistic_write')
-      .where('c.id = :id', { id: req.caseId })
-      .getOne();
-    if (!current) throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
+    const current = await this.lock(manager, req.caseId);
     if (!isAllowedTransition(current.status, req.to)) {
       throw new ConflictException(`This case is ${current.status} and cannot move to ${req.to}.`);
     }
@@ -58,6 +53,17 @@ export class CaseTransitionService {
       requestId: req.requestId,
     });
     return req.to;
+  }
+
+  /**
+   * Locks the case row (`SELECT ... FOR UPDATE`) in the caller's transaction and
+   * returns it as committed now; 404 if it does not exist. Concurrent callers
+   * queue here (ADR-003 R4). Locking again in the same transaction is allowed.
+   */
+  async lock(manager: EntityManager, caseId: string): Promise<LoanCase> {
+    const current = await manager.createQueryBuilder(LoanCase, 'c').setLock('pessimistic_write').where('c.id = :id', { id: caseId }).getOne();
+    if (!current) throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
+    return current;
   }
 
   /** The first history entry of a case just inserted as SUBMITTED, in the same transaction as the insert. */

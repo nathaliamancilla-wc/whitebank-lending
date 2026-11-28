@@ -1,3 +1,5 @@
+import type { BookedLoan, BookLoanRequest } from './booking';
+
 /**
  * Ports for the providers the credit decision needs (ADR-005 R1). Workflow and
  * decision code depend only on these interfaces and tokens; simulators (and,
@@ -42,13 +44,17 @@ export interface KycAmlPort {
   screen(applicantId: string, signal: AbortSignal): Promise<KycAmlScreening>;
 }
 
-/** Read-only relationship data for now; booking methods arrive with slice 5. */
+/** Relationship data for the decision, and booking (add-booking design D7; ADR-001 R6: the core calculates the schedule). */
 export interface CoreBankingPort {
   getRelationship(applicantId: string, signal: AbortSignal): Promise<CoreRelationship>;
+  bookLoan(req: BookLoanRequest, signal: AbortSignal): Promise<BookedLoan>;
 }
 
-export type ProviderName = 'bureau' | 'kyc-aml' | 'core';
+export type ProviderName = 'bureau' | 'kyc-aml' | 'core' | 'e-signature' | 'disbursement';
 export type ProviderFailure = 'outage' | 'timeout' | 'malformed';
+
+/** A provider call's result: its answer, or why there is none (a failure is never an answer, domain §10). */
+export type ProviderResult<T> = { status: 'answered'; response: T } | { status: 'unavailable'; reason: ProviderFailure };
 
 /** A provider could not give a usable answer. Handled as "unavailable", never as a decline (domain §10). */
 export class ProviderUnavailableError extends Error {

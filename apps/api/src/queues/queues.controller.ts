@@ -3,12 +3,12 @@ import { ApiTags } from '@nestjs/swagger';
 import { Roles } from '../common/auth/roles.decorator';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user';
 import { CurrentUser } from '../common/auth/current-user.decorator';
-import type { QueueResponse, ReferralQueueItem } from './queue.response';
+import type { BookingQueueItem, QueueResponse, ReferralQueueItem } from './queue.response';
 import { QueuesService } from './queues.service';
 
 /**
  * One queue per role (work-queues spec). Each is closed to the other roles by
- * the global RolesGuard. Empty until later slices create cases.
+ * the global RolesGuard. The approvals queue stays empty until the referral-approval change.
  */
 @ApiTags('queues')
 @Controller('queues')
@@ -30,7 +30,8 @@ export class QueuesController {
 
   @Get('bookings')
   @Roles('LOAN_OPERATIONS')
-  bookings(): QueueResponse {
-    return { items: [], count: 0 };
+  async bookings(): Promise<QueueResponse<BookingQueueItem>> {
+    const items = await this.queues.bookings();
+    return { items, count: items.length };
   }
 }

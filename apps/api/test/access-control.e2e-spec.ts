@@ -77,6 +77,9 @@ describe('sessions and roles', () => {
     const caseId = '0f0e0d0c-0b0a-4908-8706-050403020100';
     for (const path of [...QUEUES, '/auth/me', '/applicants', '/cases', `/cases/${caseId}`, '/simulators']) expectProblem(await get(path), 401);
     expectProblem(await request(app().getHttpServer()).post(`/cases/${caseId}/decision`), 401);
+    for (const action of ['offer/acceptance', 'offer/decline', 'booking', 'booking/approval', 'booking/rejection', 'booking/retry', 'disbursement/retry']) {
+      expectProblem(await request(app().getHttpServer()).post(`/cases/${caseId}/${action}`).send({}), 401);
+    }
     expectProblem(await request(app().getHttpServer()).put('/simulators/bureau').send({ fault: 'outage' }), 401);
     const submit = await request(app().getHttpServer())
       .post('/cases')

@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user';
+import { manilaDate } from '../common/manila-date';
 import { DecisionRecord } from '../decision/decision-record.entity';
 import { DecisionService } from '../decision/decision.service';
 import type { DecisionOutcome } from '../decision/engine';
@@ -21,11 +22,6 @@ const ACTION_FOR: Record<DecisionOutcome, string> = {
   REFERRED: 'DECISION_REFERRED',
   AUTO_DECLINED: 'DECISION_AUTO_DECLINED',
 };
-
-/** `YYYY-MM-DD` of an instant in Philippine time (A-31). */
-export function manilaDate(at: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
-}
 
 /**
  * Decides a case and applies the result (add-credit-decision design D6). Provider

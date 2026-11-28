@@ -11,9 +11,9 @@ function tsFiles(dir: string): string[] {
 }
 
 describe('ports only', () => {
-  it('ports only: decision and case code never import a simulator', () => {
+  it('ports only: decision, case, offer and booking code never import a simulator', () => {
     const src = join(__dirname, '..');
-    const files = [...tsFiles(join(src, 'decision')), ...tsFiles(join(src, 'cases'))];
+    const files = ['decision', 'cases', 'offers', 'booking'].flatMap((dir) => tsFiles(join(src, dir)));
     expect(files.length).toBeGreaterThan(10);
     const offenders = files.filter((f) => /from\s+'[^']*simulators[^']*'/.test(readFileSync(f, 'utf8')));
     // ADR-005 R2, non-negotiable 14: workflow and decision code depend only on @whitebank/contracts ports.

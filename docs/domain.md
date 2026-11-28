@@ -183,8 +183,11 @@ simulated e-signature service. A declined offer closes the case.
   principal + interest exactly.
   Joel's counter-offer, ₱120,000 / 36 mo at 1.6%: interest ₱69,120.00; rows 1–35
   pay ₱5,253.33, row 36 pays ₱5,253.45; total ₱189,120.00.
-- **Due dates:** monthly on the booking day of month, clamped to month end. No
-  business-day adjustment in this MVP.
+- **Due dates:** monthly on the booking day of month, clamped to month end:
+  installment n falls due n months after the booking date (Philippine time,
+  A-43). No business-day adjustment in this MVP.
+- **Disbursement:** the principal (no fees, A-11), right after the core books
+  the loan, in the same approval (A-39).
 - **Duplicates:** one loan account and one disbursement per application, ever
   (ADR-003).
 
@@ -217,6 +220,7 @@ the same transaction.
 | Core outage / timeout (relationship data) | Refer with `CORE_UNAVAILABLE` (A-25) | X1 |
 | Core timeout or outage on booking | `BOOKING_FAILED`, shown in the exception queue; retry reuses the same idempotency key and yields exactly one account | X2 |
 | Disbursement failure | `DISBURSEMENT_FAILED`; retry reuses its key; one disbursement | X2 |
+| E-signature outage / timeout / bad reply | The case stays Approved; the officer is told to try again; a retry reuses `esign-<caseId>` | U2 |
 | Double-click / repeated request | Same response returned; no duplicate record | B4 |
 
 Faults are switched on per simulator from a demo panel labelled "Simulator
