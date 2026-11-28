@@ -3,7 +3,7 @@ import type { Request } from 'express';
 import { JSON_ONLY_DETAIL } from './messages';
 
 /**
- * Route guard for sign-in and sign-out: only `Content-Type: application/json`
+ * Route guard for sign-in, sign-out and POST /cases: only `Content-Type: application/json`
  * gets through, anything else (or none) gets 415 before validation runs. A
  * cross-site HTML form cannot send JSON, and a cross-site script cannot without
  * a CORS preflight the API never grants (design D7, risks).

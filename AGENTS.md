@@ -33,11 +33,14 @@ parts the MVP uses.
 | Sign-in, sign-out, current user, session token and cookie, auth config | `apps/api/src/auth/` |
 | Staff user entity, roles, landing queues, public user view | `apps/api/src/users/` |
 | Role work queues (referrals, approvals, bookings) | `apps/api/src/queues/` |
+| Seeded synthetic applicants and the applicant list | `apps/api/src/applicants/` |
+| Loan case record, state machine, history, visibility, product `PL` `v1` limits (`product.ts`) | `apps/api/src/cases/` |
+| Money checks and (later) rounding: the one money module | `apps/api/src/common/money.ts` |
 | Database connection, migration list, `db:migrate`/`db:reset` commands | `apps/api/src/database/` |
 | Simulated external service (bureau, KYC/AML, core, e-sign, disbursement) | `apps/api/src/simulators/<provider>/`, implementing a port |
 | Port interface for an external system | `packages/contracts/src/` |
 | Database schema change | `apps/api/src/database/migrations/` (never edit an applied migration) |
-| Seed users, applicants, product | `apps/api/src/database/seed/` |
+| Seed users and applicants | `apps/api/src/database/seed/` |
 | Staff UI page | `apps/backoffice/src/app/` |
 | API client used by the UI | `apps/backoffice/src/lib/` |
 | API unit tests | next to the file, `*.spec.ts` |

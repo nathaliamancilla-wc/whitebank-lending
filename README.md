@@ -31,7 +31,9 @@ Prerequisites: Node 26 (`.nvmrc`), pnpm 9, and PostgreSQL 16.
 3. Install and build: `pnpm install && pnpm build`
 4. Create and seed the database: `pnpm db:reset`. This drops every table,
    runs the migrations and seeds the six demo staff users (docs/domain.md §2)
-   with the `DEMO_PASSWORD` from `.env`. Run it again any time to start clean.
+   with the `DEMO_PASSWORD` from `.env`, plus the six synthetic applicants
+   (docs/domain.md §4) that loan officers pick on the "New application" form.
+   Run it again any time to start clean.
 5. Run the apps:
    - API: `pnpm --filter @whitebank/api dev` (http://localhost:4000)
    - Console: `pnpm --filter @whitebank/backoffice dev` (http://localhost:3000)
@@ -42,4 +44,4 @@ PostgreSQL is not reachable they stop with "start PostgreSQL: docker compose up 
 
 Other database commands (from `apps/api`, or with `pnpm --filter @whitebank/api`):
 `db:migrate` (apply pending migrations), `db:revert` (undo the last one),
-`db:seed` (upsert the demo users without dropping anything).
+`db:seed` (upsert the demo users and applicants without dropping anything).

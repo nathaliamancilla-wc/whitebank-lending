@@ -1,0 +1,30 @@
+import {
+  AMOUNT_MAX_CENTAVOS,
+  AMOUNT_MESSAGE,
+  AMOUNT_MIN_CENTAVOS,
+  INCOME_MAX_CENTAVOS,
+  INCOME_MESSAGE,
+  INCOME_MIN_CENTAVOS,
+  TENOR_MAX_MONTHS,
+  TENOR_MESSAGE,
+  TENOR_MIN_MONTHS,
+} from './product';
+
+/** The peso figures each message must show, written out here, and the centavo limit each must equal (× 100). */
+describe('product PL v1', () => {
+  it('A2: limit messages match the product limits', () => {
+    const cases: [string, string, number][] = [
+      [AMOUNT_MESSAGE, '₱20,000', AMOUNT_MIN_CENTAVOS],
+      [AMOUNT_MESSAGE, '₱500,000', AMOUNT_MAX_CENTAVOS],
+      [INCOME_MESSAGE, '₱1 ', INCOME_MIN_CENTAVOS],
+      [INCOME_MESSAGE, '₱10,000,000', INCOME_MAX_CENTAVOS],
+    ];
+    for (const [message, figure, limit] of cases) {
+      expect(message).toContain(figure);
+      const pesos = Number(figure.replace(/[₱,\s]/g, ''));
+      expect(pesos * 100).toBe(limit);
+    }
+    expect(TENOR_MESSAGE).toContain(`between ${TENOR_MIN_MONTHS} and ${TENOR_MAX_MONTHS} months`);
+    expect([TENOR_MIN_MONTHS, TENOR_MAX_MONTHS]).toEqual([6, 36]);
+  });
+});

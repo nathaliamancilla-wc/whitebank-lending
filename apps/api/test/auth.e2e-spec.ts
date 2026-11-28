@@ -10,6 +10,8 @@ import {
   DEMO_PASSWORD,
   expectProblem,
   expiredSessionCookie,
+  noExpirySessionCookie,
+  stringExpirySessionCookie,
   sessionCookie,
   setCookies,
   signIn,
@@ -429,6 +431,13 @@ describe('sessions', () => {
   it('R1: expired session is refused', async () => {
     const cookie = expiredSessionCookie(await userId('paolo.tan'), 'LOAN_OFFICER');
     expectProblem(await request(app().getHttpServer()).get('/auth/me').set('Cookie', cookie), 401);
+  });
+
+  it('R1: session without an expiry is refused', async () => {
+    const id = await userId('paolo.tan');
+    for (const cookie of [noExpirySessionCookie(id, 'LOAN_OFFICER'), stringExpirySessionCookie(id, 'LOAN_OFFICER')]) {
+      expectProblem(await request(app().getHttpServer()).get('/auth/me').set('Cookie', cookie), 401);
+    }
   });
 
   it('R1: tampered session is refused', async () => {

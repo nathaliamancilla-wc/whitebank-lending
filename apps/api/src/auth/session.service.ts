@@ -32,12 +32,16 @@ export class SessionService {
     return this.jwt.sign({ sub: user.id, role: user.role });
   }
 
-  /** Returns the claims of a valid, unexpired token, or null for anything else. Never throws. */
+  /**
+   * Returns the claims of a valid, unexpired token, or null for anything else.
+   * Never throws. A token without a numeric `exp` is refused: jsonwebtoken skips
+   * the expiry check when `exp` is absent (design D8 of add-loan-application).
+   */
   async verify(token: unknown): Promise<SessionClaims | null> {
     if (typeof token !== 'string' || token.length === 0) return null;
     try {
       const claims = await this.jwt.verifyAsync<SessionClaims>(token, { algorithms: ['HS256'] });
-      return typeof claims.sub === 'string' ? claims : null;
+      return typeof claims.sub === 'string' && typeof claims.exp === 'number' ? claims : null;
     } catch {
       return null;
     }

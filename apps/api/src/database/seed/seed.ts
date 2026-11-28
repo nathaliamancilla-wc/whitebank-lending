@@ -1,6 +1,8 @@
 import { hash } from 'bcryptjs';
 import type { DataSource } from 'typeorm';
+import { Applicant } from '../../applicants/applicant.entity';
 import { StaffUser } from '../../users/staff-user.entity';
+import { SEED_APPLICANTS } from './applicants';
 import { SEED_STAFF_USERS } from './staff-users';
 
 /** bcrypt cost factor (design D3). */
@@ -18,4 +20,9 @@ export async function seedStaffUsers(ds: DataSource, demoPassword: string | unde
     SEED_STAFF_USERS.map(async (u) => ({ ...u, passwordHash: await hash(demoPassword, BCRYPT_COST) })),
   );
   await ds.getRepository(StaffUser).upsert(rows, { conflictPaths: ['username'] });
+}
+
+/** Inserts or updates the six synthetic applicants, matched by their fixed IDs, so it can run any number of times. */
+export async function seedApplicants(ds: DataSource): Promise<void> {
+  await ds.getRepository(Applicant).upsert([...SEED_APPLICANTS], { conflictPaths: ['id'] });
 }

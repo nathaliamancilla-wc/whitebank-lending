@@ -87,3 +87,24 @@ describe('sign-out control', () => {
     }
   });
 });
+
+describe('header links', () => {
+  it('R4: only loan officers see the application links', () => {
+    for (const u of USERS) {
+      const header = render(<AppHeader user={{ displayName: u.displayName, role: u.role }} />);
+      const links = screen.queryAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
+      if (u.role === 'LOAN_OFFICER') {
+        expect(links).toEqual(
+          expect.arrayContaining([
+            ['My applications', '/cases'],
+            ['New application', '/cases/new'],
+          ]),
+        );
+      } else {
+        expect(screen.queryByText('My applications')).toBeNull();
+        expect(screen.queryByText('New application')).toBeNull();
+      }
+      header.unmount();
+    }
+  });
+});
