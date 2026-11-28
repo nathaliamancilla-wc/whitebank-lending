@@ -222,6 +222,9 @@ they are never logged (non-negotiable 13).
 - Bookings: `BOOKED` joins stage `EXCEPTION` (A-55); `amountCentavos` and
   `tenorMonths` come from the case's `offer_acceptance` (every listed status is
   Signed or later, so it exists; A-56).
+- A `PENDING_APPROVAL` case with no recommendation (impossible through the API)
+  is left out of the approvals queue with one warn line holding the case ID
+  only, so it never vanishes without a trace (review round).
 
 ### D10. Console (existing plain style)
 
@@ -259,6 +262,72 @@ reason (non-negotiable 13, the R6 scenario).
 - PR #4 known issue 1: D9's `BOOKED` in Exceptions (A-55); the case page's
   "Retry disbursement" already shows for `BOOKED`.
 
+### D13. Trim before the length check, counted as the database counts (review round, amendment)
+
+`RecommendationDto.rationale` and `DeclineReferralDto.reason` get a
+class-transformer `@Transform` that trims a string value (other types pass
+through unchanged). Nest's ValidationPipe runs `plainToClass` before
+`validate` (`transform: true` is set), so the validators see the trimmed
+text: only spaces fail `\S`. The length limit is a custom validator
+`MaxCodePoints(500)` counting `Array.from(value).length` (Unicode code
+points, what PostgreSQL `char_length` counts) instead of `MaxLength`, whose
+validator.js `isLength` does not count U+FE0E/U+FE0F: with it, a 500-character
+text containing those passed the DTO and then failed the database CHECK with
+a 500 (verifier run 3, older issue). The service's own `.trim()` stays.
+Found by both reviewers. The counter-offer's whole-peso check uses
+`isWholePesos` from `common/money.ts` instead of `% 100` (ADR-001 R5).
+
+### D14. The database ties an approval to its recommendation (amendment)
+
+A new migration `TieReferralDecisionTerms` (the applied `CreateReferralReview`
+is not edited):
+
+- Named CHECKs `ck_recommendation_whole_pesos` and
+  `ck_referral_decision_whole_pesos`: `amount_centavos % 100 = 0`
+  (NULL-tolerant). No tenor range: product limits are not CHECKs, they belong
+  to product configuration `v1` (add-loan-application design, CreateApplicantAndCase);
+  the trigger ties the approved tenor to the recommendation, whose tenor the
+  API validates against `v1`. Whole pesos is ADR-001's money rule, not a
+  product limit.
+- A `BEFORE INSERT` row trigger on `referral_decision` running
+  `check_referral_decision_terms()` (created with `CREATE OR REPLACE`, since
+  `db:reset` keeps functions): reads the recommendation by
+  `recommendation_id`; for `outcome = 'APPROVED'` it raises
+  `'referral_decision must follow its recommendation'` when the
+  recommendation's kind is `DECLINE`, or its amount or tenor differ (`IS
+  DISTINCT FROM`), or `grade` differs from the grade of the case's latest
+  `decision_record` (by `decided_at`, then `id`, the same order the service
+  uses; a case has one decision record through the API). A `DECLINED`
+  decision needs no terms check (its CHECK already forbids terms).
+- A BEFORE ROW trigger fires before the NOT NULL, CHECK and foreign-key
+  checks, so a row the trigger refuses never reaches them. The existing
+  backstop tests in `append-only.e2e-spec.ts` insert approvals on SQL-made
+  cases with no decision record; they get a setup change (a `decision_record`
+  with score and grade B for each case, as `ck_decision_record_score_grade`
+  requires), their assertions unchanged. Their purpose (proving the
+  recommender CHECK, the composite key and NOT NULL) still holds because the
+  arranged rows now pass the trigger.
+- `down` drops the trigger, the function and the two CHECKs.
+
+The service already copies the recommendation's terms and the decision's grade
+(D4); this is the backstop for a direct SQL write (code review note, ADR-001
+R1, non-negotiable 12).
+
+### D15. Array request bodies are refused (amendment; closes PR #4 known issue 2)
+
+The installed body-parser 2.4.0 in strict mode (the default,
+`lib/types/json.js`) only lets a body starting with `{` or `[` through, so an
+array is the one non-object JSON value that reaches the app; `EmptyBodyDto`
+let `[]` through because the ValidationPipe validates an array's elements.
+New middleware `rejectArrayBodies` in `common/body-array.ts`, registered in
+`configureApp` after `rejectReservedKeys` and before `bodyReadErrors`, answers
+`req.is('application/json')` requests whose `req.body` is an array with a
+fixed 400 "The request body must be a JSON object." No route takes an array
+body today. The depth, null-character and reserved-name checks run first and
+keep their own answers when they also apply (e.g. `[{"__proto__":1}]`). `{}`
+is unaffected; a request with no body at all is still
+answered 415 by `JsonOnlyGuard`, whose `req.is` is null without a body.
+
 ## Risks / Trade-offs
 
 - [The console mirrors the authority rule] → it only hides a button; the API
@@ -281,4 +350,5 @@ Rollback: the migration's `down`.
 
 ## Open Questions
 
-None: A-45 to A-56 are settled and confirmed by Nathalia.
+None: A-45 to A-57 are settled and confirmed by Nathalia. D13 to D15 were
+added after the review round, at Nathalia's request.

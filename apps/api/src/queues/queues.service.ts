@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { type DataSource, In } from 'typeorm';
 import { latestPreparation } from '../cases/case-booking.view';
@@ -25,6 +25,8 @@ const STAGE_OF: Partial<Record<CaseStatus, BookingStage>> = {
 
 @Injectable()
 export class QueuesService {
+  private readonly logger = new Logger(QueuesService.name);
+
   constructor(@InjectDataSource() private readonly ds: DataSource) {}
 
   /** REFERRED cases the officer created, newest first, with their latest decision's reasons (A-27). */
@@ -62,7 +64,11 @@ export class QueuesService {
     const rows: { item: ApprovalQueueItem; caseNumber: string }[] = [];
     for (const c of cases) {
       const rec = await this.ds.getRepository(Recommendation).findOne({ where: { caseId: c.id }, relations: { recommender: true } });
-      if (!rec || !rec.recommender) continue; // Cannot happen through the API: every pending case has a recommendation.
+      if (!rec || !rec.recommender) {
+        // Cannot happen through the API: every pending case has a recommendation. Left out, but never silently (IDs only).
+        this.logger.warn(`approvals queue skipped case=${c.id}: pending approval without a recommendation`);
+        continue;
+      }
       const decision = await this.ds.getRepository(DecisionRecord).findOne({ where: { caseId: c.id }, order: { decidedAt: 'DESC' } });
       const block = approvalBlock(approver, rec, decision?.grade ?? null);
       rows.push({

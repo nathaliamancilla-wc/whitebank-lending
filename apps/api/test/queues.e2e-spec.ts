@@ -4,7 +4,7 @@ import { EntityManager } from 'typeorm';
 import { Disbursement } from '../src/booking/disbursement.entity';
 import { SEED_APPLICANTS } from '../src/database/seed/applicants';
 import { accept, approve, ok, prepare, retryDisbursement, setFault, signedCase, submitMaria, withTimeout } from './booking';
-import { caseStatus, staffUser } from './cases';
+import { caseStatus, insertCaseInStatus, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { cookieFor, createTestApp, expectProblem } from './helpers';
 import {
@@ -276,3 +276,35 @@ describe('bookings queue after referral approval and a crash (e2e)', () => {
     expect((await bookings(marco)).items.find((i: { id: string }) => i.id === id)).toEqual(expect.objectContaining({ amountCentavos: 12_000_000 }));
   });
 });
+
+describe('approvals queue with a pending case and no recommendation (e2e)', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    await resetTestDatabase();
+    app = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('V3: a pending case without a recommendation is left out of the approvals queue with a trace', async () => {
+    const db = await openTestDataSource();
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      // A state the API cannot create: Pending approval with no recommendation, set up by SQL.
+      const id = await insertCaseInStatus(db, 'PENDING_APPROVAL', (await staffUser(db, 'paolo.tan')).id);
+      const rina = await cookieFor(app, 'rina.aquino');
+      const body = (await request(app.getHttpServer()).get('/queues/approvals').set('Cookie', rina).expect(200)).body;
+      expect(body.items.map((i: { id: string }) => i.id)).not.toContain(id);
+      const lines = warn.mock.calls.map((args) => args.map(String).join(' ')).filter((l) => l.includes(id));
+      expect(lines).toHaveLength(1);
+      for (const secret of ['Maria', 'Santos', '15000000']) expect(lines[0]).not.toContain(secret);
+    } finally {
+      warn.mockRestore();
+      await db.destroy();
+    }
+  });
+});
+

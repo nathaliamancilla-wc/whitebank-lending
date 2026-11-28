@@ -49,6 +49,12 @@ application to Disbursed.
   explicitly (PR #3 known issue 5, A-54); a Booked case without a
   disbursement appears under the bookings queue's Exceptions (PR #4 known
   issue 1, A-55); the bookings queue shows the signed offer's amount.
+- **Review-round amendment** (design D13–D15, chosen by Nathalia after
+  a review round with nothing blocking): rationale and reasons trimmed before
+  the length check and counted as the database counts; a database trigger
+  tying an approval's outcome, terms and grade to its recommendation, plus a
+  whole-peso CHECK; JSON array bodies refused with a fixed 400 (PR #4 known
+  issue 2).
 - **Console**: a referral section on the case page with the officer's
   recommendation form and the approver's Approve and Decline actions, each
   behind a confirm dialog; the approvals queue page. Existing plain style, no
@@ -76,6 +82,8 @@ application to Disbursed.
   view requirement is not re-stated.)
 - `loan-booking`: the checklist's decision item passes for an approved
   referral.
+- `api-errors`: an array request body is refused with a fixed 400 (review-round
+  amendment, closes PR #4 known issue 2).
 
 ## Out of scope
 
@@ -117,9 +125,11 @@ instruction to work autonomously, which she then confirmed explicitly.
   override reason codes, entities); `cases` (visibility for approvers,
   referral part of the case view, creator check helper); `offers` (terms from
   an approved referral, creator check); `booking` (checklist input);
-  `queues` (approvals queue, bookings queue Booked and amount); one migration
+  `queues` (approvals queue, bookings queue Booked and amount); two migrations,
   `CreateReferralReview` (two append-only tables with row and TRUNCATE
-  triggers, maker-checker style backstop).
+  triggers, maker-checker style backstop) and `TieReferralDecisionTerms`
+  (approval follows its recommendation, design D14); `common/body-array.ts`
+  (array bodies refused, D15).
 - `apps/backoffice`: referral section, recommendation form, approver actions,
   approvals queue page, API types.
 - `docs/`: AGENTS.md "Where to edit" (referrals module), README (F2

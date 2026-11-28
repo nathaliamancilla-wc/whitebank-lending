@@ -8,6 +8,7 @@ import {
   REASON_CODE_MESSAGE,
 } from './override-reasons';
 import { AMOUNT_MIN_CENTAVOS, TENOR_MAX_MONTHS, TENOR_MIN_MONTHS } from '../cases/product';
+import { isWholePesos } from '../common/money';
 import type { RecommendationDto } from './referrals.dto';
 
 type FieldErr = { field: string; message: string };
@@ -55,7 +56,7 @@ export function counterOfferErrors(
 ): FieldErr[] {
   const errors: FieldErr[] = [];
   const a = terms.amountCentavos;
-  if (a % 100 !== 0 || a < AMOUNT_MIN_CENTAVOS || a > requested.amountCentavos) errors.push({ field: 'amountCentavos', message: COUNTER_AMOUNT_MESSAGE });
+  if (!isWholePesos(a) || a < AMOUNT_MIN_CENTAVOS || a > requested.amountCentavos) errors.push({ field: 'amountCentavos', message: COUNTER_AMOUNT_MESSAGE });
   if (terms.tenorMonths < TENOR_MIN_MONTHS || terms.tenorMonths > TENOR_MAX_MONTHS) errors.push({ field: 'tenorMonths', message: COUNTER_TENOR_MESSAGE });
   if (errors.length === 0 && a === requested.amountCentavos && terms.tenorMonths === requested.tenorMonths) {
     errors.push({

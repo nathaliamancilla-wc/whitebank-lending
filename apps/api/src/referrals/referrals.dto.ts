@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsInt, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Matches } from 'class-validator';
+import { MaxCodePoints, Trimmed } from '../common/text-input';
 import {
   COUNTER_AMOUNT_MESSAGE,
   COUNTER_TENOR_MESSAGE,
@@ -43,18 +44,20 @@ export class RecommendationDto {
   overrideReasonCode?: OverrideReasonCode | null;
 
   @ApiPropertyOptional({ maxLength: 500 })
+  @Trimmed()
   @IsOptional()
   @IsString({ message: RATIONALE_MESSAGE })
   @Matches(/\S/, { message: RATIONALE_MESSAGE })
-  @MaxLength(500, { message: RATIONALE_LENGTH_MESSAGE })
+  @MaxCodePoints(500, { message: RATIONALE_LENGTH_MESSAGE })
   rationale?: string | null;
 }
 
-/** `POST /cases/:id/referral/decline` (A-52): a reason of 1 to 500 characters, not only spaces. */
+/** `POST /cases/:id/referral/decline` (A-52): a reason of 1 to 500 characters after trimming (design D13). */
 export class DeclineReferralDto {
   @ApiProperty({ maxLength: 500 })
+  @Trimmed()
   @IsString({ message: DECLINE_REASON_MESSAGE })
   @Matches(/\S/, { message: DECLINE_REASON_MESSAGE })
-  @MaxLength(500, { message: DECLINE_REASON_LENGTH_MESSAGE })
+  @MaxCodePoints(500, { message: DECLINE_REASON_LENGTH_MESSAGE })
   reason: string;
 }

@@ -100,6 +100,18 @@ A refused recommendation changes nothing.
 - **WHEN** he recommends a counter-offer of 12000000 centavos over 36 months with no reason code and no rationale, then a decline with reason code `OTHER` and a rationale of only spaces, then a decline with a 501-character rationale, then a decline with reason code `NOT_A_CODE`
 - **THEN** the responses are 400 problem details with `errors` entries for `overrideReasonCode` and `rationale`, then `rationale`, then `rationale`, then `overrideReasonCode`, and the case is still `REFERRED` with no recommendation and no new history
 
+#### Scenario: V2 the rationale limit counts the trimmed text
+
+- **GIVEN** Paolo Tan's referred case for Joel Reyes
+- **WHEN** he recommends decline with reason code `OTHER` and a rationale of 500 characters with spaces before and after it
+- **THEN** the response is 200 with status `PENDING_APPROVAL`, and the stored rationale is the 500 characters without the spaces
+
+#### Scenario: V2 the rationale limit counts characters as stored
+
+- **GIVEN** Paolo Tan's referred case for Joel Reyes
+- **WHEN** he recommends decline with reason code `OTHER` and a rationale of 500 characters that include the variation selector U+FE0F, and again with 501 such characters
+- **THEN** the first is 200 with the rationale stored as sent, and the second is 400 with an `errors` entry for `rationale`, never 500
+
 #### Scenario: V2 approve as requested refuses override fields
 
 - **GIVEN** Paolo Tan's referred case
@@ -276,6 +288,12 @@ history entry, in one transaction.
 - **WHEN** Rina Aquino declines it with no reason, with only spaces, and with 501 characters
 - **THEN** each response is 400 problem details with an `errors` entry for `reason`, and the case is still `PENDING_APPROVAL`
 
+#### Scenario: V3 the decline reason limit counts the trimmed text
+
+- **GIVEN** a case awaiting approval
+- **WHEN** Rina Aquino declines it with a reason of 500 characters with spaces before and after it
+- **THEN** the response is 200 with status `DECLINED`, and the stored reason is the 500 characters without the spaces
+
 #### Scenario: B7 approving or declining outside Pending approval is a conflict
 
 - **GIVEN** a case Rina Aquino already approved and a case she already declined
@@ -295,6 +313,25 @@ history entry, in one transaction.
 - **THEN** each response is 409 problem details with the detail "This case is no longer awaiting approval." (naming neither outcome), not 404, and the case is unchanged
 - **AND** Jose approving a referred case nobody has recommended on yet gets 404 "Case not found."
 
+
+### Requirement: The database ties an approval to its recommendation
+
+The database SHALL refuse an approver's decision whose outcome or terms do not
+follow its recommendation: an approval of a decline recommendation, approved
+amount or tenor different from the recommendation's, or a grade different
+from the case's latest decision. Stored amounts SHALL be whole pesos.
+
+#### Scenario: B5 the database refuses an approval that does not match its recommendation
+
+- **GIVEN** a stored counter-offer recommendation of ₱150,000 for 24 months on a case decided with grade B, and a stored decline recommendation on another case
+- **WHEN** a database session inserts an approval of the counter-offer for 99999999900 centavos, one for 360 months, one with grade A, and an approval of the decline recommendation
+- **THEN** each insert fails with an error saying the decision must follow its recommendation, and no approver's decision is stored
+
+#### Scenario: B5 the database refuses odd amounts
+
+- **GIVEN** a referred case
+- **WHEN** a database session inserts a counter-offer recommendation of 12000050 centavos, and an approval of 15000050 centavos on a ₱150,000 counter-offer
+- **THEN** each insert fails (the recommendation on the whole-pesos check, the approval because it does not follow its recommendation), and nothing is stored
 
 ### Requirement: Recommendations and approvers' decisions are append-only
 

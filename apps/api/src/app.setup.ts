@@ -2,6 +2,7 @@ import { BadRequestException, INestApplication, Logger, ValidationError, Validat
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import { rejectArrayBodies } from './common/body-array';
 import { rejectDeepBodies } from './common/body-depth';
 import { rejectNulInBodies } from './common/body-nul';
 import { rejectReservedKeys } from './common/body-reserved-keys';
@@ -40,6 +41,8 @@ export function configureApp(app: NestExpressApplication): void {
   // Own `__proto__`, `constructor` or `prototype` keys get a fixed 400; the
   // ValidationPipe's undeclared-field check does not see them (add-credit-decision D9).
   app.use(rejectReservedKeys);
+  // A JSON array body gets a fixed 400; every route takes an object (add-referral-approval D15).
+  app.use(rejectArrayBodies);
   app.use(bodyReadErrors);
   app.useGlobalPipes(
     new ValidationPipe({

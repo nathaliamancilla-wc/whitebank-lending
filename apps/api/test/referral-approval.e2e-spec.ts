@@ -1,7 +1,7 @@
 import { type INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
 import type { DataSource } from 'typeorm';
-import { countRows, historyActions, ok, post, readCase, setFault, submitCase, submitMaria, withTimeout } from './booking';
+import { countRows, historyActions, ok, post, readCase, setFault, signedCase, submitCase, submitMaria, withTimeout } from './booking';
 import { caseStatus, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { cookieFor, createTestApp, expectProblem } from './helpers';
@@ -56,6 +56,7 @@ describe('referral review and recommendation', () => {
     expect([c.amountCentavos, c.tenorMonths, c.declaredMonthlyIncomeCentavos]).toEqual([20_000_000, 36, 4_500_000]);
     expect(c.decision).toEqual(expect.objectContaining({ outcome: 'REFERRED', score: 612, grade: 'C', dtiPercent: '27.2' }));
     expect(c.decision.ruleResults).toHaveLength(4);
+    for (const r of c.decision.ruleResults) expect(r.result).toBe('pass');
     expect(c.decision.reasons.map((r: { code: string }) => r.code)).toEqual(['SCORE_GREY_ZONE', 'THIN_FILE']);
     for (const r of c.decision.reasons) expect(r.label).not.toBe(r.code);
     expect(c.referral).toEqual({
@@ -166,11 +167,31 @@ describe('referral review and recommendation', () => {
     expect(await snapshot(id)).toEqual(before);
   });
 
+  it('V2: the rationale limit counts the trimmed text', async () => {
+    const id = await referredJoel(app, paolo);
+    const text = 'r'.repeat(500);
+    const c = ok(await recommend(app, paolo, id, { kind: 'DECLINE', overrideReasonCode: 'OTHER', rationale: `   ${text}  ` }));
+    expect(c.status).toBe('PENDING_APPROVAL');
+    expect(c.referral.recommendation.rationale).toBe(text);
+  });
+
+  it('V2: the rationale limit counts characters as stored', async () => {
+    // U+FE0F is a code point PostgreSQL counts but validator.js isLength does not (design D13).
+    const fits = 'a\uFE0F'.repeat(250); // 500 code points
+    const id = await referredJoel(app, paolo);
+    const tooLong = await recommend(app, paolo, id, { kind: 'DECLINE', overrideReasonCode: 'OTHER', rationale: `${fits}b` });
+    expect(errorFields(tooLong)).toEqual(['rationale']);
+    const c = ok(await recommend(app, paolo, id, { kind: 'DECLINE', overrideReasonCode: 'OTHER', rationale: fits }));
+    expect(c.referral.recommendation.rationale).toBe(fits);
+  });
+
   it('V2: approve as requested refuses override fields', async () => {
     const id = await referredJoel(app, paolo);
     const before = await snapshot(id);
     expect(errorFields(await recommend(app, paolo, id, { ...AS_REQUESTED, overrideReasonCode: 'OTHER' }))).toEqual(['overrideReasonCode']);
     expect(errorFields(await recommend(app, paolo, id, { ...AS_REQUESTED, amountCentavos: 12_000_000 }))).toEqual(['amountCentavos']);
+    expect(errorFields(await recommend(app, paolo, id, { ...AS_REQUESTED, tenorMonths: 24 }))).toEqual(['tenorMonths']);
+    expect(errorFields(await recommend(app, paolo, id, { ...AS_REQUESTED, rationale: 'Looks fine' }))).toEqual(['rationale']);
     // A field sent as null counts as sent (design D3).
     expect(errorFields(await recommend(app, paolo, id, { ...AS_REQUESTED, amountCentavos: null }))).toEqual(['amountCentavos']);
     expect(await snapshot(id)).toEqual(before);
@@ -340,6 +361,10 @@ describe('approval and decline', () => {
     for (const res of [await approveReferral(app, rina, id), await declineReferral(app, rina, id, 'Not mine to decide')]) {
       expectProblem(res, 403);
       expect(res.body.detail).toBe('You recommended this case, so another user must approve or decline it.');
+      const lines = warnings().filter((l) => l.includes(res.body.requestId) && l.includes(id));
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain('recommender refused');
+      for (const secret of ['Joel', 'Reyes', '20000000', 'Not mine to decide']) expect(lines[0]).not.toContain(secret);
     }
     expect(await state(id)).toEqual(before);
   });
@@ -385,6 +410,14 @@ describe('approval and decline', () => {
     const before = await state(id);
     for (const reason of [undefined, '    ', 'x'.repeat(501)]) expect(errorFields(await declineReferral(app, rina, id, reason))).toEqual(['reason']);
     expect(await state(id)).toEqual(before);
+  });
+
+  it('V3: the decline reason limit counts the trimmed text', async () => {
+    const id = await pendingApproval(app, paolo, referredJoel(app, paolo));
+    const text = 'd'.repeat(500);
+    const c = ok(await declineReferral(app, rina, id, `  ${text}   `));
+    expect(c.status).toBe('DECLINED');
+    expect(c.referral.decision.reason).toBe(text);
   });
 
   it('B7: approving or declining outside Pending approval is a conflict', async () => {
@@ -456,8 +489,44 @@ describe('approval and decline', () => {
     expect(await state(id)).toEqual(before);
   });
 
+  it('P4: an array body is refused before validation', async () => {
+    const [ella, marcoCookie] = await Promise.all(['ella.reyes', 'marco.bautista'].map((u) => cookieFor(app, u)));
+    const id = await pendingApproval(app, paolo, referredJoel(app, paolo));
+    const before = await state(id);
+    const booking = await signedCase(app, paolo, { maker: marcoCookie });
+    const bookingBefore = await caseStatus(db, booking);
+    const [{ n: casesBefore }] = (await db.query('SELECT count(*)::int AS n FROM loan_case')) as { n: number }[];
+    const refusals = [
+      await post(app, rina, `/cases/${id}/referral/approval`, []),
+      await post(app, ella, `/cases/${booking}/booking/approval`, []),
+      await post(app, ella, `/cases/${booking}/booking/approval`, [{ x: 1 }]),
+      await request(app.getHttpServer()).post('/cases').set('Cookie', paolo).set('Idempotency-Key', 'array-body-0001').send([]),
+    ];
+    for (const res of refusals) {
+      expectProblem(res, 400);
+      expect(res.body.detail).toBe('The request body must be a JSON object.');
+    }
+    expect(await state(id)).toEqual(before);
+    expect(await caseStatus(db, booking)).toBe(bookingBefore);
+    const [{ n: casesAfter }] = (await db.query('SELECT count(*)::int AS n FROM loan_case')) as { n: number }[];
+    expect(casesAfter).toBe(casesBefore);
+  });
+
+  it('P4: an empty object is still accepted where no input is taken', async () => {
+    const id = await pendingApproval(app, paolo, referredJoel(app, paolo));
+    expect(ok(await post(app, rina, `/cases/${id}/referral/approval`, {})).status).toBe('APPROVED');
+  });
+
   it('R6: an authority refusal is traceable', async () => {
-    const id = await pendingApproval(app, paolo, referredMaria400(app, paolo));
+    // A counter-offer above Jose's authority, with a rationale that must never reach the log.
+    const marker = 'RATIONALE-MARKER-7f3a';
+    const id = await pendingApproval(app, paolo, referredMaria400(app, paolo), {
+      kind: 'COUNTER_OFFER',
+      amountCentavos: 30_000_000,
+      tenorMonths: 24,
+      overrideReasonCode: 'OTHER',
+      rationale: marker,
+    });
     const res = await approveReferral(app, jose, id);
     expectProblem(res, 403);
     const forRequest = warnings().filter((l) => l.includes(res.body.requestId));
@@ -467,7 +536,9 @@ describe('approval and decline', () => {
     const joseId = (await staffUser(db, 'jose.santos')).id;
     expect(lines[0]).toContain('/cases/:id/referral/approval');
     expect(lines[0]).toContain(joseId);
-    for (const line of forRequest) for (const secret of ['Maria', 'Santos', '40000000', '400000', '400,000']) expect(line).not.toContain(secret);
+    for (const line of forRequest) for (const secret of ['Maria', 'Santos', '30000000', '300000', '300,000', marker]) expect(line).not.toContain(secret);
+    // Nor any other warn line written during the test.
+    for (const line of warnings()) expect(line).not.toContain(marker);
   });
 });
 
