@@ -122,7 +122,7 @@ preparing and approving go in `apps/api/test/booking.ts`.
 
 ## 9. Docs and integration
 
-- [ ] 9.1 Update AGENTS.md "Where to edit" (offers and booking modules, bounded call in `common/`), README (booking walk-through and the simulator controls), docs/domain.md §8 (first due date, A-43; disbursement amount) and §10 (e-signature failure, disbursement retry); `.env.example` unchanged unless a new variable appears
-- [ ] 9.2 `pnpm build && pnpm test` green (API unit and e2e, console), `pnpm exec openspec validate add-booking --strict` passes
-- [ ] 9.3 Manual walk in Chrome on the dev servers, recorded in `openspec/changes/add-booking/verification.md`: F1 (Paolo submits Maria ₱150,000 / 24 → accepts and signs → Marco prepares → Ella approves → Disbursed, schedule shown), X2 (core timeout → Exceptions → retry → one account), maker sees no approve button, each confirm dialog
-- [ ] 9.4 Commit with the evidence-log row in `docs/ai-evidence-log.md`
+- [x] 9.1 Update AGENTS.md "Where to edit" (offers and booking modules, bounded call in `common/`), README (booking walk-through and the simulator controls), docs/domain.md §8 (first due date, A-43; disbursement amount) and §10 (e-signature failure, disbursement retry); `.env.example` unchanged unless a new variable appears
+- [x] 9.2 `pnpm build && pnpm test` green (API unit and e2e, console), `pnpm exec openspec validate add-booking --strict` passes
+- [x] 9.3 Manual walk in Chrome on the dev servers, recorded in `openspec/changes/add-booking/verification.md`: F1 (Paolo submits Maria ₱150,000 / 24 → accepts and signs → Marco prepares → Ella approves → Disbursed, schedule shown), X2 (core timeout → Exceptions → retry → one account), maker sees no approve button, each confirm dialog
+- [x] 9.4 Commit with the evidence-log row in `docs/ai-evidence-log.md`

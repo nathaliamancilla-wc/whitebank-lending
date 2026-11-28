@@ -39,7 +39,7 @@ export function SimulatorControls({ initial }: { initial: SimulatorView[] }) {
     <section className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">Simulator controls</h1>
       <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="simulated-label">
-        {SIMULATED_SERVICES_LABEL}. These switches make the simulated providers fail so the decision&apos;s safe handling can be shown. They affect every user until changed back or the API restarts.
+        {SIMULATED_SERVICES_LABEL}. These switches make the simulated providers fail so the safe handling of decisions, signatures and bookings can be shown. They affect every user until changed back or the API restarts.
       </p>
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
