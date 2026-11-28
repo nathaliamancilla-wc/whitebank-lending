@@ -9,13 +9,9 @@ import {
   KYC_AML_PORT,
   type KycAmlPort,
   type KycAmlScreening,
-  type ProviderFailure,
-  ProviderUnavailableError,
+  type ProviderResult,
 } from '@whitebank/contracts';
-import type { ProviderResult } from './engine';
-
-/** How long the decision waits for a provider before treating it as unavailable (ADR-005 R6; default 3000 ms). */
-export const PROVIDER_TIMEOUT_MS = 'PROVIDER_TIMEOUT_MS';
+import { callBounded, PROVIDER_TIMEOUT_MS } from '../common/bounded-call';
 
 export interface GatheredInputs {
   bureau: ProviderResult<CreditBureauReport>;
@@ -56,10 +52,10 @@ function isRelationship(v: unknown): v is CoreRelationship {
 
 /**
  * Calls the three providers in parallel through their ports (add-credit-decision
- * design D2). Each call is aborted after the timeout, so the whole gathering is
- * bounded by one timeout. A thrown ProviderUnavailableError, an abort, any other
- * error, or a reply that fails its strict shape check all become
- * `{ status: 'unavailable' }`: the decision then refers, never declines.
+ * design D2), each through the shared bounded call (add-booking design D6), so
+ * the whole gathering is bounded by one timeout. Any failure or a reply that
+ * fails its strict shape check becomes `{ status: 'unavailable' }`: the
+ * decision then refers, never declines.
  */
 @Injectable()
 export class ProviderGateway {
@@ -79,23 +75,7 @@ export class ProviderGateway {
     return { bureau, kycAml, core };
   }
 
-  private async call<T>(request: (signal: AbortSignal) => Promise<unknown>, isValid: (v: unknown) => v is T): Promise<ProviderResult<T>> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-    // Race the provider against the abort, so a port that ignores its signal
-    // still cannot hold the request past the timeout (ADR-005 R6).
-    const aborted = new Promise<never>((_, reject) => {
-      controller.signal.addEventListener('abort', () => reject(new Error('provider timed out')), { once: true });
-    });
-    try {
-      const reply = await Promise.race([request(controller.signal), aborted]);
-      return isValid(reply) ? { status: 'answered', response: reply } : { status: 'unavailable', reason: 'malformed' };
-    } catch (err) {
-      const reason: ProviderFailure =
-        err instanceof ProviderUnavailableError ? err.reason : controller.signal.aborted ? 'timeout' : 'outage';
-      return { status: 'unavailable', reason };
-    } finally {
-      clearTimeout(timer);
-    }
+  private call<T>(request: (signal: AbortSignal) => Promise<unknown>, isValid: (v: unknown) => v is T): Promise<ProviderResult<T>> {
+    return callBounded(request, isValid, this.timeoutMs);
   }
 }

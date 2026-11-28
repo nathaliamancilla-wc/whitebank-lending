@@ -1,13 +1,33 @@
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { Applicant } from '../applicants/applicant.entity';
+import { BookingAttempt } from '../booking/booking-attempt.entity';
+import { BookingCheck } from '../booking/booking-check.entity';
+import { BookingPreparation } from '../booking/booking-preparation.entity';
+import { Disbursement } from '../booking/disbursement.entity';
+import { LoanAccount } from '../booking/loan-account.entity';
+import { LoanScheduleRow } from '../booking/loan-schedule-row.entity';
 import { CaseHistoryEntry } from '../cases/case-history-entry.entity';
 import { LoanCase } from '../cases/loan-case.entity';
 import { DecisionRecord } from '../decision/decision-record.entity';
+import { OfferAcceptance } from '../offers/offer-acceptance.entity';
 import { StaffUser } from '../users/staff-user.entity';
 import { MIGRATIONS } from './migrations';
 
 /** Entities mapped by TypeORM. Each module adds its entity here. */
-export const ENTITIES: Function[] = [StaffUser, Applicant, LoanCase, CaseHistoryEntry, DecisionRecord];
+export const ENTITIES: Function[] = [
+  StaffUser,
+  Applicant,
+  LoanCase,
+  CaseHistoryEntry,
+  DecisionRecord,
+  OfferAcceptance,
+  BookingPreparation,
+  BookingCheck,
+  LoanAccount,
+  LoanScheduleRow,
+  Disbursement,
+  BookingAttempt,
+];
 
 /**
  * Shared TypeORM options. The schema changes only through migrations

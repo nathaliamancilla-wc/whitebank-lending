@@ -35,11 +35,11 @@ describe('simulator controls', () => {
     })).id;
     const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     try {
-      expect(await modes(marco)).toEqual({ bureau: 'none', 'kyc-aml': 'none', core: 'none' });
+      expect(await modes(marco)).toEqual({ bureau: 'none', 'kyc-aml': 'none', core: 'none', 'e-signature': 'none', disbursement: 'none' });
       const set = await request(app.getHttpServer()).put('/simulators/bureau').set('Cookie', marco).send({ fault: 'outage' });
       expect(set.status).toBe(200);
       expect(set.body).toEqual({ name: 'bureau', label: 'Credit bureau', fault: 'outage', simulated: true });
-      expect(await modes(marco)).toEqual({ bureau: 'outage', 'kyc-aml': 'none', core: 'none' });
+      expect(await modes(marco)).toEqual({ bureau: 'outage', 'kyc-aml': 'none', core: 'none', 'e-signature': 'none', disbursement: 'none' });
       const back = await request(app.getHttpServer()).put('/simulators/bureau').set('Cookie', marco).send({ fault: 'none' });
       expect(back.status).toBe(200);
       expect(back.body.fault).toBe('none');
@@ -48,6 +48,20 @@ describe('simulator controls', () => {
       expect(line).not.toMatch(/Marco|Bautista/);
     } finally {
       log.mockRestore();
+    }
+  });
+
+  it('X2: a user switches the disbursement service to timeout', async () => {
+    const ella = await cookieFor(app, 'ella.reyes');
+    const disb = await request(app.getHttpServer()).put('/simulators/disbursement').set('Cookie', ella).send({ fault: 'timeout' });
+    expect(disb.status).toBe(200);
+    expect(disb.body).toEqual({ name: 'disbursement', label: 'Disbursement', fault: 'timeout', simulated: true });
+    const esign = await request(app.getHttpServer()).put('/simulators/e-signature').set('Cookie', ella).send({ fault: 'outage' });
+    expect(esign.status).toBe(200);
+    expect(esign.body).toEqual({ name: 'e-signature', label: 'E-signature', fault: 'outage', simulated: true });
+    expect(await modes(ella)).toEqual({ bureau: 'none', 'kyc-aml': 'none', core: 'none', 'e-signature': 'outage', disbursement: 'timeout' });
+    for (const name of ['disbursement', 'e-signature']) {
+      await request(app.getHttpServer()).put(`/simulators/${name}`).set('Cookie', ella).send({ fault: 'none' }).expect(200);
     }
   });
 
@@ -62,7 +76,7 @@ describe('simulator controls', () => {
     const form = await request(app.getHttpServer()).put('/simulators/bureau').set('Cookie', rina).type('form').send({ fault: 'outage' });
     expectProblem(form, 415);
     expectProblem(await request(app.getHttpServer()).get('/simulators'), 401);
-    expect(await modes(rina)).toEqual({ bureau: 'none', 'kyc-aml': 'none', core: 'none' });
+    expect(await modes(rina)).toEqual({ bureau: 'none', 'kyc-aml': 'none', core: 'none', 'e-signature': 'none', disbursement: 'none' });
   });
 
   it('X1: modes start as none on a fresh API', async () => {
@@ -72,7 +86,7 @@ describe('simulator controls', () => {
     const fresh = await createTestApp();
     try {
       const res = await request(fresh.getHttpServer()).get('/simulators').set('Cookie', await cookieFor(fresh, 'andrea.lim')).expect(200);
-      expect((res.body.items as { fault: string }[]).map((i) => i.fault)).toEqual(['none', 'none', 'none']);
+      expect((res.body.items as { fault: string }[]).map((i) => i.fault)).toEqual(['none', 'none', 'none', 'none', 'none']);
     } finally {
       await fresh.close();
     }

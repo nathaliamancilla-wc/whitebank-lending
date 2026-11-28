@@ -5,6 +5,8 @@ export const SIMULATORS: readonly { name: ProviderName; label: string }[] = [
   { name: 'bureau', label: 'Credit bureau' },
   { name: 'kyc-aml', label: 'KYC/AML screening' },
   { name: 'core', label: 'Core banking' },
+  { name: 'e-signature', label: 'E-signature' },
+  { name: 'disbursement', label: 'Disbursement' },
 ];
 export const FAULTS: readonly SimulatedFault[] = ['none', 'outage', 'timeout', 'malformed'];
 

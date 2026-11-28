@@ -11,19 +11,19 @@ preparing and approving go in `apps/api/test/booking.ts`.
 
 ## 1. Contracts, money and product constants
 
-- [ ] 1.1 Add `packages/contracts/src/booking.ts` (design D7): the `BookLoanRequest` and `BookedLoan` types (the `bookLoan` method joins `CoreBankingPort` in task 3.3, together with its simulator, so the API keeps compiling), `DisbursementPort` with its request and reply, `ESignaturePort` with its request and reply, tokens `DISBURSEMENT_PORT` and `E_SIGNATURE_PORT`; extend `ProviderName` with `e-signature` and `disbursement`; export from `index.ts`; update the stale slice comments in `index.ts` and `providers.ts`; verify `pnpm --filter @whitebank/contracts build` and the API typecheck pass
-- [ ] 1.2 Add to `apps/api/src/common/money.ts` `addOnInterestCentavos`, `splitLastAbsorbs` and `addOnScheduleAmounts` (design D4, BigInt, half-up once), and fix its header comment that still says interest arrives in slice 5; unit tests in `money.spec.ts`, all passing:
+- [x] 1.1 Add `packages/contracts/src/booking.ts` (design D7): the `BookLoanRequest` and `BookedLoan` types (the `bookLoan` method joins `CoreBankingPort` in task 3.3, together with its simulator, so the API keeps compiling), `DisbursementPort` with its request and reply, `ESignaturePort` with its request and reply, tokens `DISBURSEMENT_PORT` and `E_SIGNATURE_PORT`; extend `ProviderName` with `e-signature` and `disbursement`; export from `index.ts`; update the stale slice comments in `index.ts` and `providers.ts`; verify `pnpm --filter @whitebank/contracts build` and the API typecheck pass
+- [x] 1.2 Add to `apps/api/src/common/money.ts` `addOnInterestCentavos`, `splitLastAbsorbs` and `addOnScheduleAmounts` (design D4, BigInt, half-up once), and fix its header comment that still says interest arrives in slice 5; unit tests in `money.spec.ts`, all passing:
   - `B3: Joel's counter-offer schedule matches docs/domain.md` (12000000 / 36 / 160 bp → interest 6912000; rows 1–35 total 525333, row 36 525345; sums 18912000)
   - `B3: interest is rounded half-up once` (1000050, 1000049, 1000051 centavos / 1 month / 100 bp → 10001, 10000, 10001; each schedule sums exactly)
   - `B3: the schedule total equals principal plus interest to the centavo` (Maria 10000100 / 7 / 120 bp → interest 840008; rows 1–6 1428585 + 120001, row 7 1428590 + 120002; plus a sweep of every tenor 6–36 for three principals asserting exact sums)
   - unsafe or negative inputs and tenor 0 throw
-- [ ] 1.3 Add to `apps/api/src/cases/product.ts` `MONTHLY_RATE_BP_BY_GRADE` (A 120, B 140, C 160) and `CORE_PRODUCT_CODE`; extend `product.spec.ts` to assert the rates match docs/domain.md §3; move `manilaDate` to `apps/api/src/common/manila-date.ts` (design D4) and update its importers; verify all API unit tests pass
+- [x] 1.3 Add to `apps/api/src/cases/product.ts` `MONTHLY_RATE_BP_BY_GRADE` (A 120, B 140, C 160) and `CORE_PRODUCT_CODE`; extend `product.spec.ts` to assert the rates match docs/domain.md §3; move `manilaDate` to `apps/api/src/common/manila-date.ts` (design D4) and update its importers; verify all API unit tests pass
 
 ## 2. Migration, entities and append-only tables
 
-- [ ] 2.1 Add migration `CreateBooking` (design D2, D3): the seven tables, enum types, uniqueness and CHECK constraints, the composite maker foreign key (`preparation_id`, `case_id`, `prepared_by`), `refuse_append_only_change()`, row and TRUNCATE triggers on the new tables, and TRUNCATE triggers on `case_history` and `decision_record`; a `down` that removes all of it; register it in `migrations/index.ts`; verify `db:reset` and `db:migrate` run on the dev database
-- [ ] 2.2 Add the TypeORM entities in `offers/` and `booking/` (`centavosTransformer` on every money column, `update: false` on append-only columns) and register them in `ENTITIES` in `apps/api/src/database/data-source.ts`; verify the API typecheck passes
-- [ ] 2.3 E2e tests in `apps/api/test/append-only.e2e-spec.ts` (direct SQL on the test database), all passing:
+- [x] 2.1 Add migration `CreateBooking` (design D2, D3): the seven tables, enum types, uniqueness and CHECK constraints, the composite maker foreign key (`preparation_id`, `case_id`, `prepared_by`), `refuse_append_only_change()`, row and TRUNCATE triggers on the new tables, and TRUNCATE triggers on `case_history` and `decision_record`; a `down` that removes all of it; register it in `migrations/index.ts`; verify `db:reset` and `db:migrate` run on the dev database
+- [x] 2.2 Add the TypeORM entities in `offers/` and `booking/` (`centavosTransformer` on every money column, `update: false` on append-only columns) and register them in `ENTITIES` in `apps/api/src/database/data-source.ts`; verify the API typecheck passes
+- [x] 2.3 E2e tests in `apps/api/test/append-only.e2e-spec.ts` (direct SQL on the test database), all passing:
   - `B6: the history cannot be truncated` (TRUNCATE `case_history` → "case_history is append-only"; TRUNCATE `loan_case` CASCADE → some "<table> is append-only"; rows unchanged)
   - `D8: decision records cannot be truncated`
   (the CASCADE assertion accepts any "<table> is append-only" message, design D3)
@@ -33,11 +33,11 @@ preparing and approving go in `apps/api/test/booking.ts`.
 
 ## 3. Simulators
 
-- [ ] 3.1 Move `ProviderResult` to `packages/contracts/src/providers.ts` (engine imports it type-only and re-exports it; design D6), move the bounded call to `apps/api/src/common/bounded-call.ts` and the timeout token and factory to a global `ProviderCallModule` (design D6); `ProviderGateway` uses them; the existing `provider-gateway.spec.ts`, `engine.spec.ts` (including "D8: the engine is pure") and credit-decision e2e tests pass unchanged
-- [ ] 3.2 Add `simulators/keyed-store.ts`, `simulators/apply-write-fault.ts` and `simulators/core/due-dates.ts` (design D4, D8); unit tests in `simulators.spec.ts` and `due-dates.spec.ts`, all passing:
+- [x] 3.1 Move `ProviderResult` to `packages/contracts/src/providers.ts` (engine imports it type-only and re-exports it; design D6), move the bounded call to `apps/api/src/common/bounded-call.ts` and the timeout token and factory to a global `ProviderCallModule` (design D6); `ProviderGateway` uses them; the existing `provider-gateway.spec.ts`, `engine.spec.ts` (including "D8: the engine is pure") and credit-decision e2e tests pass unchanged
+- [x] 3.2 Add `simulators/keyed-store.ts`, `simulators/apply-write-fault.ts` and `simulators/core/due-dates.ts` (design D4, D8); unit tests in `simulators.spec.ts` and `due-dates.spec.ts`, all passing:
   - `B3: due dates fall monthly on the booking day, clamped to month end` (2027-01-31 × 6 → 02-28, 03-31, 04-30, 05-31, 06-30, 07-31; a leap year 2028-01-31 → 2028-02-29; a 15th stays the 15th)
   - write-fault behavior: `outage` throws and stores nothing; `timeout` stores then settles only on abort; `malformed` stores and returns the wrong shape; `none` returns the stored result
-- [ ] 3.3 Add `bookLoan` to `CoreBankingPort` and `CoreSimulator.bookLoan`, `DisbursementSimulator` and `ESignatureSimulator` with counters and `recordFor`/`count` (design D7, D8); bind `DISBURSEMENT_PORT` and `E_SIGNATURE_PORT` in `simulators.module.ts`; add both to `SIMULATORS`; unit tests in `simulators.spec.ts`, all passing:
+- [x] 3.3 Add `bookLoan` to `CoreBankingPort` and `CoreSimulator.bookLoan`, `DisbursementSimulator` and `ESignatureSimulator` with counters and `recordFor`/`count` (design D7, D8); bind `DISBURSEMENT_PORT` and `E_SIGNATURE_PORT` in `simulators.module.ts`; add both to `SIMULATORS`; unit tests in `simulators.spec.ts`, all passing:
   - `B3: Joel's counter-offer schedule matches docs/domain.md` (through `bookLoan`: account number, Manila booking date, schedule from `money.ts`, `simulated: true`)
   - `B4: the same booking key returns the same account`
   - `B4: the same disbursement key returns the same reference`
@@ -45,8 +45,8 @@ preparing and approving go in `apps/api/test/booking.ts`.
   - `X2: a booking during an outage creates nothing`
   - `B3: interest is rounded half-up once` (through `bookLoan`, the three principals of the spec)
   - the same for e-signature keys (`esign-<caseId>` → same envelope)
-- [ ] 3.4 Extend `apps/api/src/decision/no-simulator-imports.spec.ts` to scan `src/offers` and `src/booking` too; verify it passes
-- [ ] 3.5 Update `apps/api/test/simulators.e2e-spec.ts` for five simulators (spec change, not a weakened test): `X1: a user switches the bureau to outage and back`, `X1: invalid simulator settings are refused` (the unchanged-modes map) and `X1: modes start as none on a fresh API` (five `none`); add `X2: a user switches the disbursement service to timeout`; verify all simulator e2e tests pass
+- [x] 3.4 Extend `apps/api/src/decision/no-simulator-imports.spec.ts` to scan `src/offers` and `src/booking` too; verify it passes
+- [x] 3.5 Update `apps/api/test/simulators.e2e-spec.ts` for five simulators (spec change, not a weakened test): `X1: a user switches the bureau to outage and back`, `X1: invalid simulator settings are refused` (the unchanged-modes map) and `X1: modes start as none on a fresh API` (five `none`); add `X2: a user switches the disbursement service to timeout`; verify all simulator e2e tests pass
 
 ## 4. Offer and simulated borrower action (API)
 

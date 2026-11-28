@@ -222,8 +222,9 @@ none      -> return result
 
 A repeated key returns the stored result even if the request differs; lending
 then rejects the mismatch as `malformed` (D7), so a wrong key can never book
-different terms silently. Numbers come from per-simulator counters:
-`SIM-PL-000001`, `SIM-DSB-000001`, `SIM-ENV-000001`. For tests, each simulator
+different terms silently. Numbers are `SIM-PL-`, `SIM-DSB-` and `SIM-ENV-` plus 10 random hex
+characters (not counters: a counter restarts at 1 with every API start and
+would collide with the unique account number already stored). For tests, each simulator
 exposes read-only `recordFor(key)` and `count()`; e2e tests reach them by port
 token, e.g. `app.get<CoreSimulator>(CORE_BANKING_PORT)`, since the module binds
 classes with `useClass` under the token only (no route exposes them). `SIMULATORS` and `ProviderName`
