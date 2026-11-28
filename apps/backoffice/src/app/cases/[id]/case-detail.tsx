@@ -2,6 +2,7 @@ import { type CaseView, type DecisionView, OUTCOME_LABEL, SIMULATED_PROVIDER_LAB
 import { BookingSection } from './booking-section';
 import { LoanAccountSection } from './loan-account-section';
 import { OfferSection } from './offer-section';
+import { ReferralSection } from './referral-section';
 import { RunDecisionButton } from './run-decision-button';
 import { formatPesos } from '@/lib/money';
 import { ROLE_LABEL, type StaffUser } from '@/lib/session';
@@ -54,6 +55,7 @@ export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer
           </div>
         )}
       </section>
+      <ReferralSection loanCase={c} viewer={viewer} />
       <OfferSection loanCase={c} viewer={viewer} />
       <BookingSection loanCase={c} viewer={viewer} />
       <LoanAccountSection loanCase={c} />

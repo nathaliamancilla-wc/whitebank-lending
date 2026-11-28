@@ -98,14 +98,14 @@ B2 count must stay 3).
 
 ## 7. Console
 
-- [ ] 7.1 Mirror the new view and queue types in `apps/backoffice/src/lib/cases.ts`, with the recommendation kind and override reason labels and `approvalBlockFor` (design D10); unit test that `approvalBlockFor` gives the same answers as the API's rule cases of task 1.2
-- [ ] 7.2 Add `referral-section.tsx` and `recommendation-form.tsx` on the case page; tests in `referral-section.test.tsx`: `V1: console shows the referral trigger and the recommendation form`, `U1: recommending a counter-offer asks for confirmation first` (the posted body is `COUNTER_OFFER`, 12000000, 36, the reason code and the rationale), `U1: the console asks for a reason before an override is sent`; the form is absent for other users and statuses
-- [ ] 7.3 Add `approval-actions.tsx`; tests: `U1: approving asks for confirmation first`, `V4: Jose sees no Approve button above his authority`, and Decline needs a reason before its dialog sends
-- [ ] 7.4 Approvals rows in `app/queues/queue-view.tsx`; test `V4: console flags cases above the approver's authority` in `queue-view.test.tsx`; the empty-queue and bookings tests still pass; verify `pnpm --filter @whitebank/backoffice test` passes
+- [x] 7.1 Mirror the new view and queue types in `apps/backoffice/src/lib/cases.ts`, with the recommendation kind and override reason labels and `approvalBlockFor` (design D10); unit test that `approvalBlockFor` gives the same answers as the API's rule cases of task 1.2
+- [x] 7.2 Add `referral-section.tsx` and `recommendation-form.tsx` on the case page; tests in `referral-section.test.tsx`: `V1: console shows the referral trigger and the recommendation form`, `U1: recommending a counter-offer asks for confirmation first` (the posted body is `COUNTER_OFFER`, 12000000, 36, the reason code and the rationale), `U1: the console asks for a reason before an override is sent`; the form is absent for other users and statuses
+- [x] 7.3 Add `approval-actions.tsx`; tests: `U1: approving asks for confirmation first`, `V4: Jose sees no Approve button above his authority`, and Decline needs a reason before its dialog sends
+- [x] 7.4 Approvals rows in `app/queues/queue-view.tsx`; test `V4: console flags cases above the approver's authority` in `queue-view.test.tsx`; the empty-queue and bookings tests still pass; verify `pnpm --filter @whitebank/backoffice test` passes
 
 ## 8. Docs and integration
 
-- [ ] 8.1 Update AGENTS.md "Where to edit" (referrals module), README (F2 walk-through), docs/domain.md §6 (pointers to A-45 to A-52) and §2 (approver visibility, A-49; the role table's "approve / decline: yes, within authority" becomes "approve within authority, decline any (A-51)")
-- [ ] 8.2 `pnpm build && pnpm test` green (API unit and e2e, console); `pnpm exec openspec validate add-referral-approval --strict` passes
-- [ ] 8.3 Manual walk in Chrome, recorded in `openspec/changes/add-referral-approval/verification.md`: F2 (Joel ₱200,000 / 36 → Paolo counter-offers ₱120,000 / 36 with `THIN_FILE_REDUCE_EXPOSURE` → Rina approves → offer 1.6%, interest ₱69,120.00 → sign → Marco prepares → Ella approves → schedule rows ₱5,253.33, last ₱5,253.45, total ₱189,120.00) and V4 (Maria ₱400,000 → Jose sees the flag and no Approve; Rina approves)
-- [ ] 8.4 Commit with the evidence-log row in `docs/ai-evidence-log.md`
+- [x] 8.1 Update AGENTS.md "Where to edit" (referrals module), README (F2 walk-through), docs/domain.md §6 (pointers to A-45 to A-52) and §2 (approver visibility, A-49; the role table's "approve / decline: yes, within authority" becomes "approve within authority, decline any (A-51)")
+- [x] 8.2 `pnpm build && pnpm test` green (API unit and e2e, console); `pnpm exec openspec validate add-referral-approval --strict` passes
+- [x] 8.3 Manual walk in Chrome, recorded in `openspec/changes/add-referral-approval/verification.md`: F2 (Joel ₱200,000 / 36 → Paolo counter-offers ₱120,000 / 36 with `THIN_FILE_REDUCE_EXPOSURE` → Rina approves → offer 1.6%, interest ₱69,120.00 → sign → Marco prepares → Ella approves → schedule rows ₱5,253.33, last ₱5,253.45, total ₱189,120.00) and V4 (Maria ₱400,000 → Jose sees the flag and no Approve; Rina approves)
+- [x] 8.4 Commit with the evidence-log row in `docs/ai-evidence-log.md`

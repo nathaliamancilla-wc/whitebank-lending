@@ -76,4 +76,38 @@ describe('queue page', () => {
     const link = sections[2].querySelector('a');
     expect(link?.getAttribute('href')).toBe('/cases/c-failed');
   });
+
+  it("V4: console flags cases above the approver's authority", () => {
+    render(
+      <QueueView
+        queue="approvals"
+        count={1}
+        items={[
+          {
+            id: 'c-maria',
+            reference: 'PL-000003',
+            applicantName: 'Maria Santos',
+            requested: { amountCentavos: 40_000_000, tenorMonths: 24 },
+            recommendation: {
+              kind: 'APPROVE_AS_REQUESTED',
+              amountCentavos: 40_000_000,
+              tenorMonths: 24,
+              overrideReason: null,
+              recommendedBy: { id: 'u-paolo', displayName: 'Paolo Tan' },
+              recommendedAt: '2026-11-28T07:05:00.000Z',
+            },
+            score: 726,
+            grade: 'B',
+            approvable: false,
+            notApprovableReason: 'ABOVE_AUTHORITY',
+          },
+        ]}
+      />,
+    );
+    const row = screen.getByTestId('queue-row');
+    expect(screen.getByRole('link', { name: 'PL-000003' }).getAttribute('href')).toBe('/cases/c-maria');
+    for (const text of ['Maria Santos', '₱400,000.00, 24 months', 'Approve as requested: ₱400,000.00 for 24 months', 'recommended by Paolo Tan', 'Above your approval authority']) {
+      expect(row.textContent).toContain(text);
+    }
+  });
 });

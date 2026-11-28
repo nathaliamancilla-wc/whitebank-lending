@@ -1,0 +1,211 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CaseView, DecisionView, ReferralView } from '@/lib/cases';
+import type { StaffUser } from '@/lib/session';
+import { ANDREA, APPROVED_CASE, MARCO, PAOLO, RINA } from './test-fixtures';
+
+const refresh = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+const { ReferralSection } = await import('./referral-section');
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  refresh.mockClear();
+});
+
+const APPROVER_RINA: StaffUser = { ...RINA, authorityCentavos: 100_000_000, allowedGrades: ['A', 'B', 'C'] };
+const JOSE: StaffUser = { ...RINA, id: 'u-jose', username: 'jose.santos', displayName: 'Jose Santos', authorityCentavos: 20_000_000, allowedGrades: ['A', 'B', 'C'] };
+
+const DECISION = (grade: string | null, reasons: { code: string; label: string }[]): DecisionView => ({
+  outcome: 'REFERRED',
+  score: grade ? 612 : null,
+  grade,
+  dtiPercent: '27.2',
+  reasons,
+  ruleResults: [],
+  providers: { bureau: 'answered', kycAml: 'answered', core: 'answered' },
+  rulesetVersion: 'ruleset-v1',
+  scorecardVersion: 'scorecard-v1',
+  decidedAt: '2026-11-28T07:00:00.000Z',
+  simulated: true,
+});
+const JOEL_REASONS = [
+  { code: 'SCORE_GREY_ZONE', label: 'Credit score is in the 600 to 699 review band' },
+  { code: 'THIN_FILE', label: 'Thin bureau file: too little credit history to score confidently' },
+];
+const REFERRAL: ReferralView = {
+  automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED', amountCentavos: 20_000_000, tenorMonths: 36 },
+  approvableGrade: true,
+  recommendation: null,
+  decision: null,
+};
+const JOEL_REFERRED: CaseView = {
+  ...APPROVED_CASE,
+  status: 'REFERRED',
+  applicant: { id: 'a2', fullName: 'Joel Reyes', birthDate: '1999-03-02' },
+  amountCentavos: 20_000_000,
+  tenorMonths: 36,
+  decision: DECISION('C', JOEL_REASONS),
+  referral: REFERRAL,
+  offer: null,
+  bookingChecklist: null,
+};
+const MARIA_PENDING: CaseView = {
+  ...JOEL_REFERRED,
+  status: 'PENDING_APPROVAL',
+  applicant: { id: 'a1', fullName: 'Maria Santos', birthDate: '1992-05-14' },
+  amountCentavos: 40_000_000,
+  tenorMonths: 24,
+  decision: DECISION('B', [{ code: 'AMOUNT_ABOVE_AUTO_LIMIT', label: 'Amount is above the ₱300,000 auto-approval limit' }]),
+  referral: {
+    ...REFERRAL,
+    automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED', amountCentavos: 40_000_000, tenorMonths: 24 },
+    recommendation: {
+      kind: 'APPROVE_AS_REQUESTED',
+      amountCentavos: 40_000_000,
+      tenorMonths: 24,
+      overrideReason: null,
+      rationale: null,
+      recommendedBy: { id: PAOLO.id, displayName: 'Paolo Tan' },
+      recommendedAt: '2026-11-28T07:05:00.000Z',
+    },
+  },
+};
+
+const okFetch = () => vi.fn(async () => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }));
+const confirmIn = () => fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button')[1]);
+
+describe('referral review section', () => {
+  it('V1: console shows the referral trigger and the recommendation form', () => {
+    render(<ReferralSection loanCase={JOEL_REFERRED} viewer={PAOLO} />);
+    const triggers = screen.getAllByTestId('referral-trigger').map((li) => li.textContent);
+    expect(triggers).toEqual(JOEL_REASONS.map((r) => r.label));
+    expect(screen.getByTestId('automated-recommendation').textContent).toContain('Approve as requested: ₱200,000.00 for 36 months');
+    const form = screen.getByTestId('recommendation-form');
+    for (const label of ['Approve as requested', 'Counter-offer', 'Decline']) expect(within(form).getByLabelText(label)).toBeTruthy();
+  });
+
+  it('U1: recommending a counter-offer asks for confirmation first', async () => {
+    const fetchMock = okFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ReferralSection loanCase={JOEL_REFERRED} viewer={PAOLO} />);
+    fireEvent.click(screen.getByLabelText('Counter-offer'));
+    fireEvent.change(screen.getByLabelText('Counter-offer amount (₱)'), { target: { value: '120,000' } });
+    fireEvent.change(screen.getByLabelText('Tenor (months)'), { target: { value: '36' } });
+    fireEvent.change(screen.getByLabelText('Override reason'), { target: { value: 'THIN_FILE_REDUCE_EXPOSURE' } });
+    fireEvent.change(screen.getByLabelText('Rationale'), { target: { value: 'Thin file: start with a smaller loan' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit recommendation' }));
+    expect(screen.getByRole('dialog').textContent).toContain('Counter-offer: ₱120,000.00 for 36 months');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit recommendation' }));
+    confirmIn();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`/api/cases/${JOEL_REFERRED.id}/referral/recommendation`);
+    expect(JSON.parse(init.body as string)).toEqual({
+      kind: 'COUNTER_OFFER',
+      amountCentavos: 12_000_000,
+      tenorMonths: 36,
+      overrideReasonCode: 'THIN_FILE_REDUCE_EXPOSURE',
+      rationale: 'Thin file: start with a smaller loan',
+    });
+  });
+
+  it('U1: the console asks for a reason before an override is sent', () => {
+    const fetchMock = okFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ReferralSection loanCase={JOEL_REFERRED} viewer={PAOLO} />);
+    fireEvent.click(screen.getByLabelText('Decline'));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit recommendation' }));
+    expect(screen.getByTestId('error-reason').textContent).toBe('Choose a reason for this override.');
+    expect(screen.getByTestId('error-rationale').textContent).toBe('Explain this override.');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('V2: an API field error is shown next to its field', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ status: 400, detail: 'Some fields are invalid.', errors: [{ field: 'amountCentavos', messages: ['Counter-offer amount must be between ₱20,000 and the requested amount, in whole pesos.'] }] }), {
+            status: 400,
+            headers: { 'content-type': 'application/problem+json' },
+          }),
+      ),
+    );
+    render(<ReferralSection loanCase={JOEL_REFERRED} viewer={PAOLO} />);
+    fireEvent.click(screen.getByLabelText('Counter-offer'));
+    fireEvent.change(screen.getByLabelText('Counter-offer amount (₱)'), { target: { value: '250,000' } });
+    fireEvent.change(screen.getByLabelText('Tenor (months)'), { target: { value: '36' } });
+    fireEvent.change(screen.getByLabelText('Override reason'), { target: { value: 'OTHER' } });
+    fireEvent.change(screen.getByLabelText('Rationale'), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit recommendation' }));
+    confirmIn();
+    await waitFor(() => expect(screen.getByTestId('error-amount').textContent).toContain('between ₱20,000 and the requested amount'));
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('an ungraded case offers only decline, and the form is absent for others and other statuses', () => {
+    render(<ReferralSection loanCase={{ ...JOEL_REFERRED, decision: DECISION(null, []), referral: { ...REFERRAL, approvableGrade: false } }} viewer={PAOLO} />);
+    expect((screen.getByLabelText('Approve as requested') as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Decline') as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByTestId('decline-only')).toBeTruthy();
+    cleanup();
+    for (const viewer of [ANDREA, MARCO, APPROVER_RINA]) {
+      render(<ReferralSection loanCase={JOEL_REFERRED} viewer={viewer} />);
+      expect(screen.queryByTestId('recommendation-form')).toBeNull();
+      cleanup();
+    }
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={PAOLO} />);
+    expect(screen.queryByTestId('recommendation-form')).toBeNull();
+    expect(screen.queryByTestId('approval-actions')).toBeNull();
+    expect(screen.getByTestId('recommendation').textContent).toContain('Approve as requested: ₱400,000.00 for 24 months, by Paolo Tan');
+  });
+});
+
+describe('approver actions', () => {
+  it('U1: approving asks for confirmation first', async () => {
+    const fetchMock = okFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(screen.getByRole('dialog').textContent).toContain('₱400,000.00 for 24 months');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    confirmIn();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(`/api/cases/${MARIA_PENDING.id}/referral/approval`);
+  });
+
+  it('V4: Jose sees no Approve button above his authority', () => {
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={JOSE} />);
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.getByTestId('approval-blocked').textContent).toContain('above your approval authority of ₱200,000.00');
+    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy();
+  });
+
+  it('V3: decline needs a reason before its dialog sends', async () => {
+    const fetchMock = okFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={JOSE} />);
+    const decline = screen.getByRole('button', { name: 'Decline' }) as HTMLButtonElement;
+    expect(decline.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Reason for declining'), { target: { value: 'Too large for this applicant' } });
+    expect(decline.disabled).toBe(false);
+    fireEvent.click(decline);
+    confirmIn();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`/api/cases/${MARIA_PENDING.id}/referral/decline`);
+    expect(JSON.parse(init.body as string)).toEqual({ reason: 'Too large for this applicant' });
+  });
+});

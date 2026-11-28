@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import type { BookingQueueItem, ReferralQueueItem } from '@/lib/cases';
+import type { ApprovalQueueItem, BookingQueueItem, ReferralQueueItem } from '@/lib/cases';
 import { serverApiFetch } from '@/lib/server-api';
 import { isQueueName, QueueNotAllowed, QueueView } from '../queue-view';
 
@@ -12,6 +12,6 @@ export default async function QueuePage({ params }: { params: Promise<{ queue: s
   const res = await serverApiFetch(`/queues/${queue}`);
   if (res.status === 403) return <QueueNotAllowed />;
   if (!res.ok) throw new Error(`Could not load the ${queue} queue (${res.status}).`);
-  const { items, count } = (await res.json()) as { items: ReferralQueueItem[] | BookingQueueItem[]; count: number };
+  const { items, count } = (await res.json()) as { items: ReferralQueueItem[] | ApprovalQueueItem[] | BookingQueueItem[]; count: number };
   return <QueueView queue={queue} items={items} count={count} />;
 }

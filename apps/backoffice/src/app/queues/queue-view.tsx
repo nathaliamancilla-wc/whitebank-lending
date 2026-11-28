@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { type BookingQueueItem, type ReferralQueueItem, STATUS_LABEL } from '@/lib/cases';
+import { APPROVAL_BLOCK_FLAG, type ApprovalQueueItem, type BookingQueueItem, recommendationTerms, type ReferralQueueItem, STATUS_LABEL } from '@/lib/cases';
 import { formatPesos } from '@/lib/money';
 
 export const QUEUE_TITLE = {
@@ -56,8 +56,42 @@ function BookingSections({ items }: { items: BookingQueueItem[] }) {
   );
 }
 
-/** A role's work queue: referred cases for officers, bookings for loan operations; approvals fill in with referral approval. */
-export function QueueView({ queue, items, count }: { queue: QueueName; items: ReferralQueueItem[] | BookingQueueItem[]; count: number }) {
+/**
+ * The approvals queue (A-48): every case awaiting approval, oldest first, with
+ * the recommendation and a flag when the signed-in approver cannot approve it.
+ */
+function ApprovalRows({ items }: { items: ApprovalQueueItem[] }) {
+  return (
+    <ul className="mt-6 flex flex-col gap-2">
+      {items.map((c) => (
+        <li key={c.id} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm" data-testid="queue-row">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <Link href={`/cases/${c.id}`} className="font-mono text-slate-900 underline">
+              {c.reference}
+            </Link>
+            <span>{c.applicantName}</span>
+            <span className="tabular-nums">
+              {formatPesos(c.recommendation.amountCentavos ?? c.requested.amountCentavos)}, {c.recommendation.tenorMonths ?? c.requested.tenorMonths} months
+            </span>
+          </div>
+          <p className="mt-1 text-slate-600">
+            {recommendationTerms(c.recommendation)}
+            {c.recommendation.overrideReason ? ` (${c.recommendation.overrideReason.label})` : ''}, recommended by {c.recommendation.recommendedBy.displayName}
+            {c.score !== null ? ` · score ${c.score} (grade ${c.grade})` : ' · not scored'}
+          </p>
+          {c.notApprovableReason && (
+            <p className="mt-1 font-semibold text-amber-800" data-testid="approval-flag">
+              {APPROVAL_BLOCK_FLAG[c.notApprovableReason]}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A role's work queue: referred cases for officers, cases awaiting approval for approvers, bookings for loan operations. */
+export function QueueView({ queue, items, count }: { queue: QueueName; items: ReferralQueueItem[] | ApprovalQueueItem[] | BookingQueueItem[]; count: number }) {
   return (
     <section>
       <div className="flex items-baseline justify-between">
@@ -66,6 +100,8 @@ export function QueueView({ queue, items, count }: { queue: QueueName; items: Re
       </div>
       {items.length > 0 && queue === 'bookings' ? (
         <BookingSections items={items as BookingQueueItem[]} />
+      ) : items.length > 0 && queue === 'approvals' ? (
+        <ApprovalRows items={items as ApprovalQueueItem[]} />
       ) : items.length === 0 ? (
         <p className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-slate-600">
           No cases in this queue yet

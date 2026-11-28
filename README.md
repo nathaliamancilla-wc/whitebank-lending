@@ -62,5 +62,18 @@ months (auto-approved), opens the case and records the "Simulated borrower
 action" (accept and e-sign). Marco Bautista ticks the pre-booking checklist and
 prepares the booking; Ella Reyes approves it, which books the loan in the
 simulated core (account and schedule) and disburses it. The maker can never
-approve their own booking. After pulling this change, run `pnpm db:migrate`
-(or `pnpm db:reset`).
+approve their own booking.
+
+Referral walk-through (flow F2): Paolo Tan submits Joel Reyes, ₱200,000 for 36
+months (referred: score 612, grade C, thin file), opens it from his referrals
+queue and recommends a counter-offer of ₱120,000 for 36 months with the reason
+"Thin file: reduce exposure" and a rationale. Rina Aquino approves it from her
+approvals queue; the offer is ₱120,000 at 1.6% per month (interest ₱69,120.00).
+Paolo records the borrower's acceptance and signature, then Marco prepares and
+Ella approves the booking: 35 installments of ₱5,253.33 and a last one of
+₱5,253.45, ₱189,120.00 in total. To see the authority limit, submit Maria
+Santos for ₱400,000 / 24 months: Jose Santos (₱200,000) sees it flagged with no
+Approve button, and the API refuses him with 403; Rina can approve it.
+
+After pulling a change that adds a migration, run `pnpm db:migrate` (or
+`pnpm db:reset`).

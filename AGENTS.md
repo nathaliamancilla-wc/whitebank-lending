@@ -39,6 +39,7 @@ parts the MVP uses.
 | Database connection, migration list, `db:migrate`/`db:reset` commands | `apps/api/src/database/` |
 | Simulated external service (bureau, KYC/AML, core, e-sign, disbursement) | `apps/api/src/simulators/<provider>/`, implementing a port; port bindings, fault switches and the "Simulator controls" API in `apps/api/src/simulators/` |
 | Decision engine, rule set and scorecard versions, reason codes and labels, decision records, provider gateway | `apps/api/src/decision/` (applying a decision to a case: `apps/api/src/cases/case-decision.service.ts`) |
+| Referral review: officer recommendation and overrides, approval within authority, approver's decline, the authority rule | `apps/api/src/referrals/` (the case view's referral part: `apps/api/src/cases/case-referral.view.ts`) |
 | Offer terms and the simulated borrower's answer (accept and e-sign, decline) | `apps/api/src/offers/` |
 | Pre-booking checklist, maker-checker booking, core and disbursement steps, retries, idempotency keys, reply checks | `apps/api/src/booking/` (the case view's booking parts: `apps/api/src/cases/case-booking.view.ts`) |
 | Bounded provider call and its timeout, shared by decision, offers and booking | `apps/api/src/common/bounded-call.ts` |
