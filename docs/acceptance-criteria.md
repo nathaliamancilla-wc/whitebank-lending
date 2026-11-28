@@ -5,8 +5,8 @@ are ours, derived from the challenge's required capabilities. Each ID is reused
 in spec scenario titles, test names and the design notes, so every requirement
 traces to a scenario and a test.
 
-Numbers (limits, ages, score cut-offs, authority) are provisional until
-`docs/domain.md` is signed off in step 0.3.
+Numbers (limits, ages, score cut-offs, authority) come from `docs/domain.md`;
+if they disagree, domain.md wins and this file is fixed.
 
 ## Roles and segregation of duties (R)
 
@@ -26,19 +26,20 @@ Numbers (limits, ages, score cut-offs, authority) are provisional until
 
 - **D1** A sanctions hit means auto-decline with a reason code, and the case isn't scored.
 - **D2** Age outside 21–65 means a knockout.
-- **D3** Score 700 or above, no referral triggers, amount ₱300,000 or less: auto-approve (Maria Santos, 742).
+- **D3** Score 700 or above, no referral triggers, amount ₱300,000 or less: auto-approve (Maria Santos, 746).
 - **D4** Score 600–699 or a thin bureau file: refer (Joel Reyes, 612).
 - **D5** Score below 600: auto-decline.
 - **D6** Good score but amount above the auto-approval limit: refer.
 - **D7** Every decline or referral has at least one readable reason code.
 - **D8** The decision record stores the inputs snapshot, rule-set version, scorecard version and outcome. Re-running the engine on the stored inputs gives the identical result.
+- **D9** DTI above 60% is a knockout; DTI above 40% (and not above 60%) refers.
 
 ## Referral and approval (V)
 
 - **V1** A referred case shows applicant data, rule results, score, reason codes and the referral trigger.
 - **V2** A recommendation that differs from the automated outcome needs a reason, or the API rejects it.
-- **V3** An approver can approve up to their ₱1,000,000 authority.
-- **V4** Above that authority, the approval is blocked or escalated, and the state is unchanged.
+- **V3** An approver can approve within their authority and grades (Rina Aquino ₱1,000,000, Jose Santos ₱200,000; grades A–C).
+- **V4** Above the approver's authority (Jose Santos on Maria Santos's ₱400,000 referral), the API blocks the approval, the state is unchanged, and the case stays in the queue for an approver with enough authority.
 
 ## Booking (B)
 

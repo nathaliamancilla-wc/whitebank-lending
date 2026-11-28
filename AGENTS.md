@@ -15,8 +15,8 @@ Read these only when the task calls for them (they are not auto-loaded):
 | File | What it holds |
 |---|---|
 | `docs/acceptance-criteria.md` | AC IDs (R1, A1, D1, V1...). Cite them in scenarios and test names |
-| `docs/domain.md` | Roles, product limits, scorecard, decision bands, states, money rule (step 0.3) |
-| `docs/adr/` | Binding decisions with numbered rules (ADR-001 R1...) (step 0.3) |
+| `docs/domain.md` | Roles, product limits, scorecard, decision bands, states, money rule |
+| `docs/adr/` | Binding decisions with numbered rules (ADR-001 R1...) |
 | `docs/assumptions.md` | Where the brief is silent and what we assumed |
 | `docs/ai-evidence-log.md` | One line per session: task, AI output, how it was verified |
 

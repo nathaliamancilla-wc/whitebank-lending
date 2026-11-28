@@ -1,0 +1,51 @@
+# ADR-001: Money as integer centavos; add-on interest with remainder in the last installment
+
+Status: Accepted (2026-11-28)
+
+## Context
+
+Loan Operations and Finance "won't accept a centavo out of place". JavaScript
+numbers are binary floats: `0.1 + 0.2 !== 0.3`, so peso amounts held as floats
+drift when summed or multiplied. The brief requires exact money, a schedule that
+reconciles to principal plus interest, and a documented rounding rule. The PRD
+(P2) says the core, not lending, owns schedule calculation.
+
+## Decision
+
+- R1: Every monetary amount is an integer number of centavos, in code
+  (`number`, asserted with `Number.isSafeInteger`), in Postgres (`BIGINT`), and
+  in the API (fields end in `Centavos`). No floats, no `toFixed`, no peso
+  decimals in storage or arithmetic.
+- R2: Interest rates are integer basis points per month (1.2% = 120 bp).
+- R3: Add-on interest = principal × rate_bp × tenor ÷ 10,000, rounded half-up to
+  the centavo, computed once per loan with integer arithmetic.
+- R4: Schedule rows: principal part = floor(principal ÷ tenor), interest part =
+  floor(interest ÷ tenor); the final row absorbs both remainders. The sum of
+  rows equals principal, interest and total exactly. This is tested (B3).
+- R5: All rounding goes through one module (`money.ts`); nothing else divides money.
+- R6: The schedule is calculated by the simulated core service, not by lending
+  code (PRD P2). Lending stores the schedule the core returns.
+- R7: Pesos are formatted for display only, in the UI, from centavos.
+
+## Alternatives considered
+
+- **decimal.js with `NUMERIC(14,2)`** (Port Kit's suggestion): exact too, and
+  better if we needed fractional centavos (daily accrual). Rejected for now:
+  add-on interest needs only integer multiply and one division, and integers
+  are simpler to reason about and test. TypeORM returns `NUMERIC` as strings,
+  which invites accidental `Number()` conversions.
+- **Diminishing-balance (amortizing) interest:** what most banks quote today.
+  Rejected for the MVP: per-row rounding is harder to explain and test in the
+  time available. The core owns this calculation, so switching later changes
+  only the simulator.
+- **Remainder spread over the first rows / rounding every row:** either makes
+  the total drift or makes rows uneven in a non-obvious way.
+
+## Consequences
+
+- Easier: exact reconciliation, simple tests, no float bugs.
+- Harder: every API consumer must know amounts are centavos.
+- Risk: add-on rates look cheaper than they are. A real launch needs the Truth
+  in Lending disclosure with the effective interest rate (deferred).
+- Reconsider if: we need daily accrual, fees with fractional rates, or
+  multi-currency, which would favour decimal.js.

@@ -1,0 +1,19 @@
+# Assumptions
+
+Where the PRD and challenge brief are silent, this is what we assumed. Each one
+goes into the design notes and should be defensible on Demo Day.
+
+| # | Assumption | Why | Decided by |
+|---|---|---|---|
+| A-01 | Borrower acceptance and e-signature are simulated by a staff action labelled "Simulated borrower action" | The borrower app is out of scope (web staff console only) | Nathalia |
+| A-02 | Interest is add-on (flat) per month by grade, A 1.2% / B 1.4% / C 1.6%, from the prototype | PRD gives no pricing; add-on is common for PH personal loans and reconciles exactly | Nathalia |
+| A-03 | Final schedule row absorbs rounding remainders | Keeps totals exact and rows equal otherwise | Nathalia |
+| A-04 | Two approvers: ₱1,000,000 and ₱200,000, grades A–C | With one ₱1M approver, the authority block could never trigger on a ₱500k-max product | Nathalia |
+| A-05 | DTI > 40% refers; DTI > 60% is a knockout | Shows both rule types; the brief cites a DTI cap as a knockout, the prototype as a referral | Nathalia |
+| A-06 | DTI uses the grade C (highest) rate for the proposed installment | DTI must be known before the score, which decides the grade | Claude proposed, Nathalia to confirm |
+| A-07 | Declared income is trusted; no income verification | OCR and bank statement analysis are deferred | Claude proposed, Nathalia to confirm |
+| A-08 | A referred case's automated recommendation is "approve as requested"; anything else is an override needing a reason | Scorecard v1 doesn't size loans | Claude proposed, Nathalia to confirm |
+| A-09 | Auto-decided cases cannot be overridden | Keeps the MVP to the referral path the brief describes | Claude proposed, Nathalia to confirm |
+| A-10 | Seeded Maria scores 746, not the PRD's illustrative 742 | Our scorecard is the source of truth | Claude proposed, Nathalia to confirm |
+| A-11 | No fees, no business-day calendar, due date clamped to month end | Not needed for F1/F2; listed as deferred | Claude proposed, Nathalia to confirm |
+| A-12 | Any loan operations user can check another's booking; nobody checks their own | Maker-checker by user ID, as the brief defines it | Claude proposed, Nathalia to confirm |

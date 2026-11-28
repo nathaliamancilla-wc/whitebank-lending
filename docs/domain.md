@@ -1,0 +1,227 @@
+# Domain rules (MVP)
+
+The parts of the WhiteBank Lending PRD this MVP uses, plus the values we chose
+where the PRD and the challenge brief are silent. Agents read this instead of
+the PRD. Where a value is our assumption, it is listed in `docs/assumptions.md`.
+
+Money is shown here in pesos for readability; the system stores integer
+centavos (ADR-001). Rates are stored in basis points (1.2% = 120 bp).
+
+## 1. Scope
+
+In: one personal loan product, staff console only, from application capture to
+booking and disbursement in a simulated core. Flows F1 (auto-approved, Maria
+Santos) and F2 (referred thin file with counter-offer, Joel Reyes), plus the
+failure cases in section 10. Borrower actions (accept offer, e-sign) are
+simulated by a staff-side button labelled "Simulated borrower action".
+
+Out (deferred): see section 11.
+
+## 2. Roles and seeded users
+
+| User | Role | Authority / notes |
+|---|---|---|
+| Paolo Tan | `LOAN_OFFICER` | Captures applications, reviews referred cases, recommends |
+| Andrea Lim | `LOAN_OFFICER` | Second officer, for "outside your cases" tests |
+| Rina Aquino | `APPROVER` | Up to ₱1,000,000, grades A–C |
+| Jose Santos | `APPROVER` | Up to ₱200,000, grades A–C (junior; shows the authority block) |
+| Marco Bautista | `LOAN_OPERATIONS` | Prepares bookings (maker) and can check others' bookings |
+| Ella Reyes | `LOAN_OPERATIONS` | Checks bookings (checker) and can prepare her own |
+
+Who can do what (enforced in the API, ADR-002):
+
+| Action | Officer | Approver | Operations |
+|---|---|---|---|
+| Create / view own applications | yes | - | - |
+| View referred-case queue, recommend | yes | - | - |
+| View approval queue, approve / decline | - | yes, within authority | - |
+| Record simulated borrower acceptance and signature | yes | - | - |
+| Prepare booking (maker) | - | - | yes |
+| Approve booking (checker) | - | - | yes, never their own |
+| Retry a failed booking | - | - | yes |
+| View case detail, decision record, history | yes | yes | yes |
+| Toggle simulator faults (demo panel) | yes | yes | yes |
+
+An approver can view every case awaiting approval; an officer can view the cases
+they created or recommended; operations can view every case from Approved onward.
+
+## 3. Product
+
+| Field | Value |
+|---|---|
+| Code / name | `PL` Personal loan, core product `CORE-PL-01`, product config `v1` |
+| Amount | ₱20,000 – ₱500,000, whole pesos |
+| Tenor | 6 – 36 months, whole months |
+| Auto-approval limit | ₱300,000 |
+| Pricing | Add-on interest per month by grade: A 1.2%, B 1.4%, C 1.6% |
+| Fees | None in this MVP |
+
+## 4. Seeded applicants (synthetic)
+
+| Applicant | Age | Monthly income | Monthly obligations (bureau) | Years as customer | Bureau file | Stable inflow | Recent missed payment | Other | Expected outcome |
+|---|---|---|---|---|---|---|---|---|---|
+| Maria Santos | 34 | ₱85,000 | ₱5,000 | 6 | Full | yes | no | - | ₱150,000 / 24 mo: score 746 (A), auto-approve |
+| Joel Reyes | 27 | ₱45,000 | ₱3,500 | 2 | Thin | no | no | - | ₱200,000 / 36 mo: score 612 (C), refer (thin file) |
+| Ramon Cruz | 41 | ₱60,000 | ₱4,000 | 3 | Full | yes | no | Sanctions match | ₱50,000 / 12 mo: auto-decline, not scored |
+| Lito Garcia | 67 | ₱40,000 | ₱2,000 | 10 | Full | yes | no | - | ₱80,000 / 24 mo: knockout, age |
+| Bea Flores | 30 | ₱30,000 | ₱9,000 | 0 | Full | no | yes | - | ₱50,000 / 12 mo: DTI 46.6%, score 530 (E), auto-decline |
+| Nico Ramos | 38 | ₱35,000 | ₱18,000 | 4 | Full | yes | no | - | ₱100,000 / 24 mo: DTI 67.9%, knockout |
+
+Maria applying for ₱400,000 / 24 mo instead scores 726 (B, DTI 33.0%) and is
+referred only because the amount is above the auto-approval limit (D6).
+
+## 5. Automated decision (rule set v1, scorecard v1)
+
+### 5.1 Inputs
+
+Application (amount, tenor, declared monthly income, birth date), credit
+bureau (file depth, monthly obligations, existing default, recent missed
+payment), KYC/AML (sanctions match), core relationship data (years as customer,
+stable salary inflow). All inputs are snapshotted into the decision record.
+
+**Debt-to-income (DTI)** = (bureau monthly obligations + proposed monthly
+installment) ÷ declared monthly income, where the proposed installment uses
+the grade C rate (the highest approvable rate) so DTI does not depend on the
+score. Compared as exact fractions, not rounded percentages.
+
+### 5.2 Knockouts (always first; a score never overrides them)
+
+| Rule | Fails when | Reason code |
+|---|---|---|
+| Age | Age at application date < 21 or > 65 | `AGE_OUT_OF_RANGE` |
+| Sanctions | AML returns a sanctions or watchlist match | `SANCTIONS_MATCH` |
+| Existing default | Bureau reports a current default | `EXISTING_DEFAULT` |
+| DTI cap | DTI > 60% | `DTI_ABOVE_CAP` |
+
+A knocked-out case is not scored (score is null).
+
+### 5.3 Scorecard v1 (deterministic, no AI)
+
+Start at 560, then:
+
+| Factor | Points |
+|---|---|
+| Years as customer | +11 per year, up to 8 years |
+| Bureau file | Full +45, thin +5, none −10 |
+| DTI | < 25% +45, < 35% +25, < 45% 0, otherwise −35 |
+| Stable salary inflow | +30 |
+| Recent missed payment | −40 |
+
+Clamp to 450–820. Grade: A ≥ 740, B ≥ 700, C ≥ 600, D ≥ 560, otherwise E.
+
+Worked examples: Maria 560 + 66 + 45 + 45 (DTI 16.1%) + 30 = **746 (A)**.
+Joel 560 + 22 + 5 + 25 (DTI 27.2%) = **612 (C)**.
+
+The PRD's F1 narrative quotes 742 for Maria; that number is illustrative. Our
+scorecard gives 746 for our seeded Maria, and the code is the source of truth.
+
+### 5.4 Referral triggers
+
+| Trigger | Reason code |
+|---|---|
+| Score 600–699 (grey zone) | `SCORE_GREY_ZONE` |
+| Thin bureau file | `THIN_FILE` |
+| No bureau file | `NO_BUREAU_FILE` |
+| DTI above 40% (and not above 60%) | `DTI_ABOVE_40` |
+| Amount above ₱300,000 auto-approval limit | `AMOUNT_ABOVE_AUTO_LIMIT` |
+| Bureau or AML unavailable (outage, timeout, bad reply) | `BUREAU_UNAVAILABLE` / `AML_UNAVAILABLE` |
+
+### 5.5 Outcome, in order of precedence
+
+1. Any knockout fails → **auto-decline** with the knockout reason codes.
+2. A provider needed for scoring is unavailable → **refer** (never decline).
+   A sanctions match still declines if AML answered, because knockouts come first.
+3. Score < 600 → **auto-decline** with `SCORE_BELOW_THRESHOLD` plus the
+   scorecard's negative factors.
+4. Score 600–699, or any referral trigger → **refer** with every trigger's code.
+5. Otherwise (score ≥ 700, no trigger, amount ≤ ₱300,000) → **auto-approve**.
+
+Every decline and referral carries at least one reason code, and each code has a
+plain-language label for staff (e.g. `THIN_FILE` → "Thin bureau file: too
+little credit history to score confidently").
+
+## 6. Referral review and approval
+
+- The engine's recommendation for a referred case is **approve the requested
+  amount and tenor**; scorecard v1 does not size loans.
+- The loan officer recommends one of: approve as requested, counter-offer
+  (lower amount and/or different tenor within product limits), or decline.
+- A recommendation other than "approve as requested" is an **override**: it
+  needs a reason code (`INCOME_NOT_SUFFICIENT`, `THIN_FILE_REDUCE_EXPOSURE`,
+  `POLICY_EXCEPTION`, `OTHER`) and free-text rationale, or the API rejects it.
+- The approver approves or declines the recommendation. Approval is allowed only
+  when the recommended amount ≤ the approver's authority and the grade is in
+  their allowed grades. Otherwise the API blocks it, the case stays in the
+  approval queue, and an approver with enough authority must act.
+- The officer who recommended cannot also approve (different roles, and checked
+  by user ID).
+- Auto-approved and auto-declined cases cannot be overridden in this MVP.
+
+## 7. Offer and signature (simulated borrower)
+
+An approved case becomes an offer at the approved amount, tenor and grade rate.
+A loan officer records the borrower's acceptance and e-signature through the
+simulated e-signature service. A declined offer closes the case.
+
+## 8. Booking and disbursement
+
+- **Pre-booking checklist:** decision or approval complete, offer accepted,
+  documents signed. All must pass before booking can be prepared.
+- **Maker-checker:** a loan operations user prepares the booking; a *different*
+  loan operations user approves it. Approval calls the simulated core to create
+  the loan account and schedule, then the simulated disbursement service.
+- **Interest (add-on):** interest = principal × monthly rate × tenor, rounded
+  half-up to the centavo once (ADR-001).
+- **Schedule:** the simulated core computes it (PRD P2: the core owns schedules).
+  Each row's principal = floor(principal ÷ tenor) and interest =
+  floor(interest ÷ tenor); the last row absorbs both remainders. Totals equal
+  principal + interest exactly.
+  Joel's counter-offer, ₱120,000 / 36 mo at 1.6%: interest ₱69,120.00; rows 1–35
+  pay ₱5,253.33, row 36 pays ₱5,253.45; total ₱189,120.00.
+- **Due dates:** monthly on the booking day of month, clamped to month end. No
+  business-day adjustment in this MVP.
+- **Duplicates:** one loan account and one disbursement per application, ever
+  (ADR-003).
+
+## 9. Case states
+
+```
+SUBMITTED ──decision──▶ AUTO_DECLINED                       (end)
+          ├────────────▶ REFERRED ──recommend──▶ PENDING_APPROVAL ──approve──▶ APPROVED
+          │                                                   └──decline──▶ DECLINED (end)
+          └────────────▶ APPROVED (auto)
+APPROVED ──borrower accepts and signs──▶ SIGNED
+         └──borrower declines offer──▶ OFFER_DECLINED (end)
+SIGNED ──prepare booking (maker)──▶ PENDING_BOOKING_CHECK
+PENDING_BOOKING_CHECK ──checker rejects──▶ SIGNED
+                      ──checker approves──▶ BOOKED ──disbursed──▶ DISBURSED (end)
+                      ──core fails or times out──▶ BOOKING_FAILED ──retry──▶ BOOKED
+BOOKED ──disbursement fails──▶ DISBURSEMENT_FAILED ──retry──▶ DISBURSED
+```
+
+Any other transition is rejected with 409 and changes nothing. Every transition
+writes an activity-history entry (actor, action, from, to, time, request ID) in
+the same transaction.
+
+## 10. Failure behavior
+
+| Failure | Behavior | AC |
+|---|---|---|
+| Bureau outage / timeout / bad reply | Refer with `BUREAU_UNAVAILABLE`; never decline | X1 |
+| AML outage / timeout | Refer with `AML_UNAVAILABLE` | X1 |
+| Core timeout or outage on booking | `BOOKING_FAILED`, shown in the exception queue; retry reuses the same idempotency key and yields exactly one account | X2 |
+| Disbursement failure | `DISBURSEMENT_FAILED`; retry reuses its key; one disbursement | X2 |
+| Double-click / repeated request | Same response returned; no duplicate record | B4 |
+
+Faults are switched on per simulator from a demo panel labelled "Simulator
+controls" (ADR-005).
+
+## 11. Deferred (with reason)
+
+Product configurator and versioned rule editing (rules are versioned code),
+borrower app, branch and email intake, OCR and income verification (declared
+income is trusted), documents and templates, collateral and home loans, credit
+committee, collections, analytics, notifications, SSO and MFA, multi-tenancy,
+kill switch and shadow mode, Truth in Lending disclosure statement and
+effective interest rate, fees, business-day calendars, SLA timers, request for
+more information, overrides of auto-decided cases.
