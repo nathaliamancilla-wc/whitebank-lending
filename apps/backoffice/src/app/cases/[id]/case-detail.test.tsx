@@ -60,11 +60,33 @@ const CASE = {
     decidedAt: '2026-11-28T07:00:01.000Z',
     simulated: true,
   },
+  offer: {
+    amountCentavos: 15_000_000,
+    tenorMonths: 24,
+    grade: 'A',
+    monthlyRateBp: 120,
+    interestCentavos: 4_320_000,
+    totalRepayableCentavos: 19_320_000,
+    acceptance: null,
+  },
+  bookingChecklist: [
+    { key: 'decisionComplete', label: 'Decision or approval complete', passed: true },
+    { key: 'offerAccepted', label: 'Offer accepted', passed: false },
+    { key: 'documentsSigned', label: 'Documents signed', passed: false },
+  ],
+  booking: null,
+  loanAccount: null,
+  disbursement: null,
+  bookingAttempts: [],
 };
+
+const PAOLO = { id: 'u1', username: 'paolo.tan', displayName: 'Paolo Tan', role: 'LOAN_OFFICER', authorityCentavos: null, allowedGrades: null, landingQueue: 'referrals' };
 
 const REFERRED = {
   ...CASE,
   status: 'REFERRED',
+  offer: null,
+  bookingChecklist: null,
   decision: {
     ...CASE.decision,
     outcome: 'REFERRED',
@@ -77,8 +99,11 @@ const REFERRED = {
   },
 };
 
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+/** The API by URL: the case for `/cases/<id>`, the signed-in user (Paolo) for `/auth/me`. */
 function apiAnswers(status: number, body: unknown) {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
+  const fetchMock = vi.fn(async (url: string) => (String(url).endsWith('/auth/me') ? json(200, PAOLO) : json(status, body)));
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
@@ -114,12 +139,12 @@ describe('case detail page', () => {
       view.unmount();
     }
     expect(snapshots[1]).toBe(snapshots[0]);
-    // Each load asks the API, never a cache.
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    for (const [url, init] of fetchMock.mock.calls as unknown as [string, RequestInit][]) {
-      expect(url).toMatch(new RegExp(`/cases/${CASE.id}$`));
-      expect(init.cache).toBe('no-store');
-    }
+    // Each load asks the API for the case, never a cache (then who is signed in, to choose the buttons).
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    const caseCalls = calls.filter(([url]) => new RegExp(`/cases/${CASE.id}$`).test(url));
+    expect(caseCalls).toHaveLength(2);
+    for (const [, init] of caseCalls) expect(init.cache).toBe('no-store');
+    expect(calls.every(([url]) => new RegExp(`/cases/${CASE.id}$`).test(url) || url.endsWith('/auth/me'))).toBe(true);
   });
 
   it('D7: console shows the decision with labels', async () => {
@@ -139,7 +164,7 @@ describe('case detail page', () => {
     const fetchMock = apiAnswers(200, { ...CASE, status: 'SUBMITTED', history: CASE.history.slice(0, 1), decision: null });
     render(await CasePage({ params }));
     expect(document.body.textContent).toContain('Not decided yet.');
-    fetchMock.mockImplementation(async () => new Response(JSON.stringify(CASE), { status: 200, headers: { 'content-type': 'application/json' } }));
+    fetchMock.mockImplementation(async () => json(200, CASE));
     fireEvent.click(screen.getByRole('button', { name: 'Run decision' }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     const [url, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];

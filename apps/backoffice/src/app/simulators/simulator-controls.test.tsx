@@ -6,6 +6,8 @@ const ITEMS = [
   { name: 'bureau', label: 'Credit bureau', fault: 'none', simulated: true },
   { name: 'kyc-aml', label: 'KYC/AML screening', fault: 'none', simulated: true },
   { name: 'core', label: 'Core banking', fault: 'timeout', simulated: true },
+  { name: 'e-signature', label: 'E-signature', fault: 'none', simulated: true },
+  { name: 'disbursement', label: 'Disbursement', fault: 'outage', simulated: true },
 ] as const;
 
 describe('simulator controls page', () => {
@@ -30,6 +32,9 @@ describe('simulator controls page', () => {
     expect(bureau.value).toBe('none');
     expect((screen.getByLabelText('KYC/AML screening mode') as HTMLSelectElement).value).toBe('none');
     expect((screen.getByLabelText('Core banking mode') as HTMLSelectElement).value).toBe('timeout');
+    expect((screen.getByLabelText('E-signature mode') as HTMLSelectElement).value).toBe('none');
+    expect((screen.getByLabelText('Disbursement mode') as HTMLSelectElement).value).toBe('outage');
+    expect(screen.getAllByRole('combobox')).toHaveLength(5);
 
     fireEvent.change(bureau, { target: { value: 'outage' } });
     await waitFor(() => expect((screen.getByLabelText('Credit bureau mode') as HTMLSelectElement).value).toBe('outage'));

@@ -1,7 +1,10 @@
 import { type CaseView, type DecisionView, OUTCOME_LABEL, SIMULATED_PROVIDER_LABEL, STATUS_LABEL, SYNTHETIC_LABEL } from '@/lib/cases';
+import { BookingSection } from './booking-section';
+import { LoanAccountSection } from './loan-account-section';
+import { OfferSection } from './offer-section';
 import { RunDecisionButton } from './run-decision-button';
 import { formatPesos } from '@/lib/money';
-import { ROLE_LABEL } from '@/lib/session';
+import { ROLE_LABEL, type StaffUser } from '@/lib/session';
 
 /** Shown in Philippine time, the bank's time zone. */
 function formatTime(iso: string): string {
@@ -9,7 +12,7 @@ function formatTime(iso: string): string {
 }
 
 /** A case as the API returns it: details and its history, oldest first. */
-export function CaseDetail({ loanCase: c }: { loanCase: CaseView }) {
+export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer: StaffUser }) {
   const rows: [string, string][] = [
     ['Applicant', `${c.applicant.fullName} (born ${c.applicant.birthDate})`],
     ['Amount', formatPesos(c.amountCentavos)],
@@ -51,6 +54,9 @@ export function CaseDetail({ loanCase: c }: { loanCase: CaseView }) {
           </div>
         )}
       </section>
+      <OfferSection loanCase={c} viewer={viewer} />
+      <BookingSection loanCase={c} viewer={viewer} />
+      <LoanAccountSection loanCase={c} />
       <section>
         <h2 className="text-lg font-semibold">History</h2>
         <div className="mt-2 overflow-x-auto rounded-xl border border-slate-200 bg-white">

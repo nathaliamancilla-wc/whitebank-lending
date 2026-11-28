@@ -73,7 +73,92 @@ export interface CaseView {
     requestId: string;
   }[];
   decision: DecisionView | null;
+  offer: OfferView | null;
+  bookingChecklist: ChecklistItem[] | null;
+  booking: BookingView | null;
+  loanAccount: LoanAccountView | null;
+  disbursement: DisbursementView | null;
+  bookingAttempts: BookingAttemptView[];
 }
+
+type Person = { id: string; displayName: string };
+
+/** The offer of an approved case (loan-offers spec). Money in centavos, rate in basis points per month. */
+export interface OfferView {
+  amountCentavos: number;
+  tenorMonths: number;
+  grade: string;
+  monthlyRateBp: number;
+  interestCentavos: number;
+  totalRepayableCentavos: number;
+  acceptance: { envelopeId: string; signedAt: string; recordedBy: Person; simulated: true } | null;
+}
+
+export type ChecklistKey = 'decisionComplete' | 'offerAccepted' | 'documentsSigned';
+export interface ChecklistItem {
+  key: ChecklistKey;
+  label: string;
+  passed: boolean;
+}
+
+export interface BookingView {
+  preparedBy: Person;
+  preparedAt: string;
+  checklist: ChecklistItem[];
+  check: { checkedBy: Person; outcome: 'APPROVED' | 'REJECTED'; reason: string | null; checkedAt: string } | null;
+}
+
+export interface LoanAccountView {
+  accountNumber: string;
+  principalCentavos: number;
+  interestCentavos: number;
+  totalCentavos: number;
+  monthlyRateBp: number;
+  tenorMonths: number;
+  bookingDate: string;
+  schedule: { installmentNumber: number; dueDate: string; principalCentavos: number; interestCentavos: number; totalCentavos: number }[];
+  simulated: true;
+}
+
+export interface DisbursementView {
+  reference: string;
+  amountCentavos: number;
+  disbursedAt: string;
+  simulated: true;
+}
+
+export interface BookingAttemptView {
+  kind: 'BOOKING' | 'DISBURSEMENT';
+  outcome: 'SUCCEEDED' | 'FAILED';
+  failureReason: 'outage' | 'timeout' | 'malformed' | null;
+  idempotencyKey: string;
+  actor: Person & { role: StaffRole };
+  requestId: string;
+  attemptedAt: string;
+}
+
+/** A case in the bookings queue (A-40). */
+export interface BookingQueueItem {
+  id: string;
+  reference: string;
+  status: CaseStatus;
+  stage: 'READY_TO_PREPARE' | 'AWAITING_CHECK' | 'EXCEPTION';
+  applicantName: string;
+  amountCentavos: number;
+  tenorMonths: number;
+  preparedBy: Person | null;
+  updatedAt: string;
+}
+
+/** "1.2%" from 120 basis points per month, without floats. */
+export function formatMonthlyRate(bp: number): string {
+  const whole = Math.trunc(bp / 100);
+  const rest = String(bp % 100).padStart(2, '0').replace(/0+$/, '');
+  return `${whole}${rest ? `.${rest}` : ''}% per month`;
+}
+
+export const SIMULATED_BORROWER_LABEL = 'Simulated borrower action';
+export const SIMULATED_CORE_LABEL = 'From the simulated core and disbursement services';
 
 export type DecisionOutcome = 'AUTO_APPROVED' | 'REFERRED' | 'AUTO_DECLINED';
 
