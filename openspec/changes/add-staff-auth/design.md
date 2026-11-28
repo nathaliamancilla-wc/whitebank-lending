@@ -1,0 +1,194 @@
+# Design: add-staff-auth
+
+## Context
+
+The API (NestJS 11) has a health endpoint, RFC 9457 errors, request IDs,
+validation and a global rate limiter, but no database and no notion of a user.
+The console (Next.js 16) has one page that pings the API. See proposal.md for
+why this comes first, and the three spec deltas for the required behavior.
+ADR-002 fixes the authentication approach; this design fills in how.
+
+## Goals / Non-Goals
+
+**Goals:**
+- A route cannot be added without someone deciding who may call it (the
+  default is "nobody").
+- Every guard decision is provable by an automated test against a real
+  PostgreSQL, including the route-inventory check.
+- One command resets and seeds the database, for tests, demos and debugging.
+
+**Non-Goals:**
+- Case-level authorization (which case a user may see or act on): a
+  service-layer concern added with cases in slice 2.
+- Token refresh, server-side session revocation lists, user management screens.
+
+## Decisions
+
+### D1. PostgreSQL via TypeORM 0.3 with explicit migrations
+
+The Port Kit reference stack. Schema changes only through migration files
+(`synchronize: false`), so the database a reviewer runs matches the code.
+Entities live with their module; migrations in `apps/api/src/database/migrations`.
+*Alternatives:* Prisma (nicer DX, but off the reference stack, and its query
+layer hides the `SELECT ... FOR UPDATE` that ADR-003 needs); raw `pg` (no
+migration tooling).
+
+### D2. Staff table and seed
+
+`staff_user`: id (uuid), username (unique, lower-case `first.last`, per
+docs/domain.md §2), display_name, role
+(enum `LOAN_OFFICER | APPROVER | LOAN_OPERATIONS`), password_hash,
+authority_centavos (BIGINT, null for non-approvers), allowed_grades (text[],
+null for non-approvers), created_at. The seed script is idempotent (upsert by
+username) and hashes `DEMO_PASSWORD` from the environment. `pnpm db:reset`
+drops, migrates and seeds.
+
+### D3. Password hashing with bcryptjs (cost 12)
+
+ADR-002 R1 allows argon2 or bcrypt. bcryptjs is pure JavaScript, so it needs no
+native build on the dev environment or in CI. Comparison runs even when the
+username does not exist (against a fixed dummy hash), so response time does
+not reveal which usernames exist.
+*Alternative:* argon2 (stronger against GPU attacks, but a native module; worth
+revisiting for production).
+
+### D4. Session as a signed JWT in an HttpOnly cookie
+
+`@nestjs/jwt`, HS256 for signing and verification pinned to `algorithms: ['HS256']`,
+secret from `SESSION_SECRET` (the API refuses to start
+without it, or if it is shorter than 32 characters). Usernames are trimmed and
+lower-cased on sign-in before lookup. Claims: `sub` (user id),
+`role`, `iat`, `exp` (1 hour, assumption A-13). Cookie `wb_session`: HttpOnly, SameSite=Lax,
+Path=/, `Max-Age=3600` (the same lifetime as the token's `exp`, both from one
+`SESSION_TTL_SECONDS = 3600` constant), `Secure` unless `COOKIE_SECURE=false`
+(fails closed: unset means Secure; only local http sets `false`). The guard re-reads the user from the
+database on each request, so a deleted user or a changed role takes effect
+immediately and the token never has to carry authority amounts.
+Route access: sign-in and sign-out are `@Public()` (sign-out must work with an
+expired cookie and only clears it); `/auth/me` declares all three roles.
+*Alternatives:* server-side session table (instant revocation, but another
+table and a lookup we already do on users); bearer token in localStorage
+(readable by any injected script, rejected by ADR-002 R2).
+
+### D5. Two global guards, in order
+
+1. `SessionGuard` (APP_GUARD): skips routes marked `@Public()`; otherwise
+   verifies the cookie, loads the user, attaches `{ id, role, authorityCentavos }`
+   to the request; else 401. The role attached is the one just read from the
+   database, never the token's `role` claim.
+2. `RolesGuard` (APP_GUARD): skips `@Public()`; reads `@Roles(...)` metadata;
+   no metadata → 403 (deny by default); role not listed → 403.
+
+A `@CurrentUser()` parameter decorator is the only way handlers get the actor.
+DTOs never declare actor or role fields, and the global `forbidNonWhitelisted`
+validation already rejects bodies that try to send them.
+
+Global guards run in registration order, so `app.module.ts` registers
+`ThrottlerGuard`, then `SessionGuard`, then `RolesGuard`. Sign-in gets
+`@Throttle` at 5 per minute (A-14) with a custom tracker keyed on the
+normalized username only, where the username is normalized exactly as
+the sign-in lookup does (string, trimmed, lower-cased; a missing or non-string
+value becomes an empty string, never a crash, and validation then answers 400).
+Guards run before validation, so the tracker cannot rely on the DTO's
+transform. This way a throttled attempt never reaches the
+password check, guessing one account is blocked, and different staff never
+share a bucket. The client IP is deliberately not part of the key: behind the
+console's rewrite the API cannot learn the browser's real address (Next fills
+`X-Forwarded-For` only when absent and passes a client-supplied value through,
+`next/dist/server/base-server.js`), so any IP in the key could be spoofed to
+reset the limit. The API does not enable `trust proxy`.
+E2E suites get a fresh Nest app (and so fresh in-memory throttler
+storage) per `describe` block, and the throttle test uses its own app instance,
+so the many sign-ins in other tests never trip the limit.
+
+### D6. Route-inventory test
+
+An e2e test uses Nest's `DiscoveryService` and `Reflector` to list every
+controller handler and asserts each one has `@Public()` or a non-empty
+`@Roles()`. Routes mounted outside Nest controllers bypass the guards, so the
+only such route, Swagger at `/docs` and `/docs-json`, is mounted only when
+`ENABLE_API_DOCS=true` (local development; never set on the deployed
+environment), per the dev-only exception in ADR-002 R3. A test checks both
+paths return 404 when the flag is off. This makes "deny by default" a build-breaking rule rather than a
+review comment. The "no roles declared → 403" scenario is tested twice: at the guard level
+with a test-only handler, and end to end through a test-only module that only
+the e2e test registers, so the response is checked as 403 problem details and
+no real route without roles ever ships.
+
+### D7. Same-origin API proxy in the console
+
+Next.js rewrites `/api/:path*` to the API URL. The browser only ever talks to
+the console's origin, so the cookie is first-party and no CORS is needed: the
+existing `enableCors({ credentials: true })` in `main.ts` is removed, and SameSite=Lax blocks cross-site form posts (CSRF). Server
+components forward the incoming cookie when they call the API directly.
+The home page `/` redirects to the user's queue or to `/sign-in`; API
+reachability moves to the public sign-in page (platform-health MODIFIED, A-15),
+which disables the form when the API is down.
+Route protection: a Next.js `proxy.ts` (Next 16's request interceptor)
+redirects to `/sign-in` when the cookie is absent, with a matcher that excludes
+`/sign-in`, `/api/*` (the API answers for itself) and `/_next/*` and static
+files; the API remains the real
+check. An expired cookie gets a 401 from the API, and the console's fetch helper
+turns any 401 into a redirect to `/sign-in?expired=1` (except the sign-in call
+itself, so a wrong password shows its own message), which shows "Your
+session has expired. Please sign in again." The sign-in page lists demo
+accounts from the console's own server-side `DEMO_PASSWORD` environment
+variable (the same value the API seed uses); it is never sent from the API.
+
+### D8. Refusal logging
+
+The problem-details filter logs 5xx at `error` and 401, 403 and 429 at `warn`,
+all with request ID, method, the matched route pattern (e.g. `/queues/:name`, not `req.originalUrl`, whose query string could
+carry personal data) and user ID (if known). It never logs bodies (so never the
+submitted username or password), cookies or headers. The existing 5xx log line
+switches from `req.originalUrl` to the route pattern too.
+
+### D9. Tests run against a real PostgreSQL
+
+Guards, uniqueness and later row locks need the real database, so e2e tests
+use `DATABASE_URL_TEST` (database `whitebank_lending_test`). Jest global setup
+runs migrations; each suite resets and seeds. CI adds a `postgres:16` service.
+Unit tests (guards with fake requests, throttle key, filter logging) need no
+database; the seed idempotency test uses the test database.
+
+## Risks / Trade-offs
+
+- [No PostgreSQL on the developer machine yet] → e2e tests fail fast with a
+  clear "start PostgreSQL: docker compose up -d" message instead of skipping.
+- [JWT cannot be revoked before expiry] → sign-out clears the cookie; the user
+  is re-loaded on every request, so removing a user takes effect at once
+  (tested). A stolen cookie stays valid up to 1 hour; acceptable for synthetic
+  data, and the reason SSO is the production path.
+- [1-hour session may expire mid-demo] → the console redirects to sign-in on
+  401 and the user signs in again; record the video in one sitting.
+- [In-memory rate limiter] → limits are per API instance; fine for one dev
+  instance, needs a shared store if scaled out.
+- [Public sign-out allows a cross-site page to sign a user out; public sign-in
+  allows login CSRF (signing a victim in as another account)] → low impact with
+  synthetic data and a shared demo password. SameSite=Lax protects
+  authenticated routes but not these two; auth routes therefore accept JSON only
+  (415 for form posts), which a cross-site HTML form cannot send without a CORS
+  preflight the API never grants.
+- [Per-username limit lets anyone who knows a colleague's username lock them
+  out for up to a minute (A-14)] → acceptable for the demo; production would
+  add per-IP limits at a trusted edge proxy and SSO.
+- [Password longer than 72 bytes is silently truncated by bcrypt] → the DTO
+  caps the password at 72 bytes (`Buffer.byteLength`, 400 above that).
+- [Global 100/min throttle keys on `req.ip`, which behind the console is always
+  the Next server] → all staff share that bucket; ample for a single-user demo,
+  but it would need per-user keys at scale.
+- [No overall cap on sign-in: rotating usernames means each attempt costs a
+  cost-12 bcrypt compare (CPU) and allows password spraying] → known risk; a
+  global sign-in cap needs a human-chosen number (deferred, A-14).
+- [Next proxy returns plain-text 500 when the API is down] → the console treats
+  non-JSON error bodies as "service unavailable".
+- [Shared demo password] → synthetic data only; listed on the sign-in page and
+  in the design notes as a known limitation.
+- [Next 16 `proxy.ts` is new] → it is a convenience redirect only; if it
+  misbehaves, the API 401 still protects data.
+
+## Migration Plan
+
+First migration creates `staff_user`. Local: `docker compose up -d`,
+`pnpm db:reset`. Dev environment: run migrations and seed on deploy. Rollback:
+revert the migration (drop table); no other data exists yet.

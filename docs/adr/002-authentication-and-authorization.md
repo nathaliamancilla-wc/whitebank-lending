@@ -1,6 +1,6 @@
 # ADR-002: Seeded sign-in, deny-by-default guards, and service-layer authority checks
 
-Status: Accepted (2026-11-28)
+Status: Accepted (2026-11-28). Amended 2026-11-28: R3 adds sign-out (change add-staff-auth), approved by Nathalia; Swagger dev-only exception approved by Nathalia.
 
 ## Context
 
@@ -17,7 +17,11 @@ someone bypasses the UI. SSO and MFA (PRD LND-PLT-001) are out of scope.
 - R2: A successful sign-in sets a signed, `HttpOnly`, `SameSite=Lax` session
   cookie (JWT, short expiry). Tokens never go into `localStorage`.
 - R3: A global guard rejects every request without a valid session (401),
-  except routes explicitly marked public (`/health`, sign-in).
+  except routes explicitly marked public: `/health`, sign-in and sign-out.
+  Sign-out is public because it must work with an expired cookie; it only
+  clears the cookie and reads or changes no data. Dev-only exception: the
+  Swagger docs (`/docs`, `/docs-json`) are mounted only when
+  `ENABLE_API_DOCS=true`, which is never set on a deployed environment.
 - R4: A global roles guard rejects any endpoint that does not declare its
   allowed roles (deny by default), and any caller whose role is not listed (403).
 - R5: Rules that depend on the case, not just the role, are checked in the

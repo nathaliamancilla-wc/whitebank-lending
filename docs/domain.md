@@ -19,6 +19,8 @@ Out (deferred): see section 11.
 
 ## 2. Roles and seeded users
 
+Usernames are `first.last` in lower case (e.g. `paolo.tan`, `rina.aquino`).
+
 | User | Role | Authority / notes |
 |---|---|---|
 | Paolo Tan | `LOAN_OFFICER` | Captures applications, reviews referred cases, recommends |

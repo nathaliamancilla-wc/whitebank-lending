@@ -15,6 +15,7 @@ if they disagree, domain.md wins and this file is fixed.
 - **R3** An approver calling the book API gets 403.
 - **R4** A user can't view or act on a case outside their role.
 - **R5** The user who prepared a booking (or an override) can't approve it, even with the right role.
+- **R6** Every API route requires sign-in unless explicitly public, refuses any role it doesn't name (deny by default), takes identity only from the session, and logs refusals without personal data.
 
 ## Application (A)
 
@@ -65,7 +66,7 @@ if they disagree, domain.md wins and this file is fixed.
 
 Already built in step 0.1; seeded as specs in `openspec/specs/`.
 
-- **P1** The API reports its health without authentication.
+- **P1** The API reports its health without authentication, and the console shows anyone whether the API is reachable.
 - **P2** Every response carries a request ID; a safe caller-supplied ID is reused, an unsafe one is replaced.
 - **P3** Every error is RFC 9457 problem details with the request ID; unexpected errors reveal no internals.
 - **P4** Invalid request bodies are rejected with field-level errors; undeclared fields are rejected.

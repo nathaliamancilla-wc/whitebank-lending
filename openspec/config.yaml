@@ -21,7 +21,7 @@ rules:
   specs:
     - Every requirement is a "### Requirement:" block with at least one
       "#### Scenario:" written as GIVEN / WHEN / THEN.
-    - Each scenario title starts with its AC ID, e.g. "#### Scenario: B4 repeated booking returns the same account".
+    - 'Each scenario title starts with its AC ID, e.g. "#### Scenario: B4 repeated booking returns the same account".'
     - Specs describe observable behavior (API responses, states, records), never implementation.
     - Cover the unhappy paths - invalid input, wrong role, limit breached, provider failure - not only success.
   tasks:
