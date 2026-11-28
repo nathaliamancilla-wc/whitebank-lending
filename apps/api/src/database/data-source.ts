@@ -12,6 +12,8 @@ import { DecisionRecord } from '../decision/decision-record.entity';
 import { OfferAcceptance } from '../offers/offer-acceptance.entity';
 import { StaffUser } from '../users/staff-user.entity';
 import { MIGRATIONS } from './migrations';
+import { Recommendation } from '../referrals/recommendation.entity';
+import { ReferralDecision } from '../referrals/referral-decision.entity';
 
 /** Entities mapped by TypeORM. Each module adds its entity here. */
 export const ENTITIES: Function[] = [
@@ -27,6 +29,8 @@ export const ENTITIES: Function[] = [
   LoanScheduleRow,
   Disbursement,
   BookingAttempt,
+  Recommendation,
+  ReferralDecision,
 ];
 
 /**

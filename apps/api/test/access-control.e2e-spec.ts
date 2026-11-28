@@ -9,6 +9,8 @@ import { ROLES_KEY } from '../src/common/auth/roles.decorator';
 import { StaffUser } from '../src/users/staff-user.entity';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { createTestApp, DEMO_PASSWORD, decodeClaims, expectProblem, sessionCookie, signIn } from './helpers';
+import { ok, readCase } from './booking';
+import { approveReferral, declineReferral, pendingApproval, recommend, AS_REQUESTED, referredJoel } from './referrals';
 import { TestOnlyController, TestOnlyModule } from './test-only.module';
 
 /*
@@ -77,7 +79,18 @@ describe('sessions and roles', () => {
     const caseId = '0f0e0d0c-0b0a-4908-8706-050403020100';
     for (const path of [...QUEUES, '/auth/me', '/applicants', '/cases', `/cases/${caseId}`, '/simulators']) expectProblem(await get(path), 401);
     expectProblem(await request(app().getHttpServer()).post(`/cases/${caseId}/decision`), 401);
-    for (const action of ['offer/acceptance', 'offer/decline', 'booking', 'booking/approval', 'booking/rejection', 'booking/retry', 'disbursement/retry']) {
+    for (const action of [
+      'referral/recommendation',
+      'referral/approval',
+      'referral/decline',
+      'offer/acceptance',
+      'offer/decline',
+      'booking',
+      'booking/approval',
+      'booking/rejection',
+      'booking/retry',
+      'disbursement/retry',
+    ]) {
       expectProblem(await request(app().getHttpServer()).post(`/cases/${caseId}/${action}`).send({}), 401);
     }
     expectProblem(await request(app().getHttpServer()).put('/simulators/bureau').send({ fault: 'outage' }), 401);
@@ -324,5 +337,35 @@ describe('throttled sign-in log', () => {
     expect(line).toContain('429');
     expect(line).toContain('/auth/sign-in');
     expect(line).not.toContain('ella.reyes');
+  });
+});
+
+describe('approver visibility (add-referral-approval)', () => {
+  const app = useApp();
+
+  it('R4: approvers see a case once it awaits approval, not before', async () => {
+    const [paolo, rina, jose] = await Promise.all(['paolo.tan', 'rina.aquino', 'jose.santos'].map((u) => cookieFor(app(), u)));
+    const id = await referredJoel(app(), paolo);
+    for (const cookie of [rina, jose]) {
+      const res = await readCase(app(), cookie, id);
+      expectProblem(res, 404);
+      expect(res.body.detail).toBe('Case not found.');
+    }
+    ok(await recommend(app(), paolo, id, AS_REQUESTED));
+    for (const cookie of [rina, jose]) expect(ok(await readCase(app(), cookie, id)).status).toBe('PENDING_APPROVAL');
+  });
+
+  it('R4: an approver keeps sight of the cases they decided', async () => {
+    const [paolo, rina, jose] = await Promise.all(['paolo.tan', 'rina.aquino', 'jose.santos'].map((u) => cookieFor(app(), u)));
+    const approved = await pendingApproval(app(), paolo, referredJoel(app(), paolo));
+    const declined = await pendingApproval(app(), paolo, referredJoel(app(), paolo));
+    ok(await approveReferral(app(), rina, approved));
+    ok(await declineReferral(app(), rina, declined, 'Not this time'));
+    for (const id of [approved, declined]) {
+      expect(ok(await readCase(app(), rina, id)).id).toBe(id);
+      const res = await readCase(app(), jose, id);
+      expectProblem(res, 404);
+      expect(res.body.detail).toBe('Case not found.');
+    }
   });
 });

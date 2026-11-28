@@ -1,10 +1,23 @@
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
+import { EntityManager } from 'typeorm';
+import { Disbursement } from '../src/booking/disbursement.entity';
 import { SEED_APPLICANTS } from '../src/database/seed/applicants';
-import { approve, setFault, signedCase, submitMaria, withTimeout } from './booking';
-import { staffUser } from './cases';
+import { accept, approve, ok, prepare, retryDisbursement, setFault, signedCase, submitMaria, withTimeout } from './booking';
+import { caseStatus, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
-import { cookieFor, createTestApp } from './helpers';
+import { cookieFor, createTestApp, expectProblem } from './helpers';
+import {
+  approveReferral,
+  approvedJoelCounter,
+  AS_REQUESTED,
+  DECLINE_REC,
+  JOEL_COUNTER,
+  pendingApproval,
+  recommend,
+  referredJoel,
+  referredMaria400,
+} from './referrals';
 
 const ID = (name: string) => SEED_APPLICANTS.find((a) => a.fullName === name)!.id;
 let keySeq = 0;
@@ -105,5 +118,161 @@ describe('bookings queue (e2e)', () => {
     expect(byId[unsigned.id]).toBeUndefined();
     expect(byId[disbursed]).toBeUndefined();
     expect(res.body.items[0].id).toBe(failing); // newest change first
+  });
+});
+
+describe('referrals queue after a recommendation (e2e)', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    await resetTestDatabase();
+    app = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('V2: a recommended case leaves the referrals queue', async () => {
+    const paolo = await cookieFor(app, 'paolo.tan');
+    const id = await referredJoel(app, paolo);
+    const queue = () => request(app.getHttpServer()).get('/queues/referrals').set('Cookie', paolo).expect(200);
+    expect((await queue()).body.count).toBe(1);
+    ok(await recommend(app, paolo, id, AS_REQUESTED));
+    expect((await queue()).body).toEqual({ items: [], count: 0 });
+  });
+});
+
+describe('approvals queue (e2e)', () => {
+  withTimeout('200');
+  let app: INestApplication;
+  let paolo: string;
+  let rina: string;
+  let jose: string;
+
+  beforeAll(async () => {
+    await resetTestDatabase();
+    app = await createTestApp();
+    [paolo, rina, jose] = await Promise.all(['paolo.tan', 'rina.aquino', 'jose.santos'].map((u) => cookieFor(app, u)));
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const approvals = async (cookie: string) => (await request(app.getHttpServer()).get('/queues/approvals').set('Cookie', cookie).expect(200)).body;
+
+  it('V4: both approvers see the case, flagged for Jose only', async () => {
+    const maria = await pendingApproval(app, paolo, referredMaria400(app, paolo));
+    const joel = await pendingApproval(app, paolo, referredJoel(app, paolo), JOEL_COUNTER);
+    const forRina = await approvals(rina);
+    const forJose = await approvals(jose);
+    expect(forRina.count).toBe(2);
+    expect(forJose.count).toBe(2);
+    expect(forRina.items.map((i: { id: string }) => i.id)).toEqual([maria, joel]);
+    expect(forJose.items.map((i: { id: string }) => i.id)).toEqual([maria, joel]);
+    expect(forRina.items.map((i: { approvable: boolean }) => i.approvable)).toEqual([true, true]);
+    expect(forJose.items.map((i: { approvable: boolean; notApprovableReason: string | null }) => [i.approvable, i.notApprovableReason])).toEqual([
+      [false, 'ABOVE_AUTHORITY'],
+      [true, null],
+    ]);
+    expect(forRina.items[1]).toEqual(
+      expect.objectContaining({
+        reference: expect.stringMatching(/^PL-/),
+        applicantName: 'Joel Reyes',
+        requested: { amountCentavos: 20_000_000, tenorMonths: 36 },
+        recommendation: expect.objectContaining({
+          kind: 'COUNTER_OFFER',
+          amountCentavos: 12_000_000,
+          tenorMonths: 36,
+          overrideReason: { code: 'THIN_FILE_REDUCE_EXPOSURE', label: 'Thin file: reduce exposure' },
+          recommendedBy: expect.objectContaining({ displayName: 'Paolo Tan' }),
+        }),
+        score: 612,
+        grade: 'C',
+      }),
+    );
+    // Leave the queue empty for the next tests.
+    ok(await approveReferral(app, rina, maria));
+    ok(await approveReferral(app, rina, joel));
+  });
+
+  it('V3: a decline recommendation is listed as decline only', async () => {
+    const id = await pendingApproval(app, paolo, referredJoel(app, paolo), DECLINE_REC);
+    const item = (await approvals(rina)).items.find((i: { id: string }) => i.id === id);
+    expect(item).toEqual(
+      expect.objectContaining({
+        recommendation: expect.objectContaining({ kind: 'DECLINE', overrideReason: { code: 'INCOME_NOT_SUFFICIENT', label: expect.any(String) } }),
+        approvable: false,
+        notApprovableReason: 'DECLINE_RECOMMENDED',
+      }),
+    );
+  });
+
+  it('V3: a decided case leaves the approvals queue', async () => {
+    const id = await pendingApproval(app, paolo, referredJoel(app, paolo));
+    expect((await approvals(rina)).items.map((i: { id: string }) => i.id)).toContain(id);
+    ok(await approveReferral(app, rina, id));
+    expect((await approvals(rina)).items.map((i: { id: string }) => i.id)).not.toContain(id);
+  });
+});
+
+describe('bookings queue after referral approval and a crash (e2e)', () => {
+  withTimeout('200');
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    await resetTestDatabase();
+    app = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const bookings = async (cookie: string) => (await request(app.getHttpServer()).get('/queues/bookings').set('Cookie', cookie).expect(200)).body;
+
+  it('X2: a booked case without a disbursement is an exception', async () => {
+    const db = await openTestDataSource();
+    try {
+      const [paolo, marco, ella] = await Promise.all(['paolo.tan', 'marco.bautista', 'ella.reyes'].map((u) => cookieFor(app, u)));
+      const id = await signedCase(app, paolo, { maker: marco });
+      // The API stops between the two steps of one approval: the disbursement insert fails once (as in loan-booking B4).
+      const original = EntityManager.prototype.insert;
+      let failed = false;
+      const spy = jest.spyOn(EntityManager.prototype, 'insert').mockImplementation(function (this: EntityManager, target: unknown, ...rest: unknown[]) {
+        if (target === Disbursement && !failed) {
+          failed = true;
+          throw new Error('test: the disbursement insert fails once');
+        }
+        return (original as (...a: unknown[]) => ReturnType<EntityManager['insert']>).call(this, target, ...rest);
+      } as EntityManager['insert']);
+      const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      try {
+        expectProblem(await approve(app, ella, id), 500);
+      } finally {
+        spy.mockRestore();
+        error.mockRestore();
+      }
+      expect(await caseStatus(db, id)).toBe('BOOKED');
+      const item = (await bookings(ella)).items.find((i: { id: string }) => i.id === id);
+      expect(item).toEqual(expect.objectContaining({ stage: 'EXCEPTION', status: 'BOOKED' }));
+
+      expect(ok(await retryDisbursement(app, ella, id)).status).toBe('DISBURSED');
+      expect((await bookings(ella)).items.map((i: { id: string }) => i.id)).not.toContain(id);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('B5: the bookings queue shows the approved counter-offer amount', async () => {
+    const [paolo, rina, marco] = await Promise.all(['paolo.tan', 'rina.aquino', 'marco.bautista'].map((u) => cookieFor(app, u)));
+    const id = await approvedJoelCounter(app, paolo, rina);
+    ok(await accept(app, paolo, id));
+    const item = (await bookings(marco)).items.find((i: { id: string }) => i.id === id);
+    expect(item).toEqual(expect.objectContaining({ stage: 'READY_TO_PREPARE', amountCentavos: 12_000_000, tenorMonths: 36 }));
+    // Still the signed terms once prepared.
+    ok(await prepare(app, marco, id));
+    expect((await bookings(marco)).items.find((i: { id: string }) => i.id === id)).toEqual(expect.objectContaining({ amountCentavos: 12_000_000 }));
   });
 });

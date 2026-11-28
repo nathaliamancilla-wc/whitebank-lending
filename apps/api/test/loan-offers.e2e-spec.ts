@@ -7,6 +7,7 @@ import { accept, countRows, declineOffer, historyActions, ok, readCase, setFault
 import { caseStatus, insertCaseInStatus, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { cookieFor, createTestApp, expectProblem } from './helpers';
+import { approvedJoelCounter, declineReferral, JOEL_COUNTER_OFFER, pendingApproval, referredJoel } from './referrals';
 
 /** loan-offers spec: the offer and the simulated borrower's answer. */
 
@@ -192,6 +193,57 @@ describe('offer and simulated borrower action', () => {
     // Test setup only: Approved by SQL without a decision record.
     const id = await insertCaseInStatus(db, 'APPROVED', (await staffUser(db, 'paolo.tan')).id);
     expectProblem(await accept(app, paolo, id), 409);
+    expect(await caseStatus(db, id)).toBe('APPROVED');
+  });
+});
+
+describe('offer of an approved referral', () => {
+  withTimeout('200');
+  let app: INestApplication;
+  let paolo: string;
+  let rina: string;
+  beforeAll(async () => {
+    await resetTestDatabase();
+    app = await createTestApp();
+    [paolo, rina] = await Promise.all(['paolo.tan', 'rina.aquino'].map((u) => cookieFor(app, u)));
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('B5: an approved counter-offer becomes the offer', async () => {
+    const id = await approvedJoelCounter(app, paolo, rina);
+    const c = ok(await readCase(app, paolo, id));
+    expect(c.status).toBe('APPROVED');
+    expect(c.offer).toEqual({ ...JOEL_COUNTER_OFFER, acceptance: null });
+    expect(c.amountCentavos).toBe(20_000_000);
+  });
+
+  it('B5: a case awaiting approval or declined by the approver has no offer', async () => {
+    const pending = await pendingApproval(app, paolo, referredJoel(app, paolo));
+    const declined = await pendingApproval(app, paolo, referredJoel(app, paolo));
+    ok(await declineReferral(app, rina, declined, 'Not now'));
+    for (const id of [pending, declined]) {
+      const c = ok(await readCase(app, paolo, id));
+      expect(c.offer).toBeNull();
+      expect(c.bookingChecklist).toBeNull();
+    }
+  });
+
+  it('B5: the signed counter-offer keeps its terms', async () => {
+    const id = await approvedJoelCounter(app, paolo, rina);
+    const c = ok(await accept(app, paolo, id));
+    expect(c.status).toBe('SIGNED');
+    expect(c.offer).toEqual({ ...JOEL_COUNTER_OFFER, acceptance: expect.objectContaining({ simulated: true }) });
+    const [row] = (await db.query('SELECT amount_centavos, tenor_months, monthly_rate_bp, interest_centavos FROM offer_acceptance WHERE case_id = $1', [id])) as Record<string, string>[];
+    expect(row).toEqual({ amount_centavos: '12000000', tenor_months: 36, monthly_rate_bp: 160, interest_centavos: '6912000' });
+  });
+
+  it('R4: the approver who approved a referral cannot answer for the borrower', async () => {
+    const id = await approvedJoelCounter(app, paolo, rina);
+    expect(ok(await readCase(app, rina, id)).status).toBe('APPROVED');
+    expectProblem(await accept(app, rina, id), 403);
+    expectProblem(await declineOffer(app, rina, id), 403);
     expect(await caseStatus(db, id)).toBe('APPROVED');
   });
 });

@@ -9,6 +9,7 @@ import { LoanAccount } from '../booking/loan-account.entity';
 import { LoanScheduleRow } from '../booking/loan-schedule-row.entity';
 import type { DecisionRecord } from '../decision/decision-record.entity';
 import { OfferAcceptance } from '../offers/offer-acceptance.entity';
+import { ReferralDecision } from '../referrals/referral-decision.entity';
 import { offerTermsFor, type OfferTerms } from '../offers/offer-terms';
 import { StaffUser } from '../users/staff-user.entity';
 import type { StaffRole } from '../users/staff-role';
@@ -76,9 +77,14 @@ const BEFORE_APPROVED: ReadonlySet<CaseStatus> = new Set(['SUBMITTED', 'AUTO_DEC
  * The pre-booking checklist as the API sees it (add-booking design D9, A-37),
  * computed from stored records only, never from a request.
  */
-export function computeChecklist(decision: DecisionRecord | null, acceptance: OfferAcceptance | null): ChecklistItem[] {
+export function computeChecklist(
+  decision: DecisionRecord | null,
+  referral: ReferralDecision | null,
+  acceptance: OfferAcceptance | null,
+): ChecklistItem[] {
   const passed = {
-    decisionComplete: decision?.outcome === 'AUTO_APPROVED',
+    // An automated approval, or an approver's approval of a referral (add-referral-approval design D7).
+    decisionComplete: decision?.outcome === 'AUTO_APPROVED' || (decision?.outcome === 'REFERRED' && referral?.outcome === 'APPROVED'),
     offerAccepted: acceptance !== null,
     documentsSigned: acceptance !== null && acceptance.envelopeId.length > 0 && acceptance.signedAt instanceof Date,
   };
@@ -98,6 +104,7 @@ const person = (u: StaffUser | undefined): Person => {
 /** Offer, checklist, booking, account, schedule, disbursement and attempts of a case (case-lifecycle "View a case"). */
 export async function loadBookingParts(m: EntityManager, c: LoanCase, decision: DecisionRecord | null): Promise<CaseBookingParts> {
   const acceptance = await m.findOne(OfferAcceptance, { where: { caseId: c.id } });
+  const referral = await m.findOne(ReferralDecision, { where: { caseId: c.id } });
   const beforeApproved = BEFORE_APPROVED.has(c.status);
 
   let offer: OfferView | null = null;
@@ -113,7 +120,7 @@ export async function loadBookingParts(m: EntityManager, c: LoanCase, decision: 
       acceptance: { envelopeId: acceptance.envelopeId, signedAt: acceptance.signedAt.toISOString(), recordedBy: person(recorder), simulated: true },
     };
   } else if (!beforeApproved) {
-    const terms = offerTermsFor(c, decision);
+    const terms = offerTermsFor(c, decision, referral);
     offer = terms ? { ...terms, acceptance: null } : null;
   }
 
@@ -157,7 +164,7 @@ export async function loadBookingParts(m: EntityManager, c: LoanCase, decision: 
 
   return {
     offer,
-    bookingChecklist: beforeApproved ? null : computeChecklist(decision, acceptance),
+    bookingChecklist: beforeApproved ? null : computeChecklist(decision, referral, acceptance),
     booking,
     loanAccount,
     disbursement: d ? { reference: d.reference, amountCentavos: d.amountCentavos, disbursedAt: d.disbursedAt.toISOString(), simulated: true } : null,

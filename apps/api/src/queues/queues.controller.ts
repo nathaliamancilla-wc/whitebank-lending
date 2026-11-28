@@ -3,12 +3,12 @@ import { ApiTags } from '@nestjs/swagger';
 import { Roles } from '../common/auth/roles.decorator';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user';
 import { CurrentUser } from '../common/auth/current-user.decorator';
-import type { BookingQueueItem, QueueResponse, ReferralQueueItem } from './queue.response';
+import type { ApprovalQueueItem, BookingQueueItem, QueueResponse, ReferralQueueItem } from './queue.response';
 import { QueuesService } from './queues.service';
 
 /**
  * One queue per role (work-queues spec). Each is closed to the other roles by
- * the global RolesGuard. The approvals queue stays empty until the referral-approval change.
+ * the global RolesGuard.
  */
 @ApiTags('queues')
 @Controller('queues')
@@ -24,8 +24,9 @@ export class QueuesController {
 
   @Get('approvals')
   @Roles('APPROVER')
-  approvals(): QueueResponse {
-    return { items: [], count: 0 };
+  async approvals(@CurrentUser() actor: AuthenticatedUser): Promise<QueueResponse<ApprovalQueueItem>> {
+    const items = await this.queues.approvals(actor.id);
+    return { items, count: items.length };
   }
 
   @Get('bookings')
