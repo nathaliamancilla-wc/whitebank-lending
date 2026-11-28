@@ -1,0 +1,70 @@
+# Acceptance criteria
+
+The PRD has success metrics but no per-requirement acceptance criteria, so these
+are ours, derived from the challenge's required capabilities. Each ID is reused
+in spec scenario titles, test names and the design notes, so every requirement
+traces to a scenario and a test.
+
+Numbers (limits, ages, score cut-offs, authority) are provisional until
+`docs/domain.md` is signed off in step 0.3.
+
+## Roles and segregation of duties (R)
+
+- **R1** Each seeded role (loan officer, approver, loan operations) signs in and lands on its own queue.
+- **R2** A loan officer calling the approve API directly gets 403, and nothing changes.
+- **R3** An approver calling the book API gets 403.
+- **R4** A user can't view or act on a case outside their role.
+- **R5** The user who prepared a booking (or an override) can't approve it, even with the right role.
+
+## Application (A)
+
+- **A1** A valid personal-loan application (₱20,000–₱500,000, 6–36 months) saves as Submitted.
+- **A2** An amount or tenor outside the limits, or a missing field, is rejected by the API with a field-level error, and nothing is saved.
+- **A3** After a refresh, the data and status are unchanged.
+
+## Decision (D)
+
+- **D1** A sanctions hit means auto-decline with a reason code, and the case isn't scored.
+- **D2** Age outside 21–65 means a knockout.
+- **D3** Score 700 or above, no referral triggers, amount ₱300,000 or less: auto-approve (Maria Santos, 742).
+- **D4** Score 600–699 or a thin bureau file: refer (Joel Reyes, 612).
+- **D5** Score below 600: auto-decline.
+- **D6** Good score but amount above the auto-approval limit: refer.
+- **D7** Every decline or referral has at least one readable reason code.
+- **D8** The decision record stores the inputs snapshot, rule-set version, scorecard version and outcome. Re-running the engine on the stored inputs gives the identical result.
+
+## Referral and approval (V)
+
+- **V1** A referred case shows applicant data, rule results, score, reason codes and the referral trigger.
+- **V2** A recommendation that differs from the automated outcome needs a reason, or the API rejects it.
+- **V3** An approver can approve up to their ₱1,000,000 authority.
+- **V4** Above that authority, the approval is blocked or escalated, and the state is unchanged.
+
+## Booking (B)
+
+- **B1** Only approved and signed cases can be booked; a pre-booking checklist confirms this.
+- **B2** Maker submits, a different checker approves, and the result is one loan account, one schedule and one disbursement.
+- **B3** The schedule total equals principal plus interest, to the centavo.
+- **B4** A repeated or double-clicked booking returns the same account and creates no duplicate disbursement.
+- **B5** Case status, decision record, loan account, schedule and disbursement all agree.
+- **B6** Every state change appears in the history: who did what, and when.
+
+## Failure (X)
+
+- **X1** Bureau outage or timeout: the case is referred with "bureau unavailable", not declined.
+- **X2** Core timeout: the case goes to the exception queue. A retry with the same key creates exactly one account.
+
+## User experience (U)
+
+- **U1** Consequential actions show a confirm dialog.
+- **U2** Errors are understandable.
+- **U3** Simulated data is labelled as simulated.
+
+## Platform (P)
+
+Already built in step 0.1; seeded as specs in `openspec/specs/`.
+
+- **P1** The API reports its health without authentication.
+- **P2** Every response carries a request ID; a safe caller-supplied ID is reused, an unsafe one is replaced.
+- **P3** Every error is RFC 9457 problem details with the request ID; unexpected errors reveal no internals.
+- **P4** Invalid request bodies are rejected with field-level errors; undeclared fields are rejected.

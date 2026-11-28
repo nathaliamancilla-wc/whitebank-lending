@@ -13,6 +13,7 @@
     "typecheck": "turbo typecheck"
   },
   "devDependencies": {
+    "@fission-ai/openspec": "^2.2.0",
     "turbo": "^2.11.13",
     "typescript": "^5.9.3"
   }

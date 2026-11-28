@@ -1,0 +1,39 @@
+schema: spec-driven
+
+context: |
+  WhiteBank Lending MVP: a staff web console taking a personal loan from
+  application through automated decision, referral review and approval, to
+  booking in a simulated core bank. Web only, synthetic data only.
+  Stack: Node 22, NestJS 11, TypeScript 5, PostgreSQL 16, Next.js 16, React 19,
+  Tailwind 4, Jest (API), Vitest (UI), pnpm + Turborepo.
+  Agent guide and non-negotiables: AGENTS.md. Binding decisions: docs/adr/.
+  Acceptance criteria IDs: docs/acceptance-criteria.md. Domain rules: docs/domain.md.
+  Layout: API modules in apps/api/src/<module>, simulators in
+  apps/api/src/simulators, ports in packages/contracts, UI in apps/backoffice.
+  Seeded roles: loan officer, approver, loan operations.
+
+rules:
+  proposal:
+    - Name the acceptance-criteria IDs (docs/acceptance-criteria.md) this change satisfies.
+    - Name the modules that change and why.
+    - State what is out of scope and any assumption made where the brief is silent.
+    - Name every ADR rule the change relies on, e.g. ADR-001 R2.
+  specs:
+    - Every requirement is a "### Requirement:" block with at least one
+      "#### Scenario:" written as GIVEN / WHEN / THEN.
+    - Each scenario title starts with its AC ID, e.g. "#### Scenario: B4 repeated booking returns the same account".
+    - Specs describe observable behavior (API responses, states, records), never implementation.
+    - Cover the unhappy paths - invalid input, wrong role, limit breached, provider failure - not only success.
+  tasks:
+    - Interfaces and contracts first, then implementation, tests, docs.
+    - Every Scenario has a task that tests it, named with its AC ID.
+    - Keep task groups small enough to finish, test and commit in one sitting.
+
+operations:
+  apply:
+    guidance:
+      - Stop after each task group, run the tests, and show the results before continuing.
+      - Follow the non-negotiables in AGENTS.md; if a task would break one, stop and say so.
+  archive:
+    guidance:
+      - Summarize which specs in openspec/specs/ changed and how.
