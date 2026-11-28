@@ -7,9 +7,11 @@ import { fieldError } from '../common/field-error';
 import { routePattern } from '../common/problem-details.filter';
 import type { RequestWithId } from '../common/request-id.middleware';
 import { DecisionRecord } from '../decision/decision-record.entity';
+import { ReferralDecision } from '../referrals/referral-decision.entity';
 import { CaseDecisionService } from './case-decision.service';
 import { type CaseBookingParts, loadBookingParts } from './case-booking.view';
 import { CaseHistoryEntry } from './case-history-entry.entity';
+import { loadReferralPart, type ReferralView } from './case-referral.view';
 import { canViewCase } from './case-visibility';
 import { CASE_NOT_FOUND_DETAIL, CaseTransitionService } from './case-transition.service';
 import { type CaseListItemView, type CaseView, formatCaseReference } from './case.view';
@@ -144,7 +146,7 @@ export class CasesService {
    * it; any other status gets 409 from CaseDecisionService and nothing changes.
    */
   async runDecision(id: string, actor: Actor, trace: Trace): Promise<CaseView> {
-    await this.assertVisible(id, actor, trace);
+    await this.assertCreator(id, actor, trace);
     await this.caseDecisions.decide(id, actor, trace.requestId);
     return this.loadView(this.ds.manager, id);
   }
@@ -155,14 +157,31 @@ export class CasesService {
   }
 
   /** 404 for a missing case and, identically, for one the actor may not see (A-19), with a warn line for the latter. */
-  async assertVisible(id: string, actor: Actor, trace: Trace): Promise<void> {
+  async assertVisible(id: string, actor: Actor, trace: Trace): Promise<LoanCase> {
     const c = await this.ds.getRepository(LoanCase).findOne({ where: { id } });
     if (!c) throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
-    if (!canViewCase(actor, c)) {
-      const client = trace.clientRequestId ? ` client=${trace.clientRequestId}` : '';
-      this.logger.warn(`[${trace.requestId}] ${trace.method} ${trace.route} case refused user=${actor.id} case=${c.id}${client}`);
-      throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
-    }
+    // Only approvers' visibility depends on who decided the referral (add-referral-approval design D5).
+    const decidedBy =
+      actor.role === 'APPROVER' ? ((await this.ds.getRepository(ReferralDecision).findOne({ where: { caseId: id } }))?.decidedBy ?? null) : null;
+    if (!canViewCase(actor, c, { decidedBy })) this.refuseCase(c.id, actor, trace);
+    return c;
+  }
+
+  /**
+   * The case's creator only (A-42, A-53, A-54): visible, then created by the
+   * actor, else the same 404 and warn line as an invisible case. Explicit for
+   * officer actions rather than relying on visibility, which may widen.
+   */
+  async assertCreator(id: string, actor: Actor, trace: Trace): Promise<void> {
+    const c = await this.assertVisible(id, actor, trace);
+    if (c.createdBy !== actor.id) this.refuseCase(c.id, actor, trace);
+  }
+
+  /** The missing-case 404 for an existing case, with one IDs-only warn line (non-negotiable 13). */
+  refuseCase(caseId: string, actor: Actor, trace: Trace): never {
+    const client = trace.clientRequestId ? ` client=${trace.clientRequestId}` : '';
+    this.logger.warn(`[${trace.requestId}] ${trace.method} ${trace.route} case refused user=${actor.id} case=${caseId}${client}`);
+    throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
   }
 
   /** The full case view with applicant, creator, history (oldest first) and latest decision. */
@@ -170,7 +189,7 @@ export class CasesService {
     const c = await m.findOneOrFail(LoanCase, { where: { id }, relations: { applicant: true, creator: true } });
     const history = await m.find(CaseHistoryEntry, { where: { caseId: id }, relations: { actor: true }, order: { id: 'ASC' } });
     const decision = await m.findOne(DecisionRecord, { where: { caseId: id }, order: { decidedAt: 'DESC' } });
-    return toCaseView(c, history, decision, await loadBookingParts(m, c, decision));
+    return toCaseView(c, history, decision, await loadReferralPart(m, c, decision), await loadBookingParts(m, c, decision));
   }
 }
 
@@ -179,7 +198,13 @@ export function stackWithoutMessage(e: Error): string {
   return (e.stack ?? '').split('\n').slice(1).join('\n');
 }
 
-export function toCaseView(c: LoanCase, history: CaseHistoryEntry[], decision: DecisionRecord | null, parts: CaseBookingParts): CaseView {
+export function toCaseView(
+  c: LoanCase,
+  history: CaseHistoryEntry[],
+  decision: DecisionRecord | null,
+  referral: ReferralView | null,
+  parts: CaseBookingParts,
+): CaseView {
   if (!c.applicant || !c.creator) throw new Error('Case view needs its applicant and creator loaded.');
   return {
     id: c.id,
@@ -206,6 +231,7 @@ export function toCaseView(c: LoanCase, history: CaseHistoryEntry[], decision: D
       };
     }),
     decision: decision ? toDecisionView(decision) : null,
+    referral,
     ...parts,
   };
 }

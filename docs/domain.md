@@ -36,7 +36,7 @@ Who can do what (enforced in the API, ADR-002):
 |---|---|---|---|
 | Create / view own applications | yes | - | - |
 | View referred-case queue, recommend | yes | - | - |
-| View approval queue, approve / decline | - | yes, within authority | - |
+| View approval queue, approve / decline | - | approve within authority; decline any (A-51) | - |
 | Record simulated borrower acceptance and signature | yes | - | - |
 | Prepare booking (maker) | - | - | yes |
 | Approve booking (checker) | - | - | yes, never their own |
@@ -44,8 +44,10 @@ Who can do what (enforced in the API, ADR-002):
 | View case detail, decision record, history | yes | yes | yes |
 | Toggle simulator faults (demo panel) | yes | yes | yes |
 
-An approver can view every case awaiting approval; an officer can view the cases
-they created or recommended; operations can view every case from Approved onward.
+An approver can view every case awaiting approval and the cases they approved
+or declined (A-48, A-49); an officer can view the cases they created (in this
+MVP only the creator recommends, so "or recommended" adds no case, A-53);
+operations can view every case from Approved onward.
 
 ## 3. Product
 
@@ -161,6 +163,20 @@ little credit history to score confidently").
 - The officer who recommended cannot also approve (different roles, and checked
   by user ID).
 - Auto-approved and auto-declined cases cannot be overridden in this MVP.
+
+Decided for this MVP (docs/assumptions.md):
+
+- A counter-offer is in whole pesos, from ₱20,000 to the requested amount, with
+  a tenor of 6–36 months, and changes at least one term (A-47).
+- A referred case without grade A–C (no score after an outage, or grade D/E)
+  can only be recommended for decline and can only be declined (A-45).
+- A decline recommendation can only be confirmed by the approver (A-46).
+- Every approver sees every case awaiting approval; one they cannot approve is
+  flagged and has no Approve button, and the API refuses it (A-48).
+- Any approver may decline, whatever the amount (A-51), always with a reason
+  (A-52).
+- An approved referral's offer uses the approved amount and tenor at the
+  decision grade's rate; the case keeps the requested terms (A-56).
 
 ## 7. Offer and signature (simulated borrower)
 

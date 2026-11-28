@@ -1,4 +1,5 @@
-import type { StaffRole } from './session';
+import { formatPesos } from './money';
+import type { StaffRole, StaffUser } from './session';
 
 /** Mirrors the API's case statuses (docs/domain.md §9). */
 export type CaseStatus =
@@ -73,6 +74,7 @@ export interface CaseView {
     requestId: string;
   }[];
   decision: DecisionView | null;
+  referral: ReferralView | null;
   offer: OfferView | null;
   bookingChecklist: ChecklistItem[] | null;
   booking: BookingView | null;
@@ -233,3 +235,115 @@ export const LIMITS = {
 
 export const SYNTHETIC_LABEL = 'Synthetic data: demo applicants only';
 export const ROLE_NOT_ALLOWED = 'Your role does not allow this action.';
+
+export type RecommendationKind = 'APPROVE_AS_REQUESTED' | 'COUNTER_OFFER' | 'DECLINE';
+
+export const RECOMMENDATION_KIND_LABEL: Record<RecommendationKind, string> = {
+  APPROVE_AS_REQUESTED: 'Approve as requested',
+  COUNTER_OFFER: 'Counter-offer',
+  DECLINE: 'Decline',
+};
+
+/** The override reasons the form offers (docs/domain.md §6). The API returns the stored label with each recommendation. */
+export const OVERRIDE_REASON_OPTIONS = [
+  { code: 'INCOME_NOT_SUFFICIENT', label: 'Income is not sufficient for the requested loan' },
+  { code: 'THIN_FILE_REDUCE_EXPOSURE', label: 'Thin file: reduce exposure' },
+  { code: 'POLICY_EXCEPTION', label: 'Policy exception' },
+  { code: 'OTHER', label: 'Other (see rationale)' },
+] as const;
+
+/** The referral part of a case (referral-approval spec). Money in integer centavos. */
+export interface ReferralView {
+  automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED'; amountCentavos: number; tenorMonths: number };
+  approvableGrade: boolean;
+  recommendation: {
+    kind: RecommendationKind;
+    amountCentavos: number | null;
+    tenorMonths: number | null;
+    overrideReason: { code: string; label: string } | null;
+    rationale: string | null;
+    recommendedBy: Person;
+    recommendedAt: string;
+  } | null;
+  decision: {
+    outcome: 'APPROVED' | 'DECLINED';
+    amountCentavos: number | null;
+    tenorMonths: number | null;
+    grade: string | null;
+    reason: string | null;
+    decidedBy: Person;
+    decidedAt: string;
+  } | null;
+}
+
+export type ApprovalBlock = 'DECLINE_RECOMMENDED' | 'NO_APPROVABLE_GRADE' | 'ABOVE_AUTHORITY' | 'GRADE_NOT_ALLOWED';
+
+/** A case in the approvals queue (A-48). `approvable` is for the signed-in approver, decided by the API. */
+export interface ApprovalQueueItem {
+  id: string;
+  reference: string;
+  applicantName: string;
+  requested: { amountCentavos: number; tenorMonths: number };
+  recommendation: {
+    kind: RecommendationKind;
+    amountCentavos: number | null;
+    tenorMonths: number | null;
+    overrideReason: { code: string; label: string } | null;
+    recommendedBy: Person;
+    recommendedAt: string;
+  };
+  score: number | null;
+  grade: string | null;
+  approvable: boolean;
+  notApprovableReason: ApprovalBlock | null;
+}
+
+const APPROVABLE_GRADES = ['A', 'B', 'C'];
+
+/**
+ * The API's approval rule (add-referral-approval design D4), mirrored only to
+ * hide the Approve button and explain why (ADR-002 R8). The API decides.
+ */
+export function approvalBlockFor(
+  approver: Pick<StaffUser, 'authorityCentavos' | 'allowedGrades'>,
+  recommendation: { kind: RecommendationKind; amountCentavos: number | null },
+  grade: string | null,
+): ApprovalBlock | null {
+  if (recommendation.kind === 'DECLINE') return 'DECLINE_RECOMMENDED';
+  if (grade === null || !APPROVABLE_GRADES.includes(grade)) return 'NO_APPROVABLE_GRADE';
+  if (approver.authorityCentavos === null || recommendation.amountCentavos === null || recommendation.amountCentavos > approver.authorityCentavos) {
+    return 'ABOVE_AUTHORITY';
+  }
+  if (!approver.allowedGrades || !approver.allowedGrades.includes(grade)) return 'GRADE_NOT_ALLOWED';
+  return null;
+}
+
+/** Short flag for the approvals queue. */
+export const APPROVAL_BLOCK_FLAG: Record<ApprovalBlock, string> = {
+  DECLINE_RECOMMENDED: 'Decline only: the officer recommended decline',
+  NO_APPROVABLE_GRADE: 'Decline only: no approvable grade',
+  ABOVE_AUTHORITY: 'Above your approval authority',
+  GRADE_NOT_ALLOWED: 'Grade outside your approval grades',
+};
+
+/** The note shown on the case page instead of the Approve button. */
+export function approvalBlockNote(block: ApprovalBlock, authorityCentavos: number | null): string {
+  switch (block) {
+    case 'DECLINE_RECOMMENDED':
+      return 'The officer recommended decline, so this case can only be declined.';
+    case 'NO_APPROVABLE_GRADE':
+      return 'This case has no approvable grade (A–C), so it can only be declined.';
+    case 'ABOVE_AUTHORITY':
+      return authorityCentavos === null
+        ? 'This amount is above your approval authority.'
+        : `This amount is above your approval authority of ${formatPesos(authorityCentavos)}. An approver with enough authority must approve it.`;
+    case 'GRADE_NOT_ALLOWED':
+      return 'This grade is outside the grades you may approve.';
+  }
+}
+
+/** "₱120,000.00 for 36 months" for a recommendation, or "Decline". */
+export function recommendationTerms(r: { kind: RecommendationKind; amountCentavos: number | null; tenorMonths: number | null }): string {
+  if (r.kind === 'DECLINE' || r.amountCentavos === null || r.tenorMonths === null) return RECOMMENDATION_KIND_LABEL[r.kind];
+  return `${RECOMMENDATION_KIND_LABEL[r.kind]}: ${formatPesos(r.amountCentavos)} for ${r.tenorMonths} months`;
+}

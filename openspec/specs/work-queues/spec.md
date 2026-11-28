@@ -49,8 +49,8 @@ error.
 The referrals queue SHALL list the cases in status `REFERRED` that the
 signed-in loan officer created, newest first, each with its ID, reference,
 applicant name, amount in centavos, tenor and reason codes with their labels.
-Referred cases of other officers SHALL NOT appear. The approvals queue stays
-empty until the referral-approval change.
+Referred cases of other officers SHALL NOT appear, and a case leaves the
+queue once its officer recommends on it.
 
 #### Scenario: D4 a referred case appears in its officer's referrals queue
 
@@ -64,13 +64,20 @@ empty until the referral-approval change.
 - **WHEN** he opens the referrals queue in the console
 - **THEN** the page lists that case's reference (linking to the case), applicant, amount in pesos and the plain-language labels of its reason codes
 
+#### Scenario: V2 a recommended case leaves the referrals queue
+
+- **GIVEN** Paolo Tan has one referred case in his referrals queue
+- **WHEN** he recommends approve as requested on it and opens the referrals queue
+- **THEN** the response is 200 with no items and count 0
+
 ### Requirement: Bookings queue lists the cases loan operations act on
 
 The bookings queue SHALL list every case in `SIGNED` (stage "ready to
 prepare"), `PENDING_BOOKING_CHECK` ("awaiting check", with the maker) and
-`BOOKING_FAILED` or `DISBURSEMENT_FAILED` ("exception"), newest change first,
-each with ID, reference, status, stage, applicant name, amount in centavos and
-tenor. Other statuses SHALL NOT appear.
+`BOOKED`, `BOOKING_FAILED` or `DISBURSEMENT_FAILED` ("exception", A-55),
+newest change first, each with ID, reference, status, stage, applicant name,
+the signed offer's amount in centavos and tenor (A-56). Other statuses SHALL
+NOT appear.
 
 #### Scenario: B2 the bookings queue shows each stage
 
@@ -83,3 +90,47 @@ tenor. Other statuses SHALL NOT appear.
 - **GIVEN** a case whose booking failed on a core timeout
 - **WHEN** Marco Bautista opens the bookings queue in the console
 - **THEN** the page shows sections "Ready to prepare", "Awaiting check" and "Exceptions", and the failed case is listed under "Exceptions" with status Booking failed and a link to the case
+
+#### Scenario: X2 a booked case without a disbursement is an exception
+
+- **GIVEN** a case left `BOOKED` with a loan account and no disbursement (the API stopped between the two steps of one approval)
+- **WHEN** Ella Reyes opens the bookings queue
+- **THEN** the case is listed with stage exception and status `BOOKED`, and retrying its disbursement moves it to `DISBURSED` and out of the queue
+
+#### Scenario: B5 the bookings queue shows the approved counter-offer amount
+
+- **GIVEN** Joel Reyes's referral, requested at ₱200,000, was approved as a counter-offer of ₱120,000 for 36 months and signed
+- **WHEN** Marco Bautista opens the bookings queue
+- **THEN** the case is listed as ready to prepare with amount 12000000 centavos and tenor 36
+
+### Requirement: Approvals queue lists every case awaiting approval
+
+The approvals queue SHALL list every case in `PENDING_APPROVAL`, oldest
+recommendation first, each with ID, reference, applicant name, requested and
+recommended amount in centavos and tenor, recommendation kind, override
+reason, score, grade, recommender, and whether the signed-in approver may
+approve it, with the reason when not (A-48).
+
+#### Scenario: V4 both approvers see the case, flagged for Jose only
+
+- **GIVEN** Paolo Tan recommended approve as requested on Maria Santos, ₱400,000 for 24 months (grade B), and a counter-offer of ₱120,000 for 36 months on Joel Reyes (grade C), in that order
+- **WHEN** Rina Aquino and Jose Santos each open the approvals queue
+- **THEN** each gets 200 with count 2, Maria's case first; Rina sees both as approvable; Jose sees Maria's case as not approvable because it is above his authority, and Joel's as approvable
+
+#### Scenario: V3 a decline recommendation is listed as decline only
+
+- **GIVEN** Paolo Tan recommended decline on a referred case
+- **WHEN** Rina Aquino opens the approvals queue
+- **THEN** the case is listed with kind decline, its override reason with its label, and not approvable because the officer recommended decline
+
+#### Scenario: V3 a decided case leaves the approvals queue
+
+- **GIVEN** a case in the approvals queue
+- **WHEN** Rina Aquino approves it and opens the approvals queue
+- **THEN** the case is no longer listed
+
+#### Scenario: V4 console flags cases above the approver's authority
+
+- **GIVEN** Maria Santos's ₱400,000 case awaits approval
+- **WHEN** Jose Santos opens the approvals queue in the console
+- **THEN** the row shows the reference (linking to the case), applicant, recommended amount in pesos and tenor, the recommendation, the recommender, and "Above your approval authority"

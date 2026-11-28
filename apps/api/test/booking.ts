@@ -32,7 +32,7 @@ export async function submitCase(
 export const submitMaria = (app: INestApplication, cookie: string, pesos = 150_000, tenorMonths = 24) =>
   submitCase(app, cookie, 'Maria Santos', pesos, tenorMonths, 85_000);
 
-const post = (app: INestApplication, cookie: string, path: string, body: object = {}) =>
+export const post = (app: INestApplication, cookie: string, path: string, body: object = {}) =>
   request(app.getHttpServer()).post(path).set('Cookie', cookie).send(body);
 
 export const accept = (app: INestApplication, cookie: string, id: string) => post(app, cookie, `/cases/${id}/offer/acceptance`);

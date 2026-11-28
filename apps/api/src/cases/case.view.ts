@@ -1,6 +1,7 @@
 import type { StaffRole } from '../users/staff-role';
 import type { CaseStatus } from './case-status';
 import type { CaseBookingParts } from './case-booking.view';
+import type { ReferralView } from './case-referral.view';
 import type { DecisionView } from './decision.view';
 
 /** One history entry as the API returns it (case-lifecycle spec). */
@@ -35,6 +36,8 @@ export interface CaseView extends CaseBookingParts {
   history: CaseHistoryView[];
   /** The latest decision, or null while the case is undecided. */
   decision: DecisionView | null;
+  /** The referral review, or null unless the decision referred the case (referral-approval spec). */
+  referral: ReferralView | null;
 }
 
 /** One row of `GET /cases` ("My applications"). */

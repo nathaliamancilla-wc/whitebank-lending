@@ -6,6 +6,7 @@ import { approve, signedCase } from './booking';
 import { insertCaseInStatus, MARIA_ID, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { cookieFor, createTestApp, expectProblem } from './helpers';
+import { approveReferral, JOEL_COUNTER, pendingApproval, referredJoel } from './referrals';
 
 /** GET /cases and GET /cases/:id (loan-applications, case-lifecycle and access-control specs). */
 
@@ -114,6 +115,25 @@ describe('reading a case', () => {
       const again = await request(fresh.getHttpServer()).get(`/cases/${created.id}`).set('Cookie', await cookieFor(fresh, 'paolo.tan'));
       expect(again.status).toBe(200);
       expect(again.body).toEqual(created);
+    } finally {
+      await fresh.close();
+    }
+  });
+
+  it('A3: an approved referral reads the same after a restart', async () => {
+    const rinaCookie = await cookieFor(app, 'rina.aquino');
+    const id = await pendingApproval(app, paolo, referredJoel(app, paolo), JOEL_COUNTER);
+    const approved = await approveReferral(app, rinaCookie, id);
+    expect(approved.status).toBe(200);
+    expect(approved.body.referral.decision).toMatchObject({ outcome: 'APPROVED', amountCentavos: 12_000_000, tenorMonths: 36, grade: 'C' });
+
+    const fresh = await createTestApp();
+    try {
+      const again = await request(fresh.getHttpServer()).get(`/cases/${id}`).set('Cookie', await cookieFor(fresh, 'rina.aquino'));
+      expect(again.status).toBe(200);
+      expect(again.body.referral).toEqual(approved.body.referral);
+      expect(again.body.referral.recommendation.overrideReason).toEqual({ code: 'THIN_FILE_REDUCE_EXPOSURE', label: 'Thin file: reduce exposure' });
+      expect(again.body.history).toEqual(approved.body.history);
     } finally {
       await fresh.close();
     }

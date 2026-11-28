@@ -235,10 +235,11 @@ or AI.
 
 ### Requirement: Run decision re-runs a case still in Submitted
 
-The creating loan officer SHALL be able to run the decision again on a case
-that is still `SUBMITTED` (for example after an unexpected error), which
-decides it exactly as on submit. On a case in any other status it SHALL answer
-409 and change nothing. Other users get 404 or 403 as for reading the case.
+The loan officer who created a case SHALL be able to run the decision again
+on it while it is still `SUBMITTED` (for example after an unexpected error),
+which decides it exactly as on submit. On a case in any other status it SHALL
+answer 409 and change nothing. The API SHALL check the creator itself (A-54):
+any other loan officer gets 404 "Case not found.", other roles get 403.
 
 #### Scenario: D8 run decision decides a case left in Submitted
 

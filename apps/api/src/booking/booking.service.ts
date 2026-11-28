@@ -12,6 +12,7 @@ import { OfferAcceptance } from '../offers/offer-acceptance.entity';
 import { BookingCheck } from './booking-check.entity';
 import { BookingPreparation } from './booking-preparation.entity';
 import { BookingSteps } from './booking-steps';
+import { ReferralDecision } from '../referrals/referral-decision.entity';
 
 export const MAKER_DETAIL = 'You prepared this booking, so another loan operations user must check it.';
 export const NOT_SIGNED_DETAIL = 'Only a signed case can be prepared for booking.';
@@ -51,7 +52,8 @@ export class BookingService {
       if (c.status !== 'SIGNED') throw new ConflictException(NOT_SIGNED_DETAIL);
       const decision = await m.findOne(DecisionRecord, { where: { caseId }, order: { decidedAt: 'DESC' } });
       const acceptance = await m.findOne(OfferAcceptance, { where: { caseId } });
-      const checklist = computeChecklist(decision, acceptance);
+      const referral = await m.findOne(ReferralDecision, { where: { caseId } });
+      const checklist = computeChecklist(decision, referral, acceptance);
       if (!checklist.every((i) => i.passed)) throw new ConflictException(CHECKLIST_INCOMPLETE_DETAIL);
       await m.insert(BookingPreparation, { caseId, preparedBy: actor.id, checklist, requestId: trace.requestId });
       await this.transitions.apply(m, { caseId, to: 'PENDING_BOOKING_CHECK', action: 'BOOKING_PREPARED', actor, requestId: trace.requestId });

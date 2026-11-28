@@ -32,10 +32,11 @@ terms that were declined. Earlier statuses SHALL show no offer.
 ### Requirement: The simulated borrower accepts and e-signs the offer
 
 The loan officer who created an `APPROVED` case SHALL be able to record that
-the borrower accepted the offer and e-signed it. The e-signature service
-SHALL be called, then the case SHALL move to `SIGNED` with one history entry
-`OFFER_ACCEPTED_AND_SIGNED`, and the offer terms, envelope ID and signing time
-SHALL be stored in the same transaction. The response is 200 with the case.
+the borrower accepted the offer and e-signed it; the API SHALL check the
+creator itself (A-54). The e-signature service SHALL be called, then the case
+SHALL move to `SIGNED` with one history entry `OFFER_ACCEPTED_AND_SIGNED`, and
+the offer terms, envelope ID and signing time SHALL be stored in the same
+transaction. The response is 200 with the case.
 
 #### Scenario: B6 acceptance and signature move the case to Signed
 
@@ -91,9 +92,10 @@ lost is returned, not repeated.
 ### Requirement: The simulated borrower declines the offer
 
 The loan officer who created an `APPROVED` case SHALL be able to record that
-the borrower declined the offer. The case SHALL move to `OFFER_DECLINED`, an
-end status, with one history entry `OFFER_DECLINED`, and no signature SHALL be
-stored. Outside `APPROVED` the request SHALL be refused with 409.
+the borrower declined the offer; the API SHALL check the creator itself
+(A-54). The case SHALL move to `OFFER_DECLINED`, an end status, with one
+history entry `OFFER_DECLINED`, and no signature SHALL be stored. Outside
+`APPROVED` the request SHALL be refused with 409.
 
 #### Scenario: B6 a declined offer closes the case
 
@@ -113,6 +115,12 @@ stored. Outside `APPROVED` the request SHALL be refused with 409.
 - **WHEN** Andrea Lim (loan officer) records a decline on it, and Marco Bautista (loan operations) and Rina Aquino (approver) each call the decline endpoint
 - **THEN** Andrea gets 404 "Case not found.", Marco and Rina get 403, and the case is still `APPROVED` with no new history
 
+#### Scenario: R4 the approver who approved a referral cannot answer for the borrower
+
+- **GIVEN** Rina Aquino approved Paolo Tan's referred case, so she can still read it
+- **WHEN** she records acceptance and decline on it
+- **THEN** both responses are 403 and the case is still `APPROVED`
+
 ### Requirement: Console borrower actions are labelled simulated and confirmed
 
 On an `APPROVED` case, the console SHALL show its creating officer a panel
@@ -131,3 +139,28 @@ offer; only confirming sends the request.
 - **GIVEN** Paolo Tan opens his auto-approved case in the console
 - **WHEN** the page loads
 - **THEN** the panel holding the borrower actions is labelled "Simulated borrower action" and shows the offer's amount, tenor, rate, interest and total in pesos
+
+### Requirement: An approved referral's offer uses the approved terms
+
+The offer of an approved referral SHALL be the approver's approved amount and
+tenor (as requested, or the counter-offer) at the rate of the decision's
+grade (A-56), not the requested terms. A case awaiting approval or declined
+by an approver SHALL show no offer.
+
+#### Scenario: B5 an approved counter-offer becomes the offer
+
+- **GIVEN** Paolo Tan recommended a counter-offer of ₱120,000 for 36 months on Joel Reyes (requested ₱200,000, grade C) and Rina Aquino approved it
+- **WHEN** Paolo reads the case
+- **THEN** its offer is amount 12000000 centavos, tenor 36, grade C, rate 160 basis points, interest 6912000 centavos and total repayable 18912000 centavos, with no acceptance recorded yet
+
+#### Scenario: B5 a case awaiting approval or declined by the approver has no offer
+
+- **GIVEN** a case awaiting approval and a case an approver declined
+- **WHEN** their creating officer reads each
+- **THEN** neither has an offer
+
+#### Scenario: B5 the signed counter-offer keeps its terms
+
+- **GIVEN** Joel Reyes's approved counter-offer of ₱120,000 for 36 months
+- **WHEN** Paolo Tan records the simulated borrower's acceptance and signature
+- **THEN** the response is 200 with status `SIGNED` and the stored offer is amount 12000000 centavos, tenor 36, rate 160 basis points, interest 6912000 centavos

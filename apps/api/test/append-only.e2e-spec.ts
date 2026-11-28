@@ -127,3 +127,153 @@ describe('maker-checker backstop (design D2)', () => {
     expect(await count('booking_check', caseId)).toBe(1);
   });
 });
+
+/** A recommendation inserted by SQL (add-referral-approval design D2). */
+async function addRecommendation(caseId: string, by: string, kind = 'APPROVE_AS_REQUESTED'): Promise<string> {
+  const override = kind !== 'APPROVE_AS_REQUESTED';
+  const [{ id }] = (await db.query(
+    `INSERT INTO recommendation (case_id, kind, amount_centavos, tenor_months, override_reason, rationale, recommended_by, request_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'req-append-only') RETURNING id`,
+    [caseId, kind, kind === 'DECLINE' ? null : 15000000, kind === 'DECLINE' ? null : 24, override ? 'OTHER' : null, override ? 'Test rationale' : null, by],
+  )) as { id: string }[];
+  return id;
+}
+
+/**
+ * A referred decision record with score and grade B (design D14 setup): the
+ * TieReferralDecisionTerms trigger runs before the constraints the tests below
+ * assert, and needs the case's latest grade to match the approval's.
+ */
+async function addReferredDecision(caseId: string, grade = 'B'): Promise<void> {
+  await db.query(
+    `INSERT INTO decision_record (case_id, ruleset_version, scorecard_version, inputs, rule_results, score, grade, outcome, reason_codes, request_id)
+     VALUES ($1, 'ruleset-v1', 'scorecard-v1', '{}', '[]', 726, $2, 'REFERRED', ARRAY['AMOUNT_ABOVE_AUTO_LIMIT'], 'req-append-only')`,
+    [caseId, grade],
+  );
+}
+
+async function insertDecision(rec: { id: string; caseId: string; recommendedBy: string | null }, decidedBy: string | null): Promise<void> {
+  await db.query(
+    `INSERT INTO referral_decision (recommendation_id, case_id, recommended_by, decided_by, outcome, amount_centavos, tenor_months, grade, request_id)
+     VALUES ($1, $2, $3, $4, 'APPROVED', 15000000, 24, 'B', 'req-append-only')`,
+    [rec.id, rec.caseId, rec.recommendedBy, decidedBy],
+  );
+}
+
+describe('referral review backstops (add-referral-approval design D2)', () => {
+  it('R5: the database refuses a decision by the recommender', async () => {
+    const paolo = await staffUser(db, 'paolo.tan');
+    const andrea = await staffUser(db, 'andrea.lim');
+    const rina = await staffUser(db, 'rina.aquino');
+    const caseId = await insertCaseInStatus(db, 'PENDING_APPROVAL', paolo.id);
+    const otherCase = await insertCaseInStatus(db, 'PENDING_APPROVAL', paolo.id);
+    // Setup only (design D14): both cases need a grade-B decision so the terms trigger lets the rows reach the checks below.
+    await addReferredDecision(caseId);
+    await addReferredDecision(otherCase);
+    const recId = await addRecommendation(caseId, paolo.id);
+
+    // The decider is the recommender.
+    await expect(insertDecision({ id: recId, caseId, recommendedBy: paolo.id }, paolo.id)).rejects.toThrow(/ck_referral_decision_not_recommender/);
+    // The copy of the recommender lies (Andrea did not recommend): the composite foreign key refuses it.
+    await expect(insertDecision({ id: recId, caseId, recommendedBy: andrea.id }, rina.id)).rejects.toThrow(/fk_referral_decision_recommendation/);
+    // The copy of the case lies.
+    await expect(insertDecision({ id: recId, caseId: otherCase, recommendedBy: paolo.id }, rina.id)).rejects.toThrow(/fk_referral_decision_recommendation/);
+    // NULL key columns cannot slip past the composite key or the CHECK.
+    await expect(insertDecision({ id: recId, caseId, recommendedBy: null }, rina.id)).rejects.toThrow(/null value in column "recommended_by"/);
+    await expect(insertDecision({ id: recId, caseId, recommendedBy: paolo.id }, null)).rejects.toThrow(/null value in column "decided_by"/);
+
+    expect(await count('referral_decision', caseId)).toBe(0);
+    expect(await count('referral_decision', otherCase)).toBe(0);
+  });
+
+  it('V2: the database refuses a recommendation whose terms or override do not match its kind', async () => {
+    const paolo = await staffUser(db, 'paolo.tan');
+    const caseId = await insertCaseInStatus(db, 'PENDING_APPROVAL', paolo.id);
+    const insert = (kind: string, amount: number | null, tenor: number | null, reason: string | null, rationale: string | null) =>
+      db.query(
+        `INSERT INTO recommendation (case_id, kind, amount_centavos, tenor_months, override_reason, rationale, recommended_by, request_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'req-append-only')`,
+        [caseId, kind, amount, tenor, reason, rationale, paolo.id],
+      );
+
+    await expect(insert('COUNTER_OFFER', 12000000, null, 'OTHER', 'x')).rejects.toThrow(/ck_recommendation_terms_together/);
+    await expect(insert('COUNTER_OFFER', 12000000, 36, 'OTHER', null)).rejects.toThrow(/ck_recommendation_reason_rationale/);
+    await expect(insert('DECLINE', 12000000, 36, 'OTHER', 'x')).rejects.toThrow(/ck_recommendation_terms_by_kind/);
+    await expect(insert('APPROVE_AS_REQUESTED', 15000000, 24, 'OTHER', 'x')).rejects.toThrow(/ck_recommendation_override_by_kind/);
+    expect(await count('recommendation', caseId)).toBe(0);
+  });
+
+  it('B7: the database refuses a second recommendation or approver decision for one case', async () => {
+    const paolo = await staffUser(db, 'paolo.tan');
+    const rina = await staffUser(db, 'rina.aquino');
+    const jose = await staffUser(db, 'jose.santos');
+    const caseId = await insertCaseInStatus(db, 'PENDING_APPROVAL', paolo.id);
+    await addReferredDecision(caseId); // setup only (design D14)
+    const recId = await addRecommendation(caseId, paolo.id);
+    await expect(addRecommendation(caseId, paolo.id, 'DECLINE')).rejects.toThrow(/duplicate key/);
+
+    await insertDecision({ id: recId, caseId, recommendedBy: paolo.id }, rina.id);
+    await expect(insertDecision({ id: recId, caseId, recommendedBy: paolo.id }, jose.id)).rejects.toThrow(/duplicate key/);
+    expect(await count('recommendation', caseId)).toBe(1);
+    expect(await count('referral_decision', caseId)).toBe(1);
+  });
+});
+
+describe('an approval follows its recommendation (add-referral-approval design D14)', () => {
+  const approval = (rec: { id: string; caseId: string; recommendedBy: string }, decidedBy: string, terms: { amount: number; tenor: number; grade: string }) =>
+    db.query(
+      `INSERT INTO referral_decision (recommendation_id, case_id, recommended_by, decided_by, outcome, amount_centavos, tenor_months, grade, request_id)
+       VALUES ($1, $2, $3, $4, 'APPROVED', $5, $6, $7, 'req-append-only')`,
+      [rec.id, rec.caseId, rec.recommendedBy, decidedBy, terms.amount, terms.tenor, terms.grade],
+    );
+
+  it('B5: the database refuses an approval that does not match its recommendation', async () => {
+    const paolo = await staffUser(db, 'paolo.tan');
+    const rina = await staffUser(db, 'rina.aquino');
+    const counterCase = await insertCaseInStatus(db, 'PENDING_APPROVAL', paolo.id);
+    const declineCase = await insertCaseInStatus(db, 'PENDING_APPROVAL', paolo.id);
+    await addReferredDecision(counterCase);
+    await addReferredDecision(declineCase);
+    // A counter-offer of ₱150,000 for 24 months (addRecommendation's terms) and a decline recommendation.
+    const counter = { id: await addRecommendation(counterCase, paolo.id, 'COUNTER_OFFER'), caseId: counterCase, recommendedBy: paolo.id };
+    const decline = { id: await addRecommendation(declineCase, paolo.id, 'DECLINE'), caseId: declineCase, recommendedBy: paolo.id };
+    const message = 'referral_decision must follow its recommendation';
+
+    await expect(approval(counter, rina.id, { amount: 99_999_999_900, tenor: 24, grade: 'B' })).rejects.toThrow(message);
+    await expect(approval(counter, rina.id, { amount: 15_000_000, tenor: 360, grade: 'B' })).rejects.toThrow(message);
+    await expect(approval(counter, rina.id, { amount: 15_000_000, tenor: 24, grade: 'A' })).rejects.toThrow(message);
+    await expect(approval(decline, rina.id, { amount: 15_000_000, tenor: 24, grade: 'B' })).rejects.toThrow(message);
+    expect(await count('referral_decision', counterCase)).toBe(0);
+    expect(await count('referral_decision', declineCase)).toBe(0);
+
+    // The matching approval is accepted.
+    await approval(counter, rina.id, { amount: 15_000_000, tenor: 24, grade: 'B' });
+    expect(await count('referral_decision', counterCase)).toBe(1);
+  });
+
+  it('B5: the database refuses odd amounts', async () => {
+    const paolo = await staffUser(db, 'paolo.tan');
+    const rina = await staffUser(db, 'rina.aquino');
+    const caseId = await insertCaseInStatus(db, 'PENDING_APPROVAL', paolo.id);
+    await addReferredDecision(caseId);
+    await expect(
+      db.query(
+        `INSERT INTO recommendation (case_id, kind, amount_centavos, tenor_months, override_reason, rationale, recommended_by, request_id)
+         VALUES ($1, 'COUNTER_OFFER', 12000050, 24, 'OTHER', 'x', $2, 'req-append-only')`,
+        [caseId, paolo.id],
+      ),
+    ).rejects.toThrow(/ck_recommendation_whole_pesos/);
+    expect(await count('recommendation', caseId)).toBe(0);
+
+    // An odd approval is refused too. The terms trigger runs before the CHECK and refuses it first, since no
+    // recommendation can hold an odd amount; the CHECK on referral_decision stays as a second line.
+    const rec = { id: await addRecommendation(caseId, paolo.id, 'COUNTER_OFFER'), caseId, recommendedBy: paolo.id };
+    await expect(approval(rec, rina.id, { amount: 15_000_050, tenor: 24, grade: 'B' })).rejects.toThrow('referral_decision must follow its recommendation');
+    const [{ n }] = (await db.query(
+      `SELECT count(*)::int AS n FROM pg_constraint WHERE conname = 'ck_referral_decision_whole_pesos' AND conrelid = 'referral_decision'::regclass`,
+    )) as { n: number }[];
+    expect(n).toBe(1);
+    expect(await count('referral_decision', caseId)).toBe(0);
+  });
+});
+

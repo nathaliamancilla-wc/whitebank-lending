@@ -6,6 +6,7 @@ import { Disbursement } from '../src/booking/disbursement.entity';
 import type { CoreSimulator } from '../src/simulators/core/core.simulator';
 import type { DisbursementSimulator } from '../src/simulators/disbursement/disbursement.simulator';
 import {
+  accept,
   ALL_CHECKED,
   approve,
   countRows,
@@ -24,6 +25,7 @@ import {
 import { caseStatus, insertCaseInStatus, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { cookieFor, createTestApp, expectProblem } from './helpers';
+import { approvedJoelCounter } from './referrals';
 
 /** loan-booking spec: checklist, maker-checker, core, disbursement, failures and retries. */
 
@@ -490,5 +492,51 @@ describe('approve, book, disburse, fail and retry', () => {
     }
     expect(await caseStatus(db, signed)).toBe('SIGNED');
     expect(await caseStatus(db, pending)).toBe('PENDING_BOOKING_CHECK');
+  });
+});
+
+describe('booking an approved referral', () => {
+  withTimeout('200');
+  let app: INestApplication;
+  let paolo: string;
+  let rina: string;
+  let marco: string;
+  let ella: string;
+  beforeAll(async () => {
+    await resetTestDatabase();
+    app = await createTestApp();
+    [paolo, rina, marco, ella] = await Promise.all(['paolo.tan', 'rina.aquino', 'marco.bautista', 'ella.reyes'].map((u) => cookieFor(app, u)));
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('B1: an approved referral passes the decision item', async () => {
+    const id = await approvedJoelCounter(app, paolo, rina);
+    ok(await accept(app, paolo, id));
+    const c = ok(await readCase(app, marco, id));
+    expect(c.bookingChecklist.map((i: { key: string; passed: boolean }) => [i.key, i.passed])).toEqual([
+      ['decisionComplete', true],
+      ['offerAccepted', true],
+      ['documentsSigned', true],
+    ]);
+    expect(ok(await prepare(app, marco, id)).status).toBe('PENDING_BOOKING_CHECK');
+  });
+
+  it("B3: Joel's counter-offer schedule reconciles to the centavo", async () => {
+    const id = await approvedJoelCounter(app, paolo, rina);
+    ok(await accept(app, paolo, id));
+    ok(await prepare(app, marco, id));
+    const c = ok(await approve(app, ella, id));
+    expect(c.status).toBe('DISBURSED');
+    const a = c.loanAccount;
+    expect([a.principalCentavos, a.interestCentavos, a.totalCentavos, a.monthlyRateBp, a.tenorMonths]).toEqual([12_000_000, 6_912_000, 18_912_000, 160, 36]);
+    expect(a.schedule).toHaveLength(36);
+    for (const row of a.schedule.slice(0, 35)) expect(row.totalCentavos).toBe(525_333);
+    expect(a.schedule[35].totalCentavos).toBe(525_345);
+    const sum = (k: string) => a.schedule.reduce((n: number, r: Record<string, number>) => n + r[k], 0);
+    expect([sum('principalCentavos'), sum('interestCentavos'), sum('totalCentavos')]).toEqual([12_000_000, 6_912_000, 18_912_000]);
+    expect(c.disbursement.amountCentavos).toBe(12_000_000);
+    expect(await countRows(db, 'disbursement', id)).toBe(1);
   });
 });
