@@ -32,3 +32,11 @@ export const REASON_CODES = Object.keys(REASON_LABELS) as ReasonCode[];
 export function reasonLabel(code: ReasonCode): string {
   return REASON_LABELS[code];
 }
+
+/** What each knockout rule checks, for the case view (rule results). */
+export const RULE_LABELS = {
+  AGE: 'Age on the application date is 21 to 65',
+  SANCTIONS: 'No sanctions or watchlist match',
+  EXISTING_DEFAULT: 'No current default at the bureau',
+  DTI_CAP: 'Debt-to-income is at most 60%',
+} as const;

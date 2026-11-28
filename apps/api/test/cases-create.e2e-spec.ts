@@ -76,8 +76,10 @@ describe('submitting a valid application', () => {
     const paoloUser = await staffUser(db, 'paolo.tan');
     const res = await submit(app(), paolo, VALID);
     expect(res.status).toBe(201);
+    // Saved as Submitted, then decided in the same request (A-24): Maria 150k/24 is approved.
+    expect(res.body.history[0]).toMatchObject({ action: 'APPLICATION_SUBMITTED', toStatus: 'SUBMITTED' });
+    expect(res.body.status).toBe('APPROVED');
     expect(res.body).toMatchObject({
-      status: 'SUBMITTED',
       productCode: 'PL',
       productConfigVersion: 'v1',
       applicant: { id: MARIA_ID, fullName: 'Maria Santos', birthDate: '1992-05-14' },
@@ -100,7 +102,7 @@ describe('submitting a valid application', () => {
     ]) {
       const res = await submit(app(), paolo, { ...VALID, amountCentavos, tenorMonths });
       expect(res.status).toBe(201);
-      expect(res.body.status).toBe('SUBMITTED');
+      expect(res.body.history[0]).toMatchObject({ action: 'APPLICATION_SUBMITTED', toStatus: 'SUBMITTED' });
     }
   });
 
@@ -130,7 +132,6 @@ describe('submitting a valid application', () => {
     const requestId = res.headers['x-request-id'] as string;
     expect(requestId).not.toBe('trace-create-0001');
     expect(res.headers['x-client-request-id']).toBe('trace-create-0001');
-    expect(res.body.history).toHaveLength(1);
     expect(res.body.history[0]).toMatchObject({
       action: 'APPLICATION_SUBMITTED',
       fromStatus: null,
@@ -140,10 +141,31 @@ describe('submitting a valid application', () => {
     });
     expect(Number.isNaN(Date.parse(res.body.history[0].occurredAt))).toBe(false);
     const stored = await caseHistory(db, res.body.id);
-    expect(stored).toHaveLength(1);
     expect(stored[0]).toMatchObject({ actor_id: paoloUser.id, actor_role: 'LOAN_OFFICER', request_id: requestId });
     const [{ n }] = (await db.query("SELECT count(*)::int AS n FROM case_history WHERE request_id = 'trace-create-0001'")) as { n: number }[];
     expect(n).toBe(0);
+  });
+
+  it('P4: reserved field name in a body is refused', async () => {
+    const before = await caseCounts(db);
+    const bodies = [
+      `{"applicantId":"${MARIA_ID}","amountCentavos":15000000,"tenorMonths":24,"declaredMonthlyIncomeCentavos":8500000,"__proto__":{"status":"APPROVED"}}`,
+      `{"applicantId":"${MARIA_ID}","amountCentavos":15000000,"tenorMonths":24,"declaredMonthlyIncomeCentavos":8500000,"constructor":{"prototype":{"x":1}}}`,
+      `{"applicantId":"${MARIA_ID}","amountCentavos":15000000,"tenorMonths":24,"declaredMonthlyIncomeCentavos":8500000,"applicant":{"prototype":1}}`,
+    ];
+    for (const raw of bodies) {
+      // Raw JSON text: a JS object literal would turn "__proto__" into the prototype, not a key.
+      const res = await request(app().getHttpServer())
+        .post('/cases')
+        .set('Cookie', paolo)
+        .set('Idempotency-Key', newKey())
+        .set('Content-Type', 'application/json')
+        .send(raw);
+      expectProblem(res, 400);
+      expect(res.body.detail).toBe('The request body contains a field name that is not allowed.');
+      expect(res.body.errors).toBeUndefined();
+    }
+    expect(await caseCounts(db)).toEqual(before);
   });
 
   it('P4: non-JSON application is refused with 415', async () => {
@@ -233,7 +255,9 @@ describe('idempotent submission', () => {
 
   const casesWithKey = async (key: string) =>
     (await db.query(
-      `SELECT count(*)::int AS cases, (SELECT count(*)::int FROM case_history h JOIN loan_case c2 ON c2.id = h.case_id WHERE c2.idempotency_key = $1) AS history
+      `SELECT count(*)::int AS cases,
+         (SELECT count(*)::int FROM case_history h JOIN loan_case c2 ON c2.id = h.case_id WHERE c2.idempotency_key = $1) AS history,
+         (SELECT count(*)::int FROM decision_record d JOIN loan_case c3 ON c3.id = d.case_id WHERE c3.idempotency_key = $1) AS decisions
        FROM loan_case WHERE idempotency_key = $1`,
       [key],
     )) as { cases: number; history: number }[];
@@ -245,12 +269,12 @@ describe('idempotent submission', () => {
     expect(repeat.status).toBe(200);
     expect(repeat.body.id).toBe(first.body.id);
     expect(repeat.body.reference).toBe(first.body.reference);
-    expect(await casesWithKey('k-0001-abcd')).toEqual([{ cases: 1, history: 1 }]);
+    expect(await casesWithKey('k-0001-abcd')).toEqual([{ cases: 1, history: 2, decisions: 1 }]);
 
     const simultaneous = await Promise.all([1, 2, 3].map(() => submit(app(), paolo, VALID, 'k-0005-abcd')));
     expect(simultaneous.map((r) => r.status).sort()).toEqual([200, 200, 201]);
     expect(new Set(simultaneous.map((r) => r.body.id)).size).toBe(1);
-    expect(await casesWithKey('k-0005-abcd')).toEqual([{ cases: 1, history: 1 }]);
+    expect(await casesWithKey('k-0005-abcd')).toEqual([{ cases: 1, history: 2, decisions: 1 }]);
   });
 
   it('A1: an uppercase applicant ID repeats as the same request', async () => {
@@ -265,7 +289,7 @@ describe('idempotent submission', () => {
     const lower = await submit(app(), paolo, VALID, 'k-0006-abcd');
     expect(lower.status).toBe(200);
     expect(lower.body.id).toBe(first.body.id);
-    expect(await casesWithKey('k-0006-abcd')).toEqual([{ cases: 1, history: 1 }]);
+    expect(await casesWithKey('k-0006-abcd')).toEqual([{ cases: 1, history: 2, decisions: 1 }]);
   });
 
   it('A1: same key with a different body is refused', async () => {
@@ -296,6 +320,6 @@ describe('idempotent submission', () => {
     await expectFieldError(() => submit(app(), paolo, { ...VALID, amountCentavos: 60_000_000 }, 'k-0004-abcd'), 'amountCentavos');
     const res = await submit(app(), paolo, VALID, 'k-0004-abcd');
     expect(res.status).toBe(201);
-    expect(await casesWithKey('k-0004-abcd')).toEqual([{ cases: 1, history: 1 }]);
+    expect(await casesWithKey('k-0004-abcd')).toEqual([{ cases: 1, history: 2, decisions: 1 }]);
   });
 });

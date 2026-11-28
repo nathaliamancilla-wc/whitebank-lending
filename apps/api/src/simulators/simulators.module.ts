@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { CORE_BANKING_PORT, CREDIT_BUREAU_PORT, KYC_AML_PORT } from '@whitebank/contracts';
 import { BureauSimulator } from './bureau/bureau.simulator';
 import { CoreSimulator } from './core/core.simulator';
@@ -9,7 +9,10 @@ import { SimulatorsController } from './simulators.controller';
 /**
  * The only place simulator classes are bound to port tokens (ADR-005 R2, R3).
  * Swapping in a real provider means changing a binding here, nothing else.
+ * Global, so decision code gets the ports by token without importing this
+ * module (non-negotiable 14).
  */
+@Global()
 @Module({
   controllers: [SimulatorsController],
   providers: [

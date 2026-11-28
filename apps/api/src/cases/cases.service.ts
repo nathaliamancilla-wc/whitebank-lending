@@ -4,10 +4,13 @@ import type { DataSource, EntityManager } from 'typeorm';
 import { ApplicantsService } from '../applicants/applicants.service';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user';
 import { fieldError } from '../common/field-error';
+import { DecisionRecord } from '../decision/decision-record.entity';
+import { CaseDecisionService } from './case-decision.service';
 import { CaseHistoryEntry } from './case-history-entry.entity';
 import { canViewCase } from './case-visibility';
 import { CASE_NOT_FOUND_DETAIL, CaseTransitionService } from './case-transition.service';
 import { type CaseListItemView, type CaseView, formatCaseReference } from './case.view';
+import { toDecisionView } from './decision.view';
 import type { CreateCaseDto } from './dto/create-case.dto';
 import { LoanCase } from './loan-case.entity';
 import { APPLICANT_MESSAGE, PRODUCT_CODE, PRODUCT_CONFIG_VERSION } from './product';
@@ -15,6 +18,7 @@ import { APPLICANT_MESSAGE, PRODUCT_CODE, PRODUCT_CONFIG_VERSION } from './produ
 export const KEY_REUSED_DETAIL = 'This Idempotency-Key was already used for a different application.';
 
 type Actor = Pick<AuthenticatedUser, 'id' | 'role'>;
+type Trace = { requestId: string; clientRequestId?: string; method: string; route: string };
 
 @Injectable()
 export class CasesService {
@@ -24,6 +28,7 @@ export class CasesService {
     @InjectDataSource() private readonly ds: DataSource,
     private readonly applicants: ApplicantsService,
     private readonly transitions: CaseTransitionService,
+    private readonly caseDecisions: CaseDecisionService,
   ) {}
 
   /**
@@ -33,7 +38,24 @@ export class CasesService {
    * (`created: false`); a different body is refused with 422 and saves nothing.
    * The creator is the session user, never a body field (ADR-002 R6).
    */
-  create(dto: CreateCaseDto, idempotencyKey: string, actor: Actor, requestId: string): Promise<{ created: boolean; view: CaseView }> {
+  async create(dto: CreateCaseDto, idempotencyKey: string, actor: Actor, requestId: string): Promise<{ created: boolean; view: CaseView }> {
+    const { created, id } = await this.saveApplication(dto, idempotencyKey, actor, requestId);
+    if (created) {
+      // Decide in the same request (A-24). Provider failures are inputs and refer;
+      // anything else leaves the case SUBMITTED for "Run decision", logged with IDs only.
+      try {
+        await this.caseDecisions.decide(id, actor, requestId);
+      } catch (err) {
+        const e = err instanceof Error ? err : new Error(String(err));
+        this.logger.error(`[${requestId}] decision failed case=${id}: ${e.name}`, e.stack);
+      }
+    }
+    // Reloaded, so the body shows whatever is stored now (including a concurrent decision).
+    return { created, view: await this.loadView(this.ds.manager, id) };
+  }
+
+  /** Creates the case and its first history entry once per officer and key, or finds the original (design D5 of add-loan-application). */
+  private saveApplication(dto: CreateCaseDto, idempotencyKey: string, actor: Actor, requestId: string): Promise<{ created: boolean; id: string }> {
     return this.ds.transaction(async (m) => {
       if (!(await this.applicants.exists(dto.applicantId, m))) throw fieldError('applicantId', APPLICANT_MESSAGE);
 
@@ -60,7 +82,7 @@ export class CasesService {
       if (inserted.length === 1) {
         const id = inserted[0].id;
         await this.transitions.recordCreation(m, id, actor, requestId);
-        return { created: true, view: await this.loadView(m, id) };
+        return { created: true, id };
       }
 
       const existing = await m.findOneByOrFail(LoanCase, { createdBy: actor.id, idempotencyKey });
@@ -70,7 +92,7 @@ export class CasesService {
         existing.tenorMonths === dto.tenorMonths &&
         existing.declaredMonthlyIncomeCentavos === dto.declaredMonthlyIncomeCentavos;
       if (!sameRequest) throw new UnprocessableEntityException(KEY_REUSED_DETAIL);
-      return { created: false, view: await this.loadView(m, existing.id) };
+      return { created: false, id: existing.id };
     });
   }
 
@@ -97,30 +119,42 @@ export class CasesService {
    * actor may not see gets exactly the missing-case 404 (A-19); server-side, that
    * refusal writes one warn line with IDs only, never applicant data or amounts.
    */
-  async getVisible(id: string, actor: Actor, trace: { requestId: string; method: string; route: string }): Promise<CaseView> {
-    const c = await this.ds.getRepository(LoanCase).findOne({ where: { id }, relations: { applicant: true, creator: true } });
-    if (!c) throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
-    if (!canViewCase(actor, c)) {
-      this.logger.warn(`[${trace.requestId}] ${trace.method} ${trace.route} case refused user=${actor.id} case=${c.id}`);
-      throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
-    }
-    const history = await this.ds.getRepository(CaseHistoryEntry).find({
-      where: { caseId: id },
-      relations: { actor: true },
-      order: { id: 'ASC' },
-    });
-    return toCaseView(c, history);
+  async getVisible(id: string, actor: Actor, trace: Trace): Promise<CaseView> {
+    await this.assertVisible(id, actor, trace);
+    return this.loadView(this.ds.manager, id);
   }
 
-  /** The full case view with applicant, creator and history (oldest first). */
+  /**
+   * "Run decision" (A-24): decides a case still SUBMITTED for an actor who may see
+   * it; any other status gets 409 from CaseDecisionService and nothing changes.
+   */
+  async runDecision(id: string, actor: Actor, trace: Trace): Promise<CaseView> {
+    await this.assertVisible(id, actor, trace);
+    await this.caseDecisions.decide(id, actor, trace.requestId);
+    return this.loadView(this.ds.manager, id);
+  }
+
+  /** 404 for a missing case and, identically, for one the actor may not see (A-19), with a warn line for the latter. */
+  private async assertVisible(id: string, actor: Actor, trace: Trace): Promise<void> {
+    const c = await this.ds.getRepository(LoanCase).findOne({ where: { id } });
+    if (!c) throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
+    if (!canViewCase(actor, c)) {
+      const client = trace.clientRequestId ? ` client=${trace.clientRequestId}` : '';
+      this.logger.warn(`[${trace.requestId}] ${trace.method} ${trace.route} case refused user=${actor.id} case=${c.id}${client}`);
+      throw new NotFoundException(CASE_NOT_FOUND_DETAIL);
+    }
+  }
+
+  /** The full case view with applicant, creator, history (oldest first) and latest decision. */
   private async loadView(m: EntityManager, id: string): Promise<CaseView> {
     const c = await m.findOneOrFail(LoanCase, { where: { id }, relations: { applicant: true, creator: true } });
     const history = await m.find(CaseHistoryEntry, { where: { caseId: id }, relations: { actor: true }, order: { id: 'ASC' } });
-    return toCaseView(c, history);
+    const decision = await m.findOne(DecisionRecord, { where: { caseId: id }, order: { decidedAt: 'DESC' } });
+    return toCaseView(c, history, decision);
   }
 }
 
-export function toCaseView(c: LoanCase, history: CaseHistoryEntry[]): CaseView {
+export function toCaseView(c: LoanCase, history: CaseHistoryEntry[], decision: DecisionRecord | null = null): CaseView {
   if (!c.applicant || !c.creator) throw new Error('Case view needs its applicant and creator loaded.');
   return {
     id: c.id,
@@ -146,5 +180,6 @@ export function toCaseView(c: LoanCase, history: CaseHistoryEntry[]): CaseView {
         requestId: h.requestId,
       };
     }),
+    decision: decision ? toDecisionView(decision) : null,
   };
 }
