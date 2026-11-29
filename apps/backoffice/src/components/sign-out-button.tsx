@@ -1,8 +1,10 @@
 'use client';
 
+import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { errorMessageFrom, SERVICE_UNAVAILABLE } from '@/lib/problem';
+import { Button } from './ui/button';
 
 /**
  * Ends the session at the API (which clears the HttpOnly cookie) and only then
@@ -37,20 +39,15 @@ export function SignOutButton() {
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="relative flex items-center">
+      <Button variant="secondary" size="sm" onClick={signOut} disabled={busy} icon={<LogOut aria-hidden="true" size={14} />}>
+        Sign out
+      </Button>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="absolute right-0 top-full z-40 mt-2 w-72 rounded-field border border-red-100 bg-red-050 px-3 py-2 text-xs font-medium text-red-700 shadow-lift">
           {error}
         </p>
       )}
-      <button
-        type="button"
-        onClick={signOut}
-        disabled={busy}
-        className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-100 disabled:opacity-60"
-      >
-        Sign out
-      </button>
     </div>
   );
 }

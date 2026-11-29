@@ -130,7 +130,7 @@ it:
 
 ## 3. App shell and navigation
 
-- [ ] 3.1 Add `src/components/shell/nav-config.ts`: role → groups → items
+- [x] 3.1 Add `src/components/shell/nav-config.ts`: role → groups → items
   (labels, hrefs, Lucide icons) exactly as the spec's R1 scenarios list them.
   Also add:
   - `Sidebar` (client; one DOM element, off-canvas under 860px, per D5):
@@ -141,7 +141,7 @@ it:
     breadcrumbs
 
   Add `src/components/shell/` to `AGENTS.md`'s "Where to edit" table.
-- [ ] 3.2 Rewrite `StaffShell` (design D5):
+- [x] 3.2 Rewrite `StaffShell` (design D5):
   - `/auth/me`, then a best-effort `/queues/{landingQueue}` for the count
     (any failure → no count).
   - The toast provider.
@@ -154,7 +154,7 @@ it:
   navigation menu).
 
   Verify: the landing tests pass.
-- [ ] 3.3 Scenario tests in `src/components/shell/shell.test.tsx`, all
+- [x] 3.3 Scenario tests in `src/components/shell/shell.test.tsx`, all
   passing:
   - `R1: a loan officer sees the officer's work`
   - `R1: an approver sees only the approvals queue`
@@ -166,12 +166,12 @@ it:
   - `R1: a case page shows where the user is` (breadcrumbs and a single
     current item)
   - `U3: simulator controls are under Demo tools`
-- [ ] 3.4 Add `GettingStarted` with the role copy. Tests:
+- [x] 3.4 Add `GettingStarted` with the role copy. Tests:
   - `R1: an approver dismisses getting started` (dismiss, re-render, card
     gone)
   - `U2: getting started without browser storage` (`localStorage` throws;
     the card shows and dismisses for the visit, with no error)
-- [ ] 3.5 Visual check of the shell for each of the three roles at 1440px
+- [x] 3.5 Visual check of the shell for each of the three roles at 1440px
   and 390px (drawer opens and closes, keyboard Tab order, focus ring).
 
 ## 4. Work queues

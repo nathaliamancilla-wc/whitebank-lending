@@ -7,7 +7,18 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, refresh, push: vi.fn() }) }));
 
 const { landingPathFor, ROLE_LABEL } = await import('@/lib/session');
-const { AppHeader } = await import('./app-header');
+const { Topbar } = await import('./shell/topbar');
+const { Sidebar } = await import('./shell/sidebar');
+
+/** The signed-in header area: the top bar (who, role, sign out) and the menu (links). */
+function AppHeader({ user }: { user: { displayName: string; role: StaffRole } }) {
+  return (
+    <>
+      <Topbar user={user} />
+      <Sidebar user={user} currentPath="/" />
+    </>
+  );
+}
 const { SignInForm } = await import('@/app/sign-in/sign-in-form');
 
 const USERS: { username: string; displayName: string; role: StaffRole; path: string; label: string }[] = [

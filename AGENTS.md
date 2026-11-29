@@ -48,6 +48,7 @@ parts the MVP uses.
 | Seed users and applicants | `apps/api/src/database/seed/` |
 | Staff UI page | `apps/backoffice/src/app/` |
 | Shared UI components (Button, Select, DataTable, StatusPill, Card, Modal…), built only on the tokens in `globals.css` | `apps/backoffice/src/components/ui/` |
+| App shell: sidebar menu per role (`nav-config.ts`), top bar, page header and breadcrumbs, getting-started card | `apps/backoffice/src/components/shell/` |
 | API client used by the UI | `apps/backoffice/src/lib/` |
 | API unit tests | next to the file, `*.spec.ts` |
 | API end-to-end tests | `apps/api/test/*.e2e-spec.ts` |
