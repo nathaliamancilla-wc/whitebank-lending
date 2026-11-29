@@ -179,10 +179,37 @@ export interface DecisionView {
   reasons: { code: string; label: string }[];
   ruleResults: { rule: string; label: string; result: 'pass' | 'fail' | 'not_evaluated' }[];
   providers: { bureau: 'answered' | 'unavailable'; kycAml: 'answered' | 'unavailable'; core: 'answered' | 'unavailable' };
+  /** What each simulated provider returned, from the stored inputs; null when it was unavailable (align-with-brief D1). */
+  providerData: ProviderData;
   rulesetVersion: string;
   scorecardVersion: string;
   decidedAt: string;
   simulated: true;
+}
+
+export interface ProviderData {
+  bureau: { fileDepth: 'FULL' | 'THIN' | 'NONE'; monthlyObligationsCentavos: number; existingDefault: boolean; recentMissedPayment: boolean } | null;
+  kycAml: { sanctionsMatch: boolean } | null;
+  core: { yearsAsCustomer: number; stableSalaryInflow: boolean } | null;
+}
+
+const FILE_DEPTH_LABEL = { FULL: 'Full file', THIN: 'Thin file', NONE: 'No bureau file' } as const;
+
+/** The facts shown under each provider on the decision card (D1); empty when the provider was unavailable. */
+export function providerFacts(p: ProviderData): Record<keyof ProviderData, string[]> {
+  const years = (n: number) => `${n} ${n === 1 ? 'year' : 'years'} as a customer`;
+  return {
+    bureau: p.bureau
+      ? [
+          FILE_DEPTH_LABEL[p.bureau.fileDepth],
+          `${formatPesos(p.bureau.monthlyObligationsCentavos)} a month in obligations`,
+          p.bureau.existingDefault ? 'existing default' : 'no default',
+          p.bureau.recentMissedPayment ? 'recent missed payment' : 'no recent missed payment',
+        ]
+      : [],
+    kycAml: p.kycAml ? [p.kycAml.sanctionsMatch ? 'Sanctions or watchlist match' : 'No sanctions match'] : [],
+    core: p.core ? [p.core.yearsAsCustomer === 0 ? 'Not a customer' : years(p.core.yearsAsCustomer), p.core.stableSalaryInflow ? 'stable salary inflow' : 'no stable salary inflow'] : [],
+  };
 }
 
 /** A referred case in the referrals queue. */

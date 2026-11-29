@@ -177,6 +177,31 @@ describe('deciding on submit', () => {
     }
   });
 
+  it("D8: Joel's referral shows the bureau, screening and core data", async () => {
+    const created = await decided(app_('Joel Reyes', 200_000, 36, 45_000));
+    expect(created.status).toBe('REFERRED');
+    const read = await request(app.getHttpServer()).get(`/cases/${created.id}`).set('Cookie', paolo).expect(200);
+    expect(read.body.decision.providerData).toEqual({
+      bureau: { fileDepth: 'THIN', monthlyObligationsCentavos: 350_000, existingDefault: false, recentMissedPayment: false },
+      kycAml: { sanctionsMatch: false },
+      core: { yearsAsCustomer: 2, stableSalaryInflow: false },
+    });
+    expect(read.body.decision.simulated).toBe(true);
+  });
+
+  it('X1: an unavailable provider shows no data', async () => {
+    await setFault(app, admin, 'bureau', 'outage');
+    const created = await decided(MARIA_150());
+    expect(created.status).toBe('REFERRED');
+    const read = await request(app.getHttpServer()).get(`/cases/${created.id}`).set('Cookie', paolo).expect(200);
+    expect(read.body.decision.providers.bureau).toBe('unavailable');
+    expect(read.body.decision.providerData).toEqual({
+      bureau: null,
+      kycAml: { sanctionsMatch: false },
+      core: { yearsAsCustomer: 6, stableSalaryInflow: true },
+    });
+  });
+
   it('X1: AML or core outage refers with its own reason', async () => {
     await setFault(app, admin, 'kyc-aml', 'outage');
     const aml = await decided(MARIA_150());

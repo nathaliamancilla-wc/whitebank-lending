@@ -17,14 +17,14 @@
 
 ## 1. Decision provider data (D1)
 
-- [ ] 1.1 Add `providerData` to `DecisionView` in
+- [x] 1.1 Add `providerData` to `DecisionView` in
   `apps/api/src/cases/decision.view.ts`, built from `inputs` with named
   fields only (`null` when unavailable). Mirror the type in
   `apps/backoffice/src/lib/cases.ts`.
-- [ ] 1.2 Console: show the facts under each provider in
+- [x] 1.2 Console: show the facts under each provider in
   `decision-section.tsx` (D1 wording). Keep the "Simulated provider data"
   label.
-- [ ] 1.3 Tests:
+- [x] 1.3 Tests:
   - e2e `D8: Joel's referral shows the bureau, screening and core data`;
   - e2e `X1: an unavailable provider shows no data` (bureau outage set by
     Test Admin);

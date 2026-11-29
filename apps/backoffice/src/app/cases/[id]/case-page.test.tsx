@@ -39,6 +39,7 @@ const DECISION: DecisionView = {
     { rule: 'SANCTIONS', label: 'No sanctions or watchlist match', result: 'pass' },
   ],
   providers: { bureau: 'answered', kycAml: 'answered', core: 'answered' },
+  providerData: { bureau: { fileDepth: 'FULL', monthlyObligationsCentavos: 500_000, existingDefault: false, recentMissedPayment: false }, kycAml: { sanctionsMatch: false }, core: { yearsAsCustomer: 6, stableSalaryInflow: true } },
   rulesetVersion: 'ruleset-v1',
   scorecardVersion: 'scorecard-v1',
   decidedAt: '2026-11-28T07:00:01.000Z',
@@ -315,5 +316,26 @@ describe('case page: location and versions', () => {
     expect(card.textContent).toContain('ruleset-v2');
     expect(card.textContent).toContain('scorecard-v2');
     expect(card.textContent).not.toMatch(/v1\b/);
+  });
+
+  it('V1: the console shows the provider data, labelled simulated', async () => {
+    const joelData: DecisionView['providerData'] = {
+      bureau: { fileDepth: 'THIN', monthlyObligationsCentavos: 350_000, existingDefault: false, recentMissedPayment: false },
+      kycAml: { sanctionsMatch: false },
+      core: { yearsAsCustomer: 2, stableSalaryInflow: false },
+    };
+    await open({ ...JOEL_REFERRED, decision: { ...JOEL_REFERRED.decision!, providerData: joelData } }, PAOLO);
+    expect(screen.getByTestId('provider-data-bureau').textContent).toBe('Thin file · ₱3,500.00 a month in obligations · no default · no recent missed payment');
+    expect(screen.getByTestId('provider-data-kycAml').textContent).toBe('No sanctions match');
+    expect(screen.getByTestId('provider-data-core').textContent).toBe('2 years as a customer · no stable salary inflow');
+    expect(screen.getByTestId('simulated-provider-label').textContent).toBe('Simulated provider data');
+  });
+
+  it('X1: an unavailable provider shows no data on the case page', async () => {
+    const decision = { ...JOEL_REFERRED.decision!, providers: { bureau: 'unavailable', kycAml: 'answered', core: 'answered' } as const };
+    await open({ ...JOEL_REFERRED, decision: { ...decision, providerData: { ...decision.providerData, bureau: null } } }, PAOLO);
+    expect(screen.queryByTestId('provider-data-bureau')).toBeNull();
+    expect(screen.getByTestId('provider-data-kycAml')).toBeTruthy();
+    expect(screen.getByTestId('provider-data-core')).toBeTruthy();
   });
 });
