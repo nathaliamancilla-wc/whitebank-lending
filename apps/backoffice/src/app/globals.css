@@ -1,9 +1,118 @@
 @import 'tailwindcss';
 
-:root {
-  color-scheme: light;
+/*
+ * WhiteBank Base design tokens (refresh-backoffice-ui design D1, A-58).
+ * This is the only place colours are defined: Tailwind's default palette is
+ * cleared, so a utility outside these tokens (e.g. `bg-amber-50`) produces no
+ * CSS, and src/app/tokens.test.ts fails the build on raw colour literals.
+ */
+@theme {
+  --color-*: initial;
+
+  /* Ink: primary text, main buttons, sidebar. */
+  --color-ink-900: #1e1e29;
+  --color-ink-800: #2d2d3d;
+  --color-ink-700: #3b3b4e;
+  --color-ink-600: #4a4a5f;
+
+  /* Slate: secondary text, borders, quiet surfaces. slate-050 is the cloud page. */
+  --color-slate-600: #52526a;
+  --color-slate-500: #6e6e86;
+  --color-slate-400: #9a9aae;
+  --color-slate-300: #c4c4d2;
+  --color-slate-200: #dedee8;
+  --color-slate-100: #ececf2;
+  --color-slate-050: #f5f5f9;
+  --color-cloud: #f5f5f9;
+
+  /* Surfaces: white cards, lavender wash for grouped sections. */
+  --color-paper: #ffffff;
+  --color-lav: #e4e4f2;
+  --color-lav-soft: #eeeef8;
+
+  /* Gold: accent only (active nav, focus, links, highlights, pending). Never the main button. */
+  --color-gold-700: #a5631a;
+  --color-gold-600: #be7320;
+  --color-gold-500: #d88728;
+  --color-gold-200: #f2d6a8;
+  --color-gold-100: #f8e8cd;
+  --color-gold-050: #fbf3e3;
+
+  /* Status. */
+  --color-green-700: #2e7d5b;
+  --color-green-100: #d6eee2;
+  --color-green-050: #eaf6f0;
+  --color-red-700: #b23138;
+  --color-red-500: #db4a52;
+  --color-red-100: #f8d8da;
+  --color-red-050: #fceced;
+  --color-blue-700: #435289;
+  --color-blue-100: #dee3f3;
+  --color-blue-050: #eef1f9;
+
+  /* Type: Manrope for UI and money, Bricolage Grotesque for titles and KPI numbers, JetBrains Mono for references. */
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Shape: inputs 12px, cards 16px; buttons and pills use rounded-full. */
+  --radius-field: 12px;
+  --radius-card: 16px;
+
+  /* Soft, ink-tinted shadows. */
+  --shadow-card: 0 1px 2px rgba(45, 45, 61, 0.06), 0 6px 20px -10px rgba(45, 45, 61, 0.14);
+  --shadow-lift: 0 22px 50px -18px rgba(45, 45, 61, 0.28), 0 6px 14px -8px rgba(45, 45, 61, 0.14);
 }
 
-body {
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+:root {
+  color-scheme: light;
+  --focus-ring: rgba(216, 135, 40, 0.4);
+  --sidebar-gradient: linear-gradient(180deg, #2d2d3d 0%, #1e1e29 100%);
+}
+
+@layer base {
+  body {
+    background-color: var(--color-cloud);
+    color: var(--color-slate-600);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-ink-800);
+    letter-spacing: -0.01em;
+  }
+
+  /* One focus style everywhere: a 4px gold ring that follows the element's corners. */
+  :focus-visible {
+    outline: 4px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='option'] {
+    cursor: pointer;
+  }
+}
+
+/* The dark ink sidebar: the only gradient in the console. */
+.bg-sidebar {
+  background: var(--sidebar-gradient);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

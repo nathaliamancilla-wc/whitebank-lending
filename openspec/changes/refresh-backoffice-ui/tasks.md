@@ -30,7 +30,7 @@ it:
 
 ## 1. Tokens, fonts, icons and presentation helpers
 
-- [ ] 1.1 Add the dependencies to `apps/backoffice`:
+- [x] 1.1 Add the dependencies to `apps/backoffice`:
   - `lucide-react`
   - `@fontsource-variable/manrope`
   - `@fontsource-variable/bricolage-grotesque`
@@ -39,7 +39,7 @@ it:
   Each at an exact version published at least two weeks ago.
 
   Verify: `pnpm install` and the backoffice build succeed.
-- [ ] 1.2 Rewrite `src/app/globals.css` (design D1):
+- [x] 1.2 Rewrite `src/app/globals.css` (design D1):
   - `@theme` with `--color-*: initial`, then the token colours, radii,
     shadows and font families.
   - Base styles: cloud body background, ink text, Manrope, the 4px gold
@@ -50,14 +50,14 @@ it:
   over design system v.01) in `docs/assumptions.md`.
 
   Verify: the sign-in page renders in Manrope on a cloud background.
-- [ ] 1.3 Add `src/app/tokens.test.ts` (D1). It fails on hex or `rgb(`
+- [x] 1.3 Add `src/app/tokens.test.ts` (D1). It fails on hex or `rgb(`
   literals in `src/**/*.tsx` and on colour utilities that are not tokens.
 
   Verify: run against all of `src/`, it fails on today's pages (e.g.
-  `bg-amber-50`). Until groups 3–7 finish, it checks only a list of
-  migrated paths, which grows with each group, and passes on those. Task
-  8.1 removes the list.
-- [ ] 1.4 Add the pure helpers in `src/lib/`, each with unit tests passing:
+  `bg-amber-50`). Until groups 3–7 finish, it skips a list of files not yet
+  migrated, which shrinks with each group, so every new file is checked
+  from the start. Task 8.1 removes the list.
+- [x] 1.4 Add the pure helpers in `src/lib/`, each with unit tests passing:
   - `status-tone.ts`: all 13 statuses and 3 outcomes map to a tone.
   - `pipeline.ts`: `pipelineFor` for all 13 statuses, with and without a
     referral.

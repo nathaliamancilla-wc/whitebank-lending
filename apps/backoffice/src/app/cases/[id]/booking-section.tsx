@@ -5,10 +5,8 @@ import type { CaseView, ChecklistKey } from '@/lib/cases';
 import { formatPesos } from '@/lib/money';
 import { ROLE_LABEL, type StaffUser } from '@/lib/session';
 import { ActionButton } from './action-button';
+import { formatDateTime } from '@/lib/format';
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
-}
 
 const FAILURE_LABEL = { outage: 'service down', timeout: 'no answer in time', malformed: 'unusable reply' } as const;
 
@@ -72,10 +70,10 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
 
         {c.booking && (
           <p data-testid="booking-maker">
-            Prepared by {c.booking.preparedBy.displayName}, {formatTime(c.booking.preparedAt)}.
+            Prepared by {c.booking.preparedBy.displayName}, {formatDateTime(c.booking.preparedAt)}.
             {c.booking.check &&
               (c.booking.check.outcome === 'APPROVED'
-                ? ` Approved by ${c.booking.check.checkedBy.displayName}, ${formatTime(c.booking.check.checkedAt)}.`
+                ? ` Approved by ${c.booking.check.checkedBy.displayName}, ${formatDateTime(c.booking.check.checkedAt)}.`
                 : ` Rejected by ${c.booking.check.checkedBy.displayName}: “${c.booking.check.reason}”.`)}
           </p>
         )}
@@ -135,7 +133,7 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
             <ul className="mt-1 flex flex-col gap-1 text-slate-700" aria-label="Booking attempts">
               {c.bookingAttempts.map((a, i) => (
                 <li key={i} data-testid="booking-attempt">
-                  {formatTime(a.attemptedAt)} · {a.kind === 'BOOKING' ? 'Booking' : 'Disbursement'}{' '}
+                  {formatDateTime(a.attemptedAt)} · {a.kind === 'BOOKING' ? 'Booking' : 'Disbursement'}{' '}
                   {a.outcome === 'SUCCEEDED' ? 'succeeded' : `failed (${a.failureReason ? FAILURE_LABEL[a.failureReason] : 'unknown'})`} · {a.actor.displayName} (
                   {ROLE_LABEL[a.actor.role]}) · <span className="font-mono text-xs">{a.idempotencyKey}</span>
                 </li>

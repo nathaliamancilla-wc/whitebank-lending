@@ -2,10 +2,8 @@ import { type CaseView, formatMonthlyRate, SIMULATED_BORROWER_LABEL } from '@/li
 import { formatPesos } from '@/lib/money';
 import type { StaffUser } from '@/lib/session';
 import { ActionButton } from './action-button';
+import { formatDateTime } from '@/lib/format';
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
-}
 
 /**
  * The offer of an approved case and, for its creating officer while Approved,
@@ -39,7 +37,7 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
         {o.acceptance && (
           <p data-testid="offer-acceptance">
             Accepted and e-signed by the borrower <span className="text-amber-800">(simulated)</span>: envelope{' '}
-            <span className="font-mono">{o.acceptance.envelopeId}</span>, {formatTime(o.acceptance.signedAt)}, recorded by {o.acceptance.recordedBy.displayName}.
+            <span className="font-mono">{o.acceptance.envelopeId}</span>, {formatDateTime(o.acceptance.signedAt)}, recorded by {o.acceptance.recordedBy.displayName}.
           </p>
         )}
         {c.status === 'OFFER_DECLINED' && <p>The borrower declined this offer. The case is closed.</p>}

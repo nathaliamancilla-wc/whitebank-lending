@@ -6,11 +6,8 @@ import { ReferralSection } from './referral-section';
 import { RunDecisionButton } from './run-decision-button';
 import { formatPesos } from '@/lib/money';
 import { ROLE_LABEL, type StaffUser } from '@/lib/session';
+import { formatDateTime } from '@/lib/format';
 
-/** Shown in Philippine time, the bank's time zone. */
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
-}
 
 /** A case as the API returns it: details and its history, oldest first. */
 export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer: StaffUser }) {
@@ -20,7 +17,7 @@ export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer
     ['Tenor', `${c.tenorMonths} months`],
     ['Declared monthly income', formatPesos(c.declaredMonthlyIncomeCentavos)],
     ['Product', `Personal loan ${c.productCode} (${c.productConfigVersion})`],
-    ['Created by', `${c.createdBy.displayName}, ${formatTime(c.createdAt)}`],
+    ['Created by', `${c.createdBy.displayName}, ${formatDateTime(c.createdAt)}`],
   ];
   return (
     <article className="flex flex-col gap-6">
@@ -74,7 +71,7 @@ export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer
             <tbody>
               {c.history.map((h, i) => (
                 <tr key={i} className="border-b border-slate-100 last:border-0" data-testid="history-row">
-                  <td className="px-4 py-2">{formatTime(h.occurredAt)}</td>
+                  <td className="px-4 py-2">{formatDateTime(h.occurredAt)}</td>
                   <td className="px-4 py-2">
                     {h.actor.displayName} <span className="text-slate-500">({ROLE_LABEL[h.actor.role]})</span>
                   </td>

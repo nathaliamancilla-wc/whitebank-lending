@@ -174,7 +174,7 @@ All sections stay on the page, with a section menu.
 
 - **GIVEN** a case that went from Submitted to Referred
 - **WHEN** a viewer opens its history
-- **THEN** each entry shows a plain-language action, the actor's name and role, the time, and the from and to statuses, newest first, and still shows the recorded action code
+- **THEN** each entry shows a plain-language action, the actor's name and role, the time, and the from and to statuses, in the order they happened (as the A3 page test already requires), and still shows the recorded action code
 
 ### Requirement: Run decision asks for confirmation
 

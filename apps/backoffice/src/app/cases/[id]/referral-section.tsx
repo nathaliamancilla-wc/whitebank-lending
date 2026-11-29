@@ -3,10 +3,8 @@ import { formatPesos } from '@/lib/money';
 import type { StaffUser } from '@/lib/session';
 import { ApprovalActions } from './approval-actions';
 import { RecommendationForm } from './recommendation-form';
+import { formatDateTime } from '@/lib/format';
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
-}
 
 /**
  * "Referral review" (referral-approval spec, V1): why the case was referred,
@@ -48,7 +46,7 @@ export function ReferralSection({ loanCase: c, viewer }: { loanCase: CaseView; v
           <div data-testid="recommendation">
             <p>
               <span className="font-medium">Recommendation:</span> {recommendationTerms(r.recommendation)}, by {r.recommendation.recommendedBy.displayName},{' '}
-              {formatTime(r.recommendation.recommendedAt)}.
+              {formatDateTime(r.recommendation.recommendedAt)}.
             </p>
             {r.recommendation.overrideReason && (
               <p>
@@ -60,8 +58,8 @@ export function ReferralSection({ loanCase: c, viewer }: { loanCase: CaseView; v
         {r.decision && (
           <p data-testid="referral-decision">
             {r.decision.outcome === 'APPROVED'
-              ? `Approved by ${r.decision.decidedBy.displayName}, ${formatTime(r.decision.decidedAt)}.`
-              : `Declined by ${r.decision.decidedBy.displayName}, ${formatTime(r.decision.decidedAt)}: “${r.decision.reason}”.`}
+              ? `Approved by ${r.decision.decidedBy.displayName}, ${formatDateTime(r.decision.decidedAt)}.`
+              : `Declined by ${r.decision.decidedBy.displayName}, ${formatDateTime(r.decision.decidedAt)}: “${r.decision.reason}”.`}
           </p>
         )}
         {canRecommend && <RecommendationForm caseId={c.id} requested={auto} approvableGrade={r.approvableGrade} />}
