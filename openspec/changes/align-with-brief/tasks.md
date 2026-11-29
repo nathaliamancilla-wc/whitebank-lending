@@ -77,7 +77,7 @@
 
 ## 4. CI (D6)
 
-- [ ] 4.1 Add the `changes` job and the `verify` condition to
+- [x] 4.1 Add the `changes` job and the `verify` condition to
   `.github/workflows/ci.yml`. `security` stays unconditional.
 - [ ] 4.2 Verify on the PR: the PR changes code, so `verify` runs. Record in
   verification.md the `changes` output and why a docs-only diff skips it
