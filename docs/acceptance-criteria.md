@@ -56,6 +56,7 @@ if they disagree, domain.md wins and this file is fixed.
 
 - **X1** Bureau outage or timeout: the case is referred with "bureau unavailable", not declined.
 - **X2** Core timeout: the case goes to the exception queue. A retry with the same key creates exactly one account.
+- **X3** After an outage referral, the loan officer who created the case can decide it again once the provider is back, before any recommendation. A new decision record is stored, the first is kept, and a provider failure still never declines.
 
 ## User experience (U)
 

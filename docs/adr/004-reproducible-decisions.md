@@ -1,6 +1,6 @@
 # ADR-004: Deterministic, versioned decision engine with append-only decision records
 
-Status: Accepted (2026-11-28)
+Status: Accepted (2026-11-28). Amended 2026-11-29 (change close-audit-gaps): R3 clarified, one record per decision run.
 
 ## Context
 
@@ -20,7 +20,9 @@ eligibility is not explainable, not reproducible, and a privacy risk.
 - R3: Each decision is stored as one record: the full inputs snapshot (including
   provider responses and the as-of date used for age), rule-set and scorecard
   versions, each rule's pass/fail result, score, grade, reason codes, outcome,
-  and timestamp.
+  and timestamp. Amended 2026-11-29 (close-audit-gaps): one record per decision
+  run; a case decided again after a provider outage (AC X3, A-79) keeps every
+  record, and the case shows the latest with a replay check.
 - R4: Decision records are append-only. No endpoint or repository method
   updates or deletes them. A re-decision creates a new record.
 - R5: A replay function re-runs the stored inputs through the stored versions;

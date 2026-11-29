@@ -139,7 +139,10 @@ scorecard gives 746 for our seeded Maria, and the code is the source of truth.
 2. Any provider (bureau, KYC/AML or core) is unavailable → **refer** (never
    decline, A-33), with each unavailable provider's code followed by every
    referral trigger that can still be checked. A sanctions match still declines
-   if AML answered, because knockouts come first.
+   if AML answered, because knockouts come first. Once the provider is back,
+   the creating officer can decide the case again before any recommendation
+   (AC X3, A-79): a new decision record is appended and follows this same
+   precedence.
 3. Score < 600 → **auto-decline** with `SCORE_BELOW_THRESHOLD` plus the
    scorecard's negative factors present: `HIGH_DTI` (DTI 45% or more),
    `RECENT_MISSED_PAYMENT`, `NO_BUREAU_FILE` (A-32).
@@ -172,7 +175,8 @@ Decided for this MVP (docs/assumptions.md):
 - A counter-offer is in whole pesos, from ₱20,000 to the requested amount, with
   a tenor of 6–36 months, and changes at least one term (A-47).
 - A referred case without grade A–C (no score after an outage, or grade D/E)
-  can only be recommended for decline and can only be declined (A-45).
+  can only be recommended for decline and can only be declined (A-45). An
+  outage referral can first be decided again by its creating officer (A-79).
 - A decline recommendation can only be confirmed by the approver (A-46).
 - Every approver sees every case awaiting approval; one they cannot approve is
   flagged and has no Approve button, and the API refuses it (A-48).
@@ -222,6 +226,7 @@ simulated e-signature service. A declined offer closes the case.
 ```
 SUBMITTED ──decision──▶ AUTO_DECLINED                       (end)
           ├────────────▶ REFERRED ──recommend──▶ PENDING_APPROVAL ──approve──▶ APPROVED
+          │              └──decide again (outage referral only, X3)──▶ APPROVED / AUTO_DECLINED / REFERRED
           │                                                   └──decline──▶ DECLINED (end)
           └────────────▶ APPROVED (auto)
 APPROVED ──borrower accepts and signs──▶ SIGNED
@@ -233,6 +238,10 @@ PENDING_BOOKING_CHECK ──checker rejects──▶ SIGNED
 BOOKED ──disbursement fails──▶ DISBURSEMENT_FAILED ──retry──▶ DISBURSED
 ```
 
+The three "decide again" moves are allowed only with their own history
+actions (`DECISION_RERUN_AUTO_APPROVED`, `DECISION_RERUN_AUTO_DECLINED`,
+`DECISION_RERUN_REFERRED`), only on a referral whose latest decision has a
+provider-unavailable code and no recommendation yet (A-79).
 Any other transition is rejected with 409 and changes nothing. Every transition
 writes an activity-history entry (actor, action, from, to, time, request ID) in
 the same transaction.
