@@ -295,7 +295,7 @@ it:
 
 ## 7. My applications and sign-in
 
-- [ ] 7.1 My applications:
+- [x] 7.1 My applications:
   - `PageHeader`.
   - KPI tiles: Total, Awaiting decision, In review, Approved or booked.
   - A status-mix donut: inline SVG, token colours, legend with counts, and
@@ -306,18 +306,18 @@ it:
   Verify: `my-applications.test.tsx` passes unchanged, plus `R4: a hidden
   page is still refused by the API` (an approver's 403 shows the alert and
   no applications).
-- [ ] 7.2 Sign-in:
+- [x] 7.2 Sign-in:
   - Split layout: ink brand panel and the form card.
   - Demo accounts as buttons that fill in the username.
   - API status pill.
 
   Verify: `sign-in.test.tsx` and `page.test.tsx` pass unchanged (texts, the
   single alert, the disabled fieldset, the demo `<section>`).
-- [ ] 7.3 Visual check of both pages at 1440px and 390px.
+- [x] 7.3 Visual check of both pages at 1440px and 390px.
 
 ## 8. Integration, docs and evidence
 
-- [ ] 8.1 Remove the migrated-paths scoping from `tokens.test.ts` so it
+- [x] 8.1 Remove the migrated-paths scoping from `tokens.test.ts` so it
   covers all of `src/`.
 
   Verify: it passes, and `grep` finds no hex literal in any `.tsx`.

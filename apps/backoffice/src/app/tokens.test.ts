@@ -24,18 +24,6 @@ const FORBIDDEN_KEYWORD = new RegExp(`(?<![\\w-])${COLOUR_PREFIX}-(white|black)(
 const HEX = /#[0-9a-fA-F]{3,8}(?![\w-])/g;
 const FUNCTIONAL = /\b(?:rgba?|hsla?|oklch|oklab|color-mix)\(/g;
 
-/**
- * Pages still on the old styling while the refresh lands group by group. Every
- * other file, including every new one, is checked. It only shrinks; task 8.1
- * deletes it.
- */
-const NOT_YET_MIGRATED = new Set([
-  'app/cases/my-applications.tsx',
-  'app/sign-in/sign-in-form.tsx',
-  'app/sign-in/sign-in-view.tsx',
-  'components/role-not-allowed.tsx',
-]);
-
 function tsxFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -69,10 +57,7 @@ describe('design tokens', () => {
   });
 
   it('components use only token colours', () => {
-    const problems = tsxFiles(SRC)
-      .map((path) => relative(SRC, path))
-      .filter((file) => !NOT_YET_MIGRATED.has(file))
-      .flatMap((file) => colourProblems(file, readFileSync(join(SRC, file), 'utf8')));
+    const problems = tsxFiles(SRC).flatMap((path) => colourProblems(relative(SRC, path), readFileSync(path, 'utf8')));
     expect(problems).toEqual([]);
   });
 });
