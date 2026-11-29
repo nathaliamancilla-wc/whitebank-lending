@@ -83,7 +83,7 @@ it:
 
 ## 2. Component library (`src/components/ui/`)
 
-- [ ] 2.1 Add the display components, each with a `*.test.tsx`:
+- [x] 2.1 Add the display components, each with a `*.test.tsx`:
   - `Card`, `StatusPill`, `OutcomePill`, `GradeBadge`, `KpiTile`
   - `Callout`, `EmptyState`, `Timeline`, `Stepper`, `Field`
   - `Money` / `Ref` / `DateTime`
@@ -92,7 +92,7 @@ it:
   tones per status, the null grade as "—", and the stepper's
   done/current/skipped/stopped/failed states exposed as text for assistive
   technology.
-- [ ] 2.2 Add `Button` (primary/secondary/ghost/danger, sm/md/lg, loading),
+- [x] 2.2 Add `Button` (primary/secondary/ghost/danger, sm/md/lg, loading),
   `Input`, `MoneyInput` (₱ prefix), `Textarea`, and styled native `Radio`
   and `Checkbox`.
 
@@ -100,7 +100,7 @@ it:
   disabling the click.
 
   Add `src/components/ui/` to `AGENTS.md`'s "Where to edit" table.
-- [ ] 2.3 Add `Select` (design D4: select-only combobox, keyboard model,
+- [x] 2.3 Add `Select` (design D4: select-only combobox, keyboard model,
   search above 7 options, hidden input, `Controller`-ready, value contract).
   Tests:
   - opens by click and by keyboard
@@ -113,7 +113,7 @@ it:
     change
   - nested inside a `<label>`: `getByLabelText` finds it and
     `closest('label')` is that label
-- [ ] 2.4 Add `DataTable`: typed columns, sortable headers with
+- [x] 2.4 Add `DataTable`: typed columns, sortable headers with
   `aria-sort`, filter chips, text filter, row hover and Enter-to-open,
   passed-through row testids, an empty slot, and a loading skeleton. Also
   add `SectionNav`, `Drawer` and `Toast` (provider, `role="status"`, and a
@@ -121,7 +121,7 @@ it:
 
   Verify: tests for sorting, chips, the empty state, the row testid, toast
   rendering and the no-op.
-- [ ] 2.5 Restyle `ConfirmDialog` onto `Modal`: same props, focus starts on
+- [x] 2.5 Restyle `ConfirmDialog` onto `Modal`: same props, focus starts on
   Cancel, Escape and backdrop cancel, focus trap, and exactly two buttons
   (Cancel, Confirm) in that order.
 

@@ -47,7 +47,6 @@ const NOT_YET_MIGRATED = new Set([
   'app/sign-in/sign-in-view.tsx',
   'app/simulators/simulator-controls.tsx',
   'components/app-header.tsx',
-  'components/confirm-dialog.tsx',
   'components/role-not-allowed.tsx',
 ]);
 

@@ -47,6 +47,7 @@ parts the MVP uses.
 | Database schema change | `apps/api/src/database/migrations/` (never edit an applied migration) |
 | Seed users and applicants | `apps/api/src/database/seed/` |
 | Staff UI page | `apps/backoffice/src/app/` |
+| Shared UI components (Button, Select, DataTable, StatusPill, Card, Modal…), built only on the tokens in `globals.css` | `apps/backoffice/src/components/ui/` |
 | API client used by the UI | `apps/backoffice/src/lib/` |
 | API unit tests | next to the file, `*.spec.ts` |
 | API end-to-end tests | `apps/api/test/*.e2e-spec.ts` |
