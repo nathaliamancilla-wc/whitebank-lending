@@ -103,6 +103,9 @@ U3, R1) passing with its current copy.
   R4 scenario say the officer's links are in "the header". They are now in
   the navigation menu's Applications group. The behaviour (only loan
   officers see them) is unchanged.
+- `platform-health`: the sign-in page shows the API status only when the
+  API is unreachable (A-62, decided by Nathalia during apply); AC P1
+  reworded to match. The unreachable behaviour is unchanged.
 - `simulated-providers`: the U3 console scenario says the controls are
   opened "from the header". They are now opened from the sidebar's Demo tools
   group. The behaviour (labelled simulated, five simulators, mode changes

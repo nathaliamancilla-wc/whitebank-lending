@@ -6,10 +6,32 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'a
 
 const { default: QueuePage } = await import('./[queue]/page');
 const { RouteError } = await import('@/components/route-states');
+const { redirect } = await import('next/navigation');
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+const RINA = { id: 'u-rina', username: 'rina.aquino', displayName: 'Rina Aquino', role: 'APPROVER', authorityCentavos: 100_000_000, allowedGrades: ['A', 'B', 'C'], landingQueue: 'approvals' };
+const refused = () => new Response(JSON.stringify({ status: 403, detail: 'Your role does not allow this action.' }), { status: 403, headers: { 'content-type': 'application/problem+json' } });
+
+describe('queue page for another role', () => {
+  it("R4: another role's queue sends the user to their own queue", async () => {
+    vi.mocked(redirect).mockClear();
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).endsWith('/auth/me') ? new Response(JSON.stringify(RINA), { status: 200, headers: { 'content-type': 'application/json' } }) : refused())));
+    render((await QueuePage({ params: Promise.resolve({ queue: 'referrals' }) })) ?? <></>);
+    expect(vi.mocked(redirect)).toHaveBeenCalledWith('/queues/approvals');
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it("R4: if the user's own queue is refused, the page says so instead of looping", async () => {
+    vi.mocked(redirect).mockClear();
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).endsWith('/auth/me') ? new Response(JSON.stringify(RINA), { status: 200, headers: { 'content-type': 'application/json' } }) : refused())));
+    render((await QueuePage({ params: Promise.resolve({ queue: 'approvals' }) })) ?? <></>);
+    expect(vi.mocked(redirect)).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe('Your role does not allow this queue.');
+  });
 });
 
 describe('queue page failures', () => {

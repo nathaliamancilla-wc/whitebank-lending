@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Gavel, Landmark, ShieldCheck } from 'lucide-react';
+import { CircleX, Gavel, Landmark, ShieldCheck } from 'lucide-react';
 import { APP_NAME, APP_OWNER, BrandMark } from '@/components/shell/brand-mark';
 import { Pill } from '@/components/ui/pill';
 import type { ApiHealth } from '@/lib/api';
@@ -21,7 +21,7 @@ const POINTS = [
 export function SignInView({ health, demoPassword, expired }: SignInViewProps) {
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="bg-sidebar hidden flex-col justify-between px-12 py-12 text-paper lg:flex">
+      <aside className="bg-sidebar hidden flex-col gap-16 px-12 py-12 text-paper lg:flex">
         <div className="flex items-center gap-3">
           <BrandMark className="h-[22px] w-10 text-paper" />
           <span className="flex flex-col leading-tight">
@@ -29,7 +29,7 @@ export function SignInView({ health, demoPassword, expired }: SignInViewProps) {
             <span className="text-[13px] text-paper/60">{APP_OWNER}</span>
           </span>
         </div>
-        <div className="max-w-md">
+        <div className="my-auto max-w-md">
           <p className="font-display text-[40px] font-extrabold leading-[1.05] tracking-tight">From application to booked loan, in one console.</p>
           <ul className="mt-8 flex flex-col gap-4">
             {POINTS.map(({ icon: Icon, text }) => (
@@ -42,7 +42,6 @@ export function SignInView({ health, demoPassword, expired }: SignInViewProps) {
             ))}
           </ul>
         </div>
-        <p className="text-xs text-paper/45">Staff console MVP. Synthetic data only; external services are simulated.</p>
       </aside>
 
       <div className="flex items-center justify-center px-4 py-10 sm:px-8">
@@ -61,19 +60,15 @@ export function SignInView({ health, demoPassword, expired }: SignInViewProps) {
             <p className="mt-1 text-[14px] text-slate-600">Sign in with your staff account to see your work queue.</p>
           </div>
 
-          <section aria-label="System status">
-            {health.reachable ? (
-              <Pill tone="ok">
-                <CircleCheck aria-hidden="true" size={13} className="mr-1" />
-                {`API reachable · status ${health.status}`}
-              </Pill>
-            ) : (
+          {/* P1 (A-62): only an unreachable API is worth a line here. */}
+          {!health.reachable && (
+            <section aria-label="System status">
               <Pill tone="bad">
                 <CircleX aria-hidden="true" size={13} className="mr-1" />
                 {`API unreachable · ${health.reason}`}
               </Pill>
-            )}
-          </section>
+            </section>
+          )}
 
           <div className="rounded-card border border-ink-800/10 bg-paper p-6 shadow-card">
             <div className="flex flex-col gap-6">

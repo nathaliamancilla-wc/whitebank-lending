@@ -7,6 +7,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 't
 
 const { ApplicationForm } = await import('./application-form');
 const { default: NewApplicationPage } = await import('./page');
+const { redirect } = await import('next/navigation');
 
 const MARIA = { id: '6c1e4f2a-8b3d-4e5f-9a01-2b3c4d5e6f01', fullName: 'Maria Santos', birthDate: '1992-05-14' };
 const AMOUNT_MESSAGE = 'Amount must be between ₱20,000 and ₱500,000, in whole pesos.';
@@ -141,8 +142,9 @@ describe('new application form', () => {
 
   it('R4: new application page refuses other roles', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(403, { status: 403, detail: 'Your role does not allow this action.' })));
-    render(await NewApplicationPage());
-    expect(screen.getByRole('alert').textContent).toBe('Your role does not allow this action.');
+    render((await NewApplicationPage()) ?? <></>);
+    // Changed in refresh-backoffice-ui at Nathalia's request: a refused role is sent home, not shown a message.
+    expect(vi.mocked(redirect)).toHaveBeenCalledWith('/');
     expect(screen.queryByRole('form')).toBeNull();
     expect(screen.queryByLabelText('Amount (₱)')).toBeNull();
   });

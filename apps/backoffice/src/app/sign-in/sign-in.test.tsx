@@ -24,6 +24,7 @@ describe('sign-in page', () => {
 
   it('R1: demo accounts are labelled', () => {
     render(<SignInView health={REACHABLE} demoPassword="demo-pass-123" expired={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Demo accounts' })); // the accounts open in a dialog
     const section = screen.getByRole('heading', { name: 'Demo only · synthetic data' }).closest('section') as HTMLElement;
     for (const username of ['paolo.tan', 'andrea.lim', 'rina.aquino', 'jose.santos', 'marco.bautista', 'ella.reyes']) {
       expect(within(section).getByText(username)).toBeTruthy();
@@ -32,8 +33,10 @@ describe('sign-in page', () => {
   });
 
   it('P1: console reports the API as reachable', () => {
+    // A-62: a reachable API shows no status line; the form is simply usable.
     render(<SignInView health={REACHABLE} demoPassword="x" expired={false} />);
-    expect(screen.getByText('API reachable · status ok')).toBeTruthy();
+    expect(screen.queryByText(/API reachable|API unreachable/)).toBeNull();
+    expect(screen.queryByRole('region', { name: 'System status' })).toBeNull();
     expect((screen.getByLabelText('Username') as HTMLInputElement).closest('fieldset')?.disabled).toBe(false);
   });
 

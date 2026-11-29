@@ -357,3 +357,18 @@ unaffected.
 UI only, no data or API migration. Rollback is reverting the change's
 commits. Before the commits, `git diff --stat apps/api packages` must be
 empty.
+
+## Additions during apply
+
+Requested by Nathalia while the change was being built; presentation only,
+no spec behaviour changes:
+
+- **Initials avatars** (`components/ui/avatar.tsx`) for people: the top bar,
+  queue and My applications applicant cells, the case header and each
+  history entry. Decorative (`aria-hidden`); the name is always beside it.
+- **Fluid width**: the content area fills wide screens (no 1280px cap); the
+  case page's right column widens at 2xl.
+- **Prototype brand**: the Whitebank mark and the app name "Lending Ops /
+  Whitebank Lending" from the prototype, in the sidebar, the sign-in page
+  and the page title.
+

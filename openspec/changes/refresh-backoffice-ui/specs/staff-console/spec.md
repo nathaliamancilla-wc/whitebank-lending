@@ -15,7 +15,7 @@ Every signed-in console page SHALL show a navigation menu with only the items
 the signed-in role uses, grouped by purpose. It SHALL show the user's display
 name and role, a sign-out control, and a link to Simulator controls under
 Demo tools. Hiding an item is a convenience only; the API still refuses the
-route to other roles.
+route to other roles, and the console then sends the user to their own queue.
 
 #### Scenario: R1 a loan officer sees the officer's work
 
@@ -39,7 +39,13 @@ route to other roles.
 
 - **GIVEN** Rina Aquino is signed in and the menu shows no "My applications"
 - **WHEN** she opens the My applications address directly
-- **THEN** the page shows the existing "your role does not allow this" alert and no applications, because the API answered 403
+- **THEN** the API answers 403, she sees no applications, and the console sends her to her own approvals queue
+
+#### Scenario: R4 another role's queue sends the user to their own
+
+- **GIVEN** Rina Aquino (approver) is signed in
+- **WHEN** she opens the referrals queue address directly
+- **THEN** the API answers 403 and the console sends her to the approvals queue; if her own queue were refused, the page would say so instead of redirecting again
 
 ### Requirement: The role's queue item shows its count
 

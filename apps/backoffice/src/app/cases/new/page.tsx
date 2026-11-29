@@ -1,7 +1,7 @@
 import { FilePlus, Info } from 'lucide-react';
+import { redirect } from 'next/navigation';
 import { pageTrail } from '@/components/shell/nav-config';
 import { PageHeader } from '@/components/shell/page-header';
-import { RoleNotAllowed } from '@/components/role-not-allowed';
 import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
 import type { Applicant } from '@/lib/cases';
@@ -10,10 +10,10 @@ import { ApplicationForm } from './application-form';
 
 export const dynamic = 'force-dynamic';
 
-/** New application for loan officers. Other roles get the API's 403 as a message, and no form. */
+/** New application for loan officers. Other roles, refused by the API (403), are sent home to their own queue. */
 export default async function NewApplicationPage() {
   const res = await serverApiFetch('/applicants');
-  if (res.status === 403) return <RoleNotAllowed />;
+  if (res.status === 403) return redirect('/');
   if (!res.ok) throw new Error(`Could not load the applicants (${res.status}).`);
   const { items } = (await res.json()) as { items: Applicant[] };
   return (
