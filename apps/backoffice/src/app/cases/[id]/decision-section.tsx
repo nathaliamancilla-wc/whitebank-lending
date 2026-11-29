@@ -100,6 +100,8 @@ function ScoreCard({ d }: { d: DecisionView }) {
 
 /** Whether the stored inputs replay to the stored result with the stored versions (D8, close-audit-gaps D9). */
 function ReplayCheck({ d }: { d: DecisionView }) {
+  // An API older than the console sends no replay check; show the rest of the card (A-80, tolerate-api-skew).
+  if (!d.replay) return null;
   return (
     <div data-testid="replay-check">
       <Callout tone={d.replay.identical ? 'ok' : 'bad'}>
