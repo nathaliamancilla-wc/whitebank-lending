@@ -51,3 +51,41 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+
+  # Security checks (add-security-checks design D1-D4). Advisory on this plan:
+  # branch protection cannot make them required, so a red job means "do not merge".
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the secret scan reads the whole history
+          persist-credentials: false # no token in .git/config inside the scan containers
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # A-70: shipped dependencies fail on high or critical; dev tooling is reported only.
+      - name: Audit shipped dependencies
+        run: pnpm audit --prod --audit-level=high
+      - name: Audit all dependencies (report only)
+        run: pnpm audit
+        continue-on-error: true
+
+      # The gitleaks CLI scans every commit of the full-depth checkout (the GitHub
+      # Action would scan only a PR's own commits). Secrets are redacted in the log.
+      # Run as the runner's user so git trusts the mounted repository.
+      - name: Scan the whole history for committed secrets
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$GITHUB_WORKSPACE:/repo" zricethezav/gitleaks:v8.30.1
+          git --redact --verbose --config /repo/.gitleaks.toml /repo
+
+      - name: Static analysis (Semgrep, error-level rules fail)
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src semgrep/semgrep:1.185.0
+          semgrep scan --metrics=off --severity ERROR --error
+          --config p/typescript --config p/javascript --config p/nodejsscan --config p/react
+          --exclude node_modules --exclude dist --exclude .next
+          apps packages

@@ -78,3 +78,21 @@ Approve button, and the API refuses him with 403; Rina can approve it.
 
 After pulling a change that adds a migration, run `pnpm db:migrate` (or
 `pnpm db:reset`).
+
+## Checks
+
+CI (`.github/workflows/ci.yml`) runs two jobs on every pull request and push
+to `main`:
+
+- `verify`: install, build, typecheck, lint and every test (unit and e2e
+  against Postgres 16).
+- `security`: a dependency audit that fails on high or critical advisories in
+  shipped dependencies (development tooling is reported only, A-70); a
+  gitleaks scan of every commit in the history for committed secrets, with
+  matches redacted (allowlist of test-only values in `.gitleaks.toml`); and
+  Semgrep's open-source TypeScript, JavaScript, Node.js and React rules, where
+  error-level findings fail.
+
+The repository is private on a free plan, so GitHub cannot make these checks
+required: a red check means "do not merge" by convention. Turn on Dependabot
+alerts under Settings → Code security to hear about new advisories.
