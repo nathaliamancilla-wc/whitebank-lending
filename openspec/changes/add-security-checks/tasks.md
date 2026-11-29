@@ -13,8 +13,8 @@
 
 ## 2. First run and triage
 
-- [ ] 2.1 Push the branch and open the PR; read the `security` job's results.
-- [ ] 2.2 Fix every real finding in code. Suppress each false positive on its
+- [x] 2.1 Push the branch and open the PR; read the `security` job's results.
+- [x] 2.2 Fix every real finding in code. Suppress each false positive on its
   line or in the allowlist, with its reason. Record the triage in
   `verification.md`.
 
@@ -23,7 +23,7 @@
 ## 3. Docs and evidence
 
 - [x] 3.1 README "Checks" section, the AGENTS.md "Where to edit" row, A-70.
-- [ ] 3.2 `pnpm build && pnpm test` green locally (nothing in the apps should
+- [x] 3.2 `pnpm build && pnpm test` green locally (nothing in the apps should
   change); one line in `docs/ai-evidence-log.md`.
 
 ## Workflow follow-up

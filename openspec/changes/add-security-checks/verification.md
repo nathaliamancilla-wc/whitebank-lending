@@ -24,3 +24,8 @@ all of their code and history.
   Each is suppressed on its own line with `// nosemgrep: <rule-id>` and a
   comment giving the reason (design D4). No rule is turned off, and no app
   code had a finding.
+
+## Second run (run 46222559927)
+
+`security` and `verify` both pass. `pnpm build && pnpm test` green locally
+(API 111 unit and 242 e2e, console 174).
