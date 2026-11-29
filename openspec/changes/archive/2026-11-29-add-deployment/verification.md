@@ -37,6 +37,11 @@
 
 Live demo data now holds PL-000001 to PL-000004 from this walk.
 
+## CI (PR #10)
+
+Run 46236472936 passed: changes 6 s, security 42 s, verify 4 min 31 s. Vercel also
+built a preview deployment of the PR.
+
 ## Not verified
 
 - Automatic API redeploys from `main` (Railway's GitHub app is not
