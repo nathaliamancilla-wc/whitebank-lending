@@ -193,6 +193,19 @@ origin.
   simulator faults off and an empty key memory, so don't redeploy just before
   an outage or retry demo. Lending's unique constraints still stop a double
   booking.
+- **Deploy order:** the console deploys on every merge to `main`, but the API
+  deploys only when someone runs `railway up`. Before merging a PR whose
+  console reads new API fields:
+  1. run `railway up --service api` from the PR branch;
+  2. check that the new routes or fields answer;
+  3. merge.
+
+  API changes stay additive, so the console that is still live keeps working.
+  The console also tolerates the newest fields being missing, by showing less
+  rather than failing (A-80). Every change that adds API fields adds an "older
+  API" console test, like `U2: a case from an older API still shows its
+  decision`. On 30 Nov 2026, merging before the API deploy crashed every case
+  page for about three minutes.
 
 **Live (2026-11-29):**
 - Console: https://whitebank-lending.vercel.app. Sign in with any demo account

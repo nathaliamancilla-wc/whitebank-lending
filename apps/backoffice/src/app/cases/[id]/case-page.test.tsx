@@ -355,6 +355,23 @@ describe('case page: location and versions', () => {
     expect(check.querySelector('[data-tone]')?.getAttribute('data-tone')).toBe('bad');
   });
 
+  it('U2: a case from an older API still shows its decision', async () => {
+    // What an API one deploy behind the console sends (the 30 Nov incident): no replay check,
+    // no earlier decisions, no decide-again flag. The page must show less, never fail (A-80).
+    const { replay: _replay, ...oldDecision } = JOEL_REFERRED.decision!;
+    const { canDecideAgain: _flag, ...oldReferral } = JOEL_REFERRED.referral!;
+    const { earlierDecisions: _earlier, ...oldCase } = JOEL_REFERRED;
+    const fromOldApi: CaseView = { ...oldCase, status: 'PENDING_APPROVAL', decision: oldDecision, referral: oldReferral };
+    await open(fromOldApi, RINA);
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+    const card = document.getElementById('decision') as HTMLElement;
+    expect(card.textContent).toContain('612');
+    expect(screen.getAllByTestId('decision-reason').map((r) => r.textContent)).toEqual(JOEL_REASONS.map((r) => r.label));
+    expect(screen.queryByTestId('replay-check')).toBeNull();
+    expect(screen.queryByTestId('earlier-decision')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Decide again' })).toBeNull();
+  });
+
   it('D8: the decision card lists an earlier decision', async () => {
     const earlier = {
       outcome: 'REFERRED' as const,
