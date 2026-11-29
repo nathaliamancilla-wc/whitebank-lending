@@ -83,7 +83,7 @@
 
 ## 4. Docs and evidence
 
-- [ ] 4.1 ADR-005 R4, ADR-002 context, domain.md §2, A-26 superseded,
+- [x] 4.1 ADR-005 R4, ADR-002 context, domain.md §2, A-26 superseded,
   A-16 (seven users), README (design D9). A-65 to A-68 are already
   recorded.
 - [ ] 4.2 `pnpm build && pnpm test` at the root, all green; `pnpm db:migrate`

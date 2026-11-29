@@ -29,25 +29,28 @@ Usernames are `first.last` in lower case (e.g. `paolo.tan`, `rina.aquino`).
 | Jose Santos | `APPROVER` | Up to ₱200,000, grades A–C (junior; shows the authority block) |
 | Marco Bautista | `LOAN_OPERATIONS` | Prepares bookings (maker) and can check others' bookings |
 | Ella Reyes | `LOAN_OPERATIONS` | Checks bookings (checker) and can prepare her own |
+| Test Admin (`test.admin`) | `TEST_ADMIN` | Not staff: the testing account. Switches simulator faults; reads every case; takes no case action (A-65, A-66) |
 
 Who can do what (enforced in the API, ADR-002):
 
-| Action | Officer | Approver | Operations |
-|---|---|---|---|
-| Create / view own applications | yes | - | - |
-| View referred-case queue, recommend | yes | - | - |
-| View approval queue, approve / decline | - | approve within authority; decline any (A-51) | - |
-| Record simulated borrower acceptance and signature | yes | - | - |
-| Prepare booking (maker) | - | - | yes |
-| Approve booking (checker) | - | - | yes, never their own |
-| Retry a failed booking | - | - | yes |
-| View case detail, decision record, history | yes | yes | yes |
-| Toggle simulator faults (demo panel) | yes | yes | yes |
+| Action | Officer | Approver | Operations | Test admin |
+|---|---|---|---|---|
+| Create / view own applications | yes | - | - | - |
+| View referred-case queue, recommend | yes | - | - | - |
+| View approval queue, approve / decline | - | approve within authority; decline any (A-51) | - | - |
+| Record simulated borrower acceptance and signature | yes | - | - | - |
+| Prepare booking (maker) | - | - | yes | - |
+| Approve booking (checker) | - | - | yes, never their own | - |
+| Retry a failed booking | - | - | yes | - |
+| View case detail, decision record, history | yes | yes | yes | yes, every case |
+| Toggle simulator faults (Simulator controls) | - | - | - | yes, only role (A-65) |
 
 An approver can view every case awaiting approval and the cases they approved
 or declined (A-48, A-49); an officer can view the cases they created (in this
 MVP only the creator recommends, so "or recommended" adds no case, A-53);
-operations can view every case from Approved onward.
+operations can view every case from Approved onward; the testing account can
+view every case and its list ("All cases") but no action route admits it
+(A-66, A-68).
 
 ## 3. Product
 
@@ -239,8 +242,8 @@ the same transaction.
 | E-signature outage / timeout / bad reply | The case stays Approved; the officer is told to try again; a retry reuses `esign-<caseId>` | U2 |
 | Double-click / repeated request | Same response returned; no duplicate record | B4 |
 
-Faults are switched on per simulator from a demo panel labelled "Simulator
-controls" (ADR-005).
+Faults are switched on per simulator from a panel labelled "Simulator
+controls" (ADR-005), by the testing account `test.admin` only (A-65).
 
 ## 11. Deferred (with reason)
 

@@ -17,8 +17,9 @@ export interface SimulatorView {
 }
 
 /**
- * "Simulator controls" (ADR-005 R4, A-26): any signed-in role may read and set
- * each simulator's fault mode (domain §2). Demo tool over synthetic data.
+ * "Simulator controls" (ADR-005 R4, A-65): only the seeded testing account
+ * (`TEST_ADMIN`) may read and set each simulator's fault mode (domain §2);
+ * staff roles get 403. A testing tool over synthetic data.
  */
 @ApiTags('simulators')
 @Controller('simulators')

@@ -47,8 +47,9 @@ Other database commands (from `apps/api`, or with `pnpm --filter @whitebank/api`
 `db:seed` (upsert the demo users and applicants without dropping anything).
 
 Simulated providers: every external system (credit bureau, KYC/AML, core
-banking, e-signature, disbursement) is a simulator. Any signed-in user can make
-one fail from the console's "Simulator controls" page (outage, timeout or
+banking, e-signature, disbursement) is a simulator. The testing account
+(`test.admin`, listed with the demo accounts) can make one fail from the
+console's "Simulator controls" page; staff roles cannot (A-65) (outage, timeout or
 malformed reply): a failed check refers a case instead of declining it, and a
 failed booking or disbursement goes to the bookings queue's "Exceptions" with a
 retry that reuses the same key. On a write, `timeout` and `malformed` still do
