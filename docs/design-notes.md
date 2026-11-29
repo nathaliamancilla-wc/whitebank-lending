@@ -93,7 +93,7 @@ and a retry books exactly once (X2).
 ## 3. System view
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Browser
     UI["Staff console<br/>Next.js 16 / React 19<br/>(Vercel)"]
   end
@@ -104,9 +104,7 @@ flowchart LR
     MON["money.ts<br/>(all rounding)"]
     P["Ports (@whitebank/contracts)"]
   end
-  subgraph SIM["Simulated providers (in-process, fault switches)"]
-    B[Credit bureau]; K[KYC/AML]; C[Core banking]; E[E-signature]; DS[Disbursement]
-  end
+  SIM["Simulated providers (in-process, each with outage / timeout / malformed switches)<br/>Credit bureau · KYC/AML · Core banking · E-signature · Disbursement"]
   DB[("PostgreSQL 16<br/>append-only history,<br/>decision records, booking records")]
   UI -- "/api/* proxy, session cookie" --> G --> M
   M --> D
