@@ -17,8 +17,9 @@ export interface SimulatorView {
 }
 
 /**
- * "Simulator controls" (ADR-005 R4, A-26): any signed-in role may read and set
- * each simulator's fault mode (domain §2). Demo tool over synthetic data.
+ * "Simulator controls" (ADR-005 R4, A-65): only the seeded testing account
+ * (`TEST_ADMIN`) may read and set each simulator's fault mode (domain §2);
+ * staff roles get 403. A testing tool over synthetic data.
  */
 @ApiTags('simulators')
 @Controller('simulators')
@@ -27,14 +28,15 @@ export class SimulatorsController {
 
   constructor(private readonly faults: SimulatorFaultsService) {}
 
+  /** The testing account only (A-65): staff roles get 403 from the global roles guard. */
   @Get()
-  @Roles('LOAN_OFFICER', 'APPROVER', 'LOAN_OPERATIONS')
+  @Roles('TEST_ADMIN')
   list(): { items: SimulatorView[] } {
     return { items: SIMULATORS.map((s) => this.view(s.name)) };
   }
 
   @Put(':name')
-  @Roles('LOAN_OFFICER', 'APPROVER', 'LOAN_OPERATIONS')
+  @Roles('TEST_ADMIN')
   @UseGuards(JsonOnlyGuard)
   set(@Param('name') name: string, @Body() body: SetFaultDto, @CurrentUser() actor: AuthenticatedUser, @Req() req: RequestWithId): SimulatorView {
     if (!this.faults.isSimulator(name)) throw new NotFoundException('Simulator not found.');

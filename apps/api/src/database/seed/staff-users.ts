@@ -8,7 +8,7 @@ export interface SeedStaffUser {
   allowedGrades: string[] | null;
 }
 
-/** The six seeded staff users, exactly as in docs/domain.md §2. Synthetic people. */
+/** The six seeded staff users and the testing account, exactly as in docs/domain.md §2. Synthetic people. */
 export const SEED_STAFF_USERS: readonly SeedStaffUser[] = [
   { username: 'paolo.tan', displayName: 'Paolo Tan', role: 'LOAN_OFFICER', authorityCentavos: null, allowedGrades: null },
   { username: 'andrea.lim', displayName: 'Andrea Lim', role: 'LOAN_OFFICER', authorityCentavos: null, allowedGrades: null },
@@ -18,4 +18,6 @@ export const SEED_STAFF_USERS: readonly SeedStaffUser[] = [
   { username: 'jose.santos', displayName: 'Jose Santos', role: 'APPROVER', authorityCentavos: 20_000_000, allowedGrades: ['A', 'B', 'C'] },
   { username: 'marco.bautista', displayName: 'Marco Bautista', role: 'LOAN_OPERATIONS', authorityCentavos: null, allowedGrades: null },
   { username: 'ella.reyes', displayName: 'Ella Reyes', role: 'LOAN_OPERATIONS', authorityCentavos: null, allowedGrades: null },
+  // Not staff: switches simulator faults and reads every case, acts on none (A-65, A-66).
+  { username: 'test.admin', displayName: 'Test Admin', role: 'TEST_ADMIN', authorityCentavos: null, allowedGrades: null },
 ];

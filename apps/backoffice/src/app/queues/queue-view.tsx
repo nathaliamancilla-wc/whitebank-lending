@@ -10,9 +10,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { KpiTile } from '@/components/ui/kpi-tile';
 import type { ApprovalQueueItem, BookingQueueItem, ReferralQueueItem } from '@/lib/cases';
 import { formatWaiting, serverNow } from '@/lib/format';
+import type { QueueRole } from '@/lib/getting-started';
 import { formatPesos } from '@/lib/money';
 import { approvalKpis, bookingKpis, referralKpis } from '@/lib/queue-kpis';
-import type { StaffRole } from '@/lib/session';
 import { ApprovalTable, BookingStageTable, ReferralTable } from './queue-tables';
 
 export const QUEUE_TITLE = {
@@ -27,7 +27,7 @@ export function isQueueName(value: string): value is QueueName {
 }
 
 /** Whose queue it is, and how the page introduces it. */
-const QUEUE_META: Record<QueueName, { role: StaffRole; icon: typeof Inbox; description: string }> = {
+const QUEUE_META: Record<QueueName, { role: QueueRole; icon: typeof Inbox; description: string }> = {
   referrals: {
     role: 'LOAN_OFFICER',
     icon: Inbox,

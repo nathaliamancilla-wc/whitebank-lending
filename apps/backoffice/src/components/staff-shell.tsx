@@ -15,7 +15,8 @@ export async function StaffShell({ children }: { children: React.ReactNode }) {
   const user = (await res.json()) as StaffUser;
 
   let queueCount: number | null = null;
-  try {
+  // The testing account has no queue, so no count (A-68).
+  if (user.landingQueue) try {
     const queue = await serverApiFetch(`/queues/${user.landingQueue}`);
     if (queue.ok) {
       const { count } = (await queue.json()) as { count?: unknown };

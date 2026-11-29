@@ -18,10 +18,11 @@ const { Sidebar } = await import('./sidebar');
 const { queueTrail } = await import('./nav-config');
 const { GettingStarted } = await import('./getting-started');
 
-const USERS: Record<StaffRole, { id: string; displayName: string; role: StaffRole; landingQueue: string }> = {
+const USERS: Record<StaffRole, { id: string; displayName: string; role: StaffRole; landingQueue: string | null }> = {
   LOAN_OFFICER: { id: 'u-paolo', displayName: 'Paolo Tan', role: 'LOAN_OFFICER', landingQueue: 'referrals' },
   APPROVER: { id: 'u-rina', displayName: 'Rina Aquino', role: 'APPROVER', landingQueue: 'approvals' },
   LOAN_OPERATIONS: { id: 'u-marco', displayName: 'Marco Bautista', role: 'LOAN_OPERATIONS', landingQueue: 'bookings' },
+  TEST_ADMIN: { id: 'u-admin', displayName: 'Test Admin', role: 'TEST_ADMIN', landingQueue: null },
 };
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -79,7 +80,9 @@ afterEach(() => {
 describe('app shell and navigation', () => {
   it("R1: a loan officer sees the officer's work", async () => {
     await renderShell('LOAN_OFFICER');
-    expect(menu()).toEqual(['My work: Referrals', 'Applications: My applications, New application', 'Demo tools: Simulator controls']);
+    // Changed in add-simulator-admin at Nathalia's request: staff menus no longer show Simulator controls (A-65).
+    expect(menu()).toEqual(['My work: Referrals', 'Applications: My applications, New application']);
+    expect(screen.queryByRole('link', { name: 'Simulator controls' })).toBeNull();
     expect(screen.getByTestId('display-name').textContent).toBe('Paolo Tan');
     expect(screen.getByTestId('role-label').textContent).toBe('Loan officer');
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
@@ -89,14 +92,15 @@ describe('app shell and navigation', () => {
   it('R1: an approver sees only the approvals queue', async () => {
     pathname = '/queues/approvals';
     await renderShell('APPROVER');
-    expect(menu()).toEqual(['My work: Approvals', 'Demo tools: Simulator controls']);
-    for (const hidden of ['Referrals', 'My applications', 'New application', 'Bookings']) expect(screen.queryByRole('link', { name: new RegExp(hidden) })).toBeNull();
+    expect(menu()).toEqual(['My work: Approvals']); // no Simulator controls (A-65)
+    for (const hidden of ['Simulator controls', 'Referrals', 'My applications', 'New application', 'Bookings']) expect(screen.queryByRole('link', { name: new RegExp(hidden) })).toBeNull();
   });
 
   it('R1: loan operations sees only the bookings queue', async () => {
     pathname = '/queues/bookings';
     await renderShell('LOAN_OPERATIONS');
-    expect(menu()).toEqual(['Closing & booking: Bookings', 'Demo tools: Simulator controls']);
+    expect(menu()).toEqual(['Closing & booking: Bookings']); // no Simulator controls (A-65)
+    expect(screen.queryByRole('link', { name: 'Simulator controls' })).toBeNull();
   });
 
   it('R4: only loan officers see the application links in the menu', async () => {
@@ -148,14 +152,33 @@ describe('app shell and navigation', () => {
     expect([...now].map((a) => a.textContent)).toEqual(['New application']);
   });
 
-  it('U3: simulator controls are under Demo tools', async () => {
-    for (const role of ['LOAN_OFFICER', 'APPROVER', 'LOAN_OPERATIONS'] as const) {
-      await renderShell(role);
-      expect(menu().at(-1)).toBe('Demo tools: Simulator controls');
-      expect(screen.getAllByRole('link', { name: 'Simulator controls' })).toHaveLength(1);
-      expect(screen.getByRole('link', { name: 'Simulator controls' }).getAttribute('href')).toBe('/simulators');
-      cleanup();
-    }
+  it('R1: the testing account sees only testing tools', async () => {
+    // Changed in add-simulator-admin at Nathalia's request: staff menus no longer show Simulator controls (A-65).
+    pathname = '/simulators';
+    const fetchMock = await renderShell('TEST_ADMIN');
+    expect(menu()).toEqual(['Testing: Simulator controls, All cases']);
+    expect(screen.getByRole('link', { name: 'Simulator controls' }).getAttribute('href')).toBe('/simulators');
+    expect(screen.getByRole('link', { name: 'All cases' }).getAttribute('href')).toBe('/cases');
+    for (const hidden of ['Referrals', 'Approvals', 'Bookings', 'My applications', 'New application']) expect(screen.queryByRole('link', { name: new RegExp(hidden) })).toBeNull();
+    expect(screen.getByTestId('display-name').textContent).toBe('Test Admin');
+    expect(screen.getByTestId('role-label').textContent).toBe('Test admin');
+    // No queue, so no count is asked for.
+    expect((fetchMock.mock.calls as unknown as [string][]).map(([u]) => u.replace(/^.*:\d+/, ''))).toEqual(['/auth/me']);
+    expect(screen.queryByTestId('queue-count')).toBeNull();
+  });
+
+  it("R1: the testing account's case page leads back to All cases", () => {
+    render(
+      <>
+        <Sidebar user={{ role: 'TEST_ADMIN' }} currentPath="/cases/3b7c1f0e-2a4d-4e6f-8a1b-2c3d4e5f6a7b" />
+        <Breadcrumbs trail={queueTrail('TEST_ADMIN', 'PL-000001')} />
+      </>,
+    );
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(crumbs.textContent).toBe('Testing/All cases/PL-000001');
+    expect(within(crumbs).getByRole('link', { name: 'All cases' }).getAttribute('href')).toBe('/cases');
+    const current = document.querySelectorAll('nav[aria-label="Main menu"] [aria-current]');
+    expect([...current].map((a) => a.textContent)).toEqual(['All cases']);
   });
 });
 

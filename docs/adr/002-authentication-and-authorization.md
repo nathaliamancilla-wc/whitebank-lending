@@ -5,7 +5,9 @@ Status: Accepted (2026-11-28). Amended 2026-11-28: R3 adds sign-out (change add-
 ## Context
 
 Compliance is strict about who can do what. The brief requires test sign-in for
-three seeded roles, backend enforcement ("a loan officer cannot approve, an
+three seeded roles (plus, since add-simulator-admin, one seeded testing role,
+`TEST_ADMIN`, that switches simulator faults and reads every case but acts on
+none: A-65, A-66), backend enforcement ("a loan officer cannot approve, an
 approver cannot book"), maker-checker, and authority limits that hold even if
 someone bypasses the UI. SSO and MFA (PRD LND-PLT-001) are out of scope.
 

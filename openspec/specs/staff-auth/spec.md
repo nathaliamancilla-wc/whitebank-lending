@@ -13,13 +13,15 @@ console can be attributed to a real user.
 The system SHALL provide the six seeded staff accounts in docs/domain.md §2,
 each with a username, display name, one role (loan officer, approver or loan
 operations), and for approvers an authority amount in centavos and allowed
-grades. Passwords SHALL be stored only as one-way hashes.
+grades, plus one seeded testing account, `test.admin` ("Test Admin", role
+`TEST_ADMIN`, no authority or grades; A-65). Passwords SHALL be stored only as
+one-way hashes.
 
 #### Scenario: R1 every seeded user can sign in with their role
 
 - **GIVEN** a freshly reset and seeded database
-- **WHEN** each of the six seeded users signs in with the demo password
-- **THEN** each sign-in succeeds and returns the role in docs/domain.md §2: Paolo Tan and Andrea Lim loan officers, Rina Aquino (authority 100000000 centavos) and Jose Santos (authority 20000000 centavos) approvers, Marco Bautista and Ella Reyes loan operations
+- **WHEN** each of the seven seeded users signs in with the demo password
+- **THEN** each sign-in succeeds and returns the role in docs/domain.md §2: Paolo Tan and Andrea Lim loan officers, Rina Aquino (authority 100000000 centavos) and Jose Santos (authority 20000000 centavos) approvers, Marco Bautista and Ella Reyes loan operations, and Test Admin the testing role `TEST_ADMIN` with no authority
 
 #### Scenario: R1 passwords are never stored or returned in plain text
 
@@ -117,6 +119,7 @@ HTML form on another site cannot sign a user in or out.
 
 The system SHALL return the signed-in user's identity, role, authority (if
 any) and landing queue to a request carrying a valid session, for every role.
+The testing role has no queue: its landing queue SHALL be `null` (A-68).
 
 #### Scenario: R1 current user returns identity and landing queue
 
@@ -140,6 +143,12 @@ any) and landing queue to a request carrying a valid session, for every role.
 - **GIVEN** a signed-in user whose account is then removed
 - **WHEN** their existing session is used on the current-user endpoint or a queue
 - **THEN** the response is 401 problem details
+
+#### Scenario: R1 the testing account has no landing queue
+
+- **GIVEN** Test Admin is signed in
+- **WHEN** the console asks for the current user
+- **THEN** the response shows display name "Test Admin", role `TEST_ADMIN`, `authorityCentavos` null and landing queue null
 
 ### Requirement: Session expiry and sign-out
 
@@ -186,8 +195,9 @@ signed.
 ### Requirement: Console sign-in and landing
 
 The staff console SHALL show a sign-in page to anyone without a valid session,
-and after sign-in SHALL take each user to their role's queue, showing their
-name, role and a sign-out control.
+and after sign-in SHALL take each user to their role's queue (the testing
+account to Simulator controls, A-68), showing their name, role and a
+sign-out control.
 
 #### Scenario: R1 each role lands on its own queue
 
@@ -211,4 +221,10 @@ name, role and a sign-out control.
 #### Scenario: R1 demo accounts are labelled
 
 - **WHEN** someone opens the sign-in page
-- **THEN** it lists the seeded demo accounts and states they are demo-only with synthetic data
+- **THEN** it lists the seeded demo accounts and states they are demo-only with synthetic data, with Test Admin listed apart from the staff as a testing account (A-67)
+
+#### Scenario: R1 the testing account lands on Simulator controls
+
+- **GIVEN** the sign-in page
+- **WHEN** Test Admin signs in
+- **THEN** they land on Simulator controls, and the header shows "Test Admin", the role "Test admin" and a sign-out control

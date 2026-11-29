@@ -128,12 +128,12 @@ submitted usernames, display names or other personal data.
 
 ### Requirement: Users see only the cases their role allows
 
-A user SHALL be able to read a case only when their role allows it: a loan
-officer sees the cases they created (A-53); loan operations see cases in
-`APPROVED` or any later status of docs/domain.md §9 (A-28); an approver sees
-every case in `PENDING_APPROVAL` and the cases they decided (A-48, A-49). A case the user may not see SHALL get 404 problem details with
-the detail "Case not found.", the same as a case that does not exist, and
-SHALL change nothing (approver actions: A-57).
+A user SHALL read a case only when their role allows it: a loan officer the
+cases they created (A-53); loan operations cases in `APPROVED` or later
+(docs/domain.md §9, A-28); an approver every case in `PENDING_APPROVAL` and
+those they decided (A-48, A-49); the testing account every case (A-66). Any
+other case SHALL get 404 problem details "Case not found.", the same as a
+missing case, and change nothing (approver actions: A-57).
 
 #### Scenario: R4 officer opens their own case
 
@@ -197,3 +197,18 @@ amount. The response SHALL stay identical to the response for a missing case.
 - **WHEN** support looks up the request ID from the error body
 - **THEN** the server log has one warn line with that request ID, the route pattern `/cases/:id`, Andrea's user ID and the case ID, and none of the applicant's name, birth date, income or amount
 - **AND** a request for a case ID that does not exist writes no such line
+
+### Requirement: The testing account reads every case and acts on none
+
+The testing account (role `TEST_ADMIN`, A-65) SHALL be able to read every
+case, in any status, and SHALL get 403 problem details from every case action
+(creating a case, the applicant list, the queues, run decision, recommendation,
+approval or decline, borrower answer, booking preparation, check, rejection
+and retries), changing nothing (A-66). Booking actions SHALL also check the
+role in the service, not only the route.
+
+#### Scenario: R4 the testing account reads every case and acts on none
+
+- **GIVEN** Paolo Tan has a Submitted case and a referred case, and Marco Bautista has prepared a booking on a third case
+- **WHEN** Test Admin reads each case, then tries to list the applicants and the three queues, create a case, run the decision, recommend, approve or decline the referral, record the borrower's acceptance or decline, prepare, approve or reject a booking, and retry a booking or a disbursement
+- **THEN** each read answers 200 with the case, every other request answers 403 problem details, no case is created, and no case's status, history, decision, referral, offer, booking or attempt records change

@@ -90,18 +90,18 @@ describe('bookings queue (e2e)', () => {
   });
 
   it('B2: the bookings queue shows each stage', async () => {
-    const [paolo, marco, ella] = await Promise.all(['paolo.tan', 'marco.bautista', 'ella.reyes'].map((u) => cookieFor(app, u)));
+    const [paolo, marco, ella, admin] = await Promise.all(['paolo.tan', 'marco.bautista', 'ella.reyes', 'test.admin'].map((u) => cookieFor(app, u)));
     const before = (await request(app.getHttpServer()).get('/queues/bookings').set('Cookie', ella).expect(200)).body.count as number;
     expect(before).toBe(0);
 
     const signed = await signedCase(app, paolo);
     const prepared = await signedCase(app, paolo, { maker: marco });
     const failing = await signedCase(app, paolo, { maker: marco });
-    await setFault(app, ella, 'core', 'outage');
+    await setFault(app, admin, 'core', 'outage');
     try {
       expect((await approve(app, ella, failing)).body.status).toBe('BOOKING_FAILED');
     } finally {
-      await setFault(app, ella, 'core', 'none');
+      await setFault(app, admin, 'core', 'none');
     }
     const unsigned = await submitMaria(app, paolo);
     const disbursed = await signedCase(app, paolo, { maker: marco });

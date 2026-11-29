@@ -19,7 +19,9 @@ workflow or decision logic, with a way to trigger failures.
 - R3: Simulators live in `apps/api/src/simulators/<provider>/`, are wired in one
   module, and answer from seeded synthetic data.
 - R4: Every simulator supports faults: `none`, `outage`, `timeout`, `malformed`,
-  switchable at runtime from the "Simulator controls" panel and in tests.
+  switchable at runtime from the "Simulator controls" panel and in tests. Only
+  the seeded testing account (`TEST_ADMIN`) may use the panel and its API;
+  staff roles get 403 (amended by add-simulator-admin, A-65).
 - R5: Simulator responses carry `simulated: true`; the UI labels simulated data
   (U3).
 - R6: Adapters translate provider faults into typed errors

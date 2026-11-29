@@ -114,10 +114,14 @@ export class CasesService {
     });
   }
 
-  /** The signed-in officer's own cases, newest first ("My applications"). */
+  /**
+   * The signed-in officer's own cases ("My applications"), or every case for the
+   * testing account ("All cases", A-68); newest first. The route admits only
+   * those two roles.
+   */
   async listOwn(actor: Actor): Promise<CaseListItemView[]> {
     const rows = await this.ds.getRepository(LoanCase).find({
-      where: { createdBy: actor.id },
+      where: actor.role === 'TEST_ADMIN' ? {} : { createdBy: actor.id },
       relations: { applicant: true },
       order: { createdAt: 'DESC', caseNumber: 'DESC' },
     });

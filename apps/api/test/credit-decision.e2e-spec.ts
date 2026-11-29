@@ -90,15 +90,17 @@ describe('deciding on submit', () => {
   withTimeout('200');
   let app: INestApplication;
   let paolo: string;
+  let admin: string;
   beforeAll(async () => {
     app = await createTestApp();
     paolo = await cookieFor(app, 'paolo.tan');
+    admin = await cookieFor(app, 'test.admin'); // Faults are set by the testing account (A-65); staff roles get 403 from /simulators.
   });
   afterAll(async () => {
     await app.close();
   });
   afterEach(async () => {
-    for (const name of ['bureau', 'kyc-aml', 'core']) await setFault(app, paolo, name, 'none');
+    for (const name of ['bureau', 'kyc-aml', 'core']) await setFault(app, admin, name, 'none');
   });
 
   const decided = async (body: Body) => {
@@ -165,7 +167,7 @@ describe('deciding on submit', () => {
 
   it('X1: bureau outage or timeout refers, not declines', async () => {
     for (const fault of ['outage', 'timeout', 'malformed']) {
-      await setFault(app, paolo, 'bureau', fault);
+      await setFault(app, admin, 'bureau', fault);
       const started = Date.now();
       const c = await decided(MARIA_150());
       expect(Date.now() - started).toBeLessThan(5000);
@@ -176,17 +178,17 @@ describe('deciding on submit', () => {
   });
 
   it('X1: AML or core outage refers with its own reason', async () => {
-    await setFault(app, paolo, 'kyc-aml', 'outage');
+    await setFault(app, admin, 'kyc-aml', 'outage');
     const aml = await decided(MARIA_150());
     expect([aml.status, codes(aml)]).toEqual(['REFERRED', ['AML_UNAVAILABLE']]);
-    await setFault(app, paolo, 'kyc-aml', 'none');
-    await setFault(app, paolo, 'core', 'outage');
+    await setFault(app, admin, 'kyc-aml', 'none');
+    await setFault(app, admin, 'core', 'outage');
     const core = await decided(MARIA_150());
     expect([core.status, codes(core)]).toEqual(['REFERRED', ['CORE_UNAVAILABLE']]);
   });
 
   it('X1: a knockout that can still be checked declines despite an outage', async () => {
-    await setFault(app, paolo, 'bureau', 'outage');
+    await setFault(app, admin, 'bureau', 'outage');
     const lito = await decided(app_('Lito Garcia', 80_000, 24, 40_000));
     expect([lito.status, codes(lito)]).toEqual(['AUTO_DECLINED', ['AGE_OUT_OF_RANGE']]);
     const ramon = await decided(app_('Ramon Cruz', 50_000, 12, 60_000));
@@ -194,7 +196,7 @@ describe('deciding on submit', () => {
   });
 
   it('X1: a sanctions check that cannot run refers', async () => {
-    await setFault(app, paolo, 'kyc-aml', 'timeout');
+    await setFault(app, admin, 'kyc-aml', 'timeout');
     const ramon = await decided(app_('Ramon Cruz', 50_000, 12, 60_000));
     expect([ramon.status, codes(ramon)]).toEqual(['REFERRED', ['AML_UNAVAILABLE']]);
   });
@@ -290,9 +292,9 @@ describe('deciding on submit', () => {
   });
 
   it('D8: replay gives the identical result', async () => {
-    await setFault(app, paolo, 'bureau', 'outage');
+    await setFault(app, admin, 'bureau', 'outage');
     const outage = await decided(MARIA_150());
-    await setFault(app, paolo, 'bureau', 'none');
+    await setFault(app, admin, 'bureau', 'none');
     const ids = [outage.id];
     for (const body of [
       MARIA_150(),
@@ -332,20 +334,22 @@ describe('a stuck provider with the default timeout', () => {
   withTimeout(undefined);
   let app: INestApplication;
   let paolo: string;
+  let admin: string;
   beforeAll(async () => {
     app = await createTestApp();
     paolo = await cookieFor(app, 'paolo.tan');
+    admin = await cookieFor(app, 'test.admin'); // Faults are set by the testing account (A-65); staff roles get 403 from /simulators.
   });
   afterAll(async () => {
     await app.close();
   });
 
   it('X1: a stuck provider cannot hang a request', async () => {
-    await setFault(app, paolo, 'core', 'timeout');
+    await setFault(app, admin, 'core', 'timeout');
     const started = Date.now();
     const res = await submit(app, paolo, MARIA_150());
     const elapsed = Date.now() - started;
-    await setFault(app, paolo, 'core', 'none');
+    await setFault(app, admin, 'core', 'none');
     expect(res.status).toBe(201);
     expect(elapsed).toBeGreaterThanOrEqual(2900);
     expect(elapsed).toBeLessThan(5000);

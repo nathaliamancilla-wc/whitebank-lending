@@ -12,13 +12,13 @@ export interface NavItem {
   icon: LucideIcon;
   /** The role's own queue: shows its count. */
   queue?: LandingQueue;
+  /** Stands in for a queue in breadcrumbs and the current mark on case pages, for a role with no queue. */
+  home?: true;
 }
 export interface NavGroup {
   label: string;
   items: NavItem[];
 }
-
-const DEMO_TOOLS: NavGroup = { label: 'Demo tools', items: [{ href: '/simulators', label: 'Simulator controls', icon: SlidersHorizontal }] };
 
 export const NAV: Record<StaffRole, NavGroup[]> = {
   LOAN_OFFICER: [
@@ -30,15 +30,24 @@ export const NAV: Record<StaffRole, NavGroup[]> = {
         { href: '/cases/new', label: 'New application', icon: FilePlus },
       ],
     },
-    DEMO_TOOLS,
   ],
-  APPROVER: [{ label: 'My work', items: [{ href: '/queues/approvals', label: 'Approvals', icon: Gavel, queue: 'approvals' }] }, DEMO_TOOLS],
-  LOAN_OPERATIONS: [{ label: 'Closing & booking', items: [{ href: '/queues/bookings', label: 'Bookings', icon: Landmark, queue: 'bookings' }] }, DEMO_TOOLS],
+  APPROVER: [{ label: 'My work', items: [{ href: '/queues/approvals', label: 'Approvals', icon: Gavel, queue: 'approvals' }] }],
+  LOAN_OPERATIONS: [{ label: 'Closing & booking', items: [{ href: '/queues/bookings', label: 'Bookings', icon: Landmark, queue: 'bookings' }] }],
+  // The testing account only (A-65, A-68): it lands on Simulator controls (landingPathFor); All cases is its "home" for case pages.
+  TEST_ADMIN: [
+    {
+      label: 'Testing',
+      items: [
+        { href: '/simulators', label: 'Simulator controls', icon: SlidersHorizontal },
+        { href: '/cases', label: 'All cases', icon: Files, home: true },
+      ],
+    },
+  ],
 };
 
-/** The menu group and item of a role's own queue, for breadcrumbs. */
+/** The menu group and item of a role's own queue (or, for a role with none, its `home` item), for breadcrumbs. */
 export function homeOf(role: StaffRole): { group: string; item: NavItem } {
-  for (const group of NAV[role]) for (const item of group.items) if (item.queue) return { group: group.label, item };
+  for (const group of NAV[role]) for (const item of group.items) if (item.queue || item.home) return { group: group.label, item };
   throw new Error(`No queue in the menu for ${role}.`);
 }
 

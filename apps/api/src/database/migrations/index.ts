@@ -4,6 +4,7 @@ import { CreateDecisionRecord1796014800000 } from './1796014800000-CreateDecisio
 import { CreateBooking1796101200000 } from './1796101200000-CreateBooking';
 import { CreateReferralReview1796187600000 } from './1796187600000-CreateReferralReview';
 import { TieReferralDecisionTerms1796274000000 } from './1796274000000-TieReferralDecisionTerms';
+import { AddTestAdminRole1796360400000 } from './1796360400000-AddTestAdminRole';
 
 /**
  * Every migration, in order. Listed explicitly (not globbed) so the same list
@@ -17,4 +18,5 @@ export const MIGRATIONS: Function[] = [
   CreateBooking1796101200000,
   CreateReferralReview1796187600000,
   TieReferralDecisionTerms1796274000000,
+  AddTestAdminRole1796360400000,
 ];

@@ -121,11 +121,14 @@ describe('header links', () => {
 });
 
 describe('simulator controls link', () => {
-  it('every role sees the Simulator controls link', () => {
+  it('R1: only the testing account sees the Simulator controls link', () => {
+    // Changed in add-simulator-admin at Nathalia's request: staff menus no longer show Simulator controls (A-65).
     for (const u of USERS) {
       const header = render(<AppHeader user={{ displayName: u.displayName, role: u.role }} />);
-      expect(screen.getByRole('link', { name: 'Simulator controls' }).getAttribute('href')).toBe('/simulators');
+      expect(screen.queryByRole('link', { name: 'Simulator controls' })).toBeNull();
       header.unmount();
     }
+    render(<AppHeader user={{ displayName: 'Test Admin', role: 'TEST_ADMIN' }} />);
+    expect(screen.getByRole('link', { name: 'Simulator controls' }).getAttribute('href')).toBe('/simulators');
   });
 });

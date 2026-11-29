@@ -48,7 +48,7 @@ export class AuthController {
 
   /** The signed-in user's identity, authority and landing queue, read fresh from the database. */
   @Get('me')
-  @Roles('LOAN_OFFICER', 'APPROVER', 'LOAN_OPERATIONS')
+  @Roles('LOAN_OFFICER', 'APPROVER', 'LOAN_OPERATIONS', 'TEST_ADMIN')
   async me(@CurrentUser() actor: AuthenticatedUser): Promise<StaffUserView> {
     const user = await this.users.findById(actor.id);
     if (!user) throw new UnauthorizedException(SESSION_REQUIRED_DETAIL);

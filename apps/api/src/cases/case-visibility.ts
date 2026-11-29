@@ -22,7 +22,8 @@ export interface VisibilityFacts {
  * Who may read a case (access-control "Users see only the cases their role
  * allows", ADR-002 R5). A loan officer sees the cases they created (A-53);
  * loan operations see cases from Approved onward (A-28); an approver sees every
- * case awaiting approval and the cases they decided (A-48, A-49).
+ * case awaiting approval and the cases they decided (A-48, A-49); the testing
+ * account sees every case and acts on none, since no action route admits it (A-66).
  */
 export function canViewCase(
   user: Pick<AuthenticatedUser, 'id' | 'role'>,
@@ -36,5 +37,7 @@ export function canViewCase(
       return OPERATIONS_VISIBLE.has(loanCase.status);
     case 'APPROVER':
       return loanCase.status === 'PENDING_APPROVAL' || facts.decidedBy === user.id;
+    case 'TEST_ADMIN':
+      return true;
   }
 }

@@ -38,9 +38,9 @@ export class CasesController {
     return view;
   }
 
-  /** The signed-in officer's own applications, newest first. */
+  /** The signed-in officer's own applications, or every case for the testing account (A-68); newest first. */
   @Get()
-  @Roles('LOAN_OFFICER')
+  @Roles('LOAN_OFFICER', 'TEST_ADMIN')
   async listOwn(@CurrentUser() actor: AuthenticatedUser): Promise<{ items: CaseListItemView[]; count: number }> {
     const items = await this.cases.listOwn(actor);
     return { items, count: items.length };
@@ -48,7 +48,7 @@ export class CasesController {
 
   /** One case with its history. Every role may ask; the service decides per case and answers 404 if not visible. */
   @Get(':id')
-  @Roles('LOAN_OFFICER', 'APPROVER', 'LOAN_OPERATIONS')
+  @Roles('LOAN_OFFICER', 'APPROVER', 'LOAN_OPERATIONS', 'TEST_ADMIN')
   getOne(@Param('id', caseIdPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() req: RequestWithId): Promise<CaseView> {
     return this.cases.getVisible(id, actor, this.trace(req));
   }

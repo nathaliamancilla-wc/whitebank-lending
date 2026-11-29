@@ -152,11 +152,12 @@ describe('approve, book, disburse, fail and retry', () => {
   let paolo: string;
   let marco: string;
   let ella: string;
+  let admin: string;
   let core: CoreSimulator;
   let disb: DisbursementSimulator;
   beforeAll(async () => {
     app = await createTestApp();
-    [paolo, marco, ella] = await Promise.all(['paolo.tan', 'marco.bautista', 'ella.reyes'].map((u) => cookieFor(app, u)));
+    [paolo, marco, ella, admin] = await Promise.all(['paolo.tan', 'marco.bautista', 'ella.reyes', 'test.admin'].map((u) => cookieFor(app, u)));
     core = app.get<CoreSimulator>(CORE_BANKING_PORT);
     disb = app.get<DisbursementSimulator>(DISBURSEMENT_PORT);
   });
@@ -166,11 +167,11 @@ describe('approve, book, disburse, fail and retry', () => {
 
   /** Runs `fn` with a simulator in `fault`, always switching it back to none. */
   async function withFault<T>(name: string, fault: string, fn: () => Promise<T>): Promise<T> {
-    await setFault(app, marco, name, fault);
+    await setFault(app, admin, name, fault);
     try {
       return await fn();
     } finally {
-      await setFault(app, marco, name, 'none');
+      await setFault(app, admin, name, 'none');
     }
   }
 
