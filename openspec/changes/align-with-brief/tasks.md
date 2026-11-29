@@ -121,5 +121,5 @@ Each edited or new ADR gets the line "Amended/accepted with Nathalia's approval
   - "Deployment" placeholder.
 - [x] 5.8 `.env.example`: seven seeded users. AGENTS.md: the allowed commit
   scopes (module names plus `docs`, `openspec`, `ci`, `workflow`).
-- [ ] 5.9 verification.md with a Chrome walk (decision provider data, an
+- [x] 5.9 verification.md with a Chrome walk (decision provider data, an
   approver's decline with a code, history labels), plus an evidence-log line.
