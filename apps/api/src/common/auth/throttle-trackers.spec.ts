@@ -37,7 +37,8 @@ describe('signInThrottleTracker', () => {
 });
 
 describe('globalThrottleTracker', () => {
-  const SECRET = 'unit-test-session-secret-0123456789abcdef';
+  // A fixed signing key for this unit test only; real keys come from SESSION_SECRET.
+  const SECRET = 'unit-test-session-secret-0123456789abcdef'; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret
   const sessions = new SessionService({ sessionSecret: SECRET, cookieSecure: true });
   const tracker = globalThrottleTracker(sessions);
   const userId = '0b5c3c1e-8a59-4a8e-9a43-3f1f6f1d2a10';

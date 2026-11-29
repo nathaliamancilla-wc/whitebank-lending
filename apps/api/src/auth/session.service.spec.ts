@@ -3,7 +3,8 @@ import { JwtService } from '@nestjs/jwt';
 import { SESSION_TTL_SECONDS } from './auth.config';
 import { SessionService } from './session.service';
 
-const SECRET = 'unit-test-session-secret-0123456789abcdef';
+// A fixed signing key for this unit test only; real keys come from SESSION_SECRET.
+const SECRET = 'unit-test-session-secret-0123456789abcdef'; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret
 const USER = { id: '0b5c3c1e-8a59-4a8e-9a43-3f1f6f1d2a10', role: 'LOAN_OFFICER' as const };
 
 describe('SessionService', () => {

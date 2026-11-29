@@ -1,0 +1,26 @@
+# Verification: add-security-checks
+
+## First CI run on PR #8 (run 46222268931)
+
+The PR branches from `main` with PRs #1–#7 merged, so this first run checks
+all of their code and history.
+
+- **Audit shipped dependencies**: passed. 2 moderate advisories (`glob` and
+  `minimatch` under `typeorm`), below the high threshold (A-70).
+- **Audit all dependencies (report only)**: reports the dev-tool advisories,
+  including `tinypool` critical (known issue, A-70).
+- **Secret scan (gitleaks v8.30.1)**: 60 commits scanned, "no leaks found".
+- **Semgrep 1.185.0**: 92 rules on 290 tracked files, 3 ERROR findings. All
+  three are false positives in unit tests:
+  - `ajinabraham.njsscan.generic.hardcoded_secrets.node_secret` at
+    `apps/api/src/auth/session.service.spec.ts` and
+    `apps/api/src/common/auth/throttle-trackers.spec.ts`: the fixed signing
+    key `unit-test-session-secret-…` for that unit test. Real keys come from
+    `SESSION_SECRET`.
+  - `ajinabraham.njsscan.generic.hardcoded_secrets.node_password` at
+    `apps/api/src/common/body-array.spec.ts`: `let passed = 'not called'`,
+    flagged only because the variable name starts with "pass".
+
+  Each is suppressed on its own line with `// nosemgrep: <rule-id>` and a
+  comment giving the reason (design D4). No rule is turned off, and no app
+  code had a finding.
