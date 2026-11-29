@@ -150,10 +150,10 @@ as code, so CI changes are always verified.
 |---|---|---|
 | A-71 | Offer interest and total come from lending's money module, standing in for the core's calculation API (PRD); ADR-001 R8 | Approved by Nathalia (2026-11-29) |
 | A-72 | The approver's decline needs a reason code (D2 list) and a reason, every time, including when confirming the officer's decline recommendation (the case then holds the officer's override code and the approver's decline code) | Nathalia chose (2026-11-29) |
-| A-73 | Only the officer counter-offers; the approver approves or declines. An approval above authority is blocked (V4), not escalated; an approver with enough authority acts from the shared queue (A-48) | Claude; to confirm |
-| A-74 | Submitting an application has no confirm dialog. It moves no money, an idempotency key protects it, and the decision shows at once. U1 dialogs cover recommend, approve, decline, borrower actions and booking | Claude; to confirm |
-| A-75 | Reason labels are written for staff. Borrower-safe decline wording is deferred with the borrower app (no borrower surface in this MVP) | Claude; to confirm |
-| A-76 | Offer rates follow the case's product configuration version (D4) | Claude; to confirm |
+| A-73 | Only the officer counter-offers; the approver approves or declines. An approval above authority is blocked (V4), not escalated; an approver with enough authority acts from the shared queue (A-48) | Claude; confirmed by Nathalia (2026-11-29) |
+| A-74 | Submitting an application has no confirm dialog. It moves no money, an idempotency key protects it, and the decision shows at once. U1 dialogs cover recommend, approve, decline, borrower actions and booking | Claude; confirmed by Nathalia (2026-11-29) |
+| A-75 | Reason labels are written for staff. Borrower-safe decline wording is deferred with the borrower app (no borrower surface in this MVP) | Claude; confirmed by Nathalia (2026-11-29) |
+| A-76 | Offer rates follow the case's product configuration version (D4) | Claude; confirmed by Nathalia (2026-11-29) |
 | A-77 | CI skips `verify` on docs-only pull requests (D6) | Approved by Nathalia with ADR-006 R5 (2026-11-29) |
 
 The ADR edits (ADR-001 R6/R8, ADR-005 R2, new ADR-006) were approved by
