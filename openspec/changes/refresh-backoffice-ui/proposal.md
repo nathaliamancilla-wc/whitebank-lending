@@ -1,0 +1,180 @@
+# Proposal: refresh-backoffice-ui
+
+## Why
+
+The staff console works end to end (F1 and F2 run to Disbursed), but it reads
+as a CRUD demo. The page is plain slate and white in the system font, and it
+has no navigation for approvers or loan operations. Every status is the same
+grey pill. Queues are loose cards. The case page is one long column with the
+action the viewer must take buried in it.
+
+First-time users (the Demo Day panel, a new officer) cannot tell where a case
+is in the pipeline or what to do next. This change gives the console a
+real back-office shell and visual language, using the WhiteBank tokens.
+
+It changes **no business rule, API, database or role check**: every rule stays
+enforced in the API exactly as today (ADR-002 R8: the UI only hides what a
+role cannot do).
+
+Acceptance criteria this change touches:
+- **U1**: "Run decision" gains the confirm dialog every other consequential
+  action already has.
+- **U2**: errors are understandable on new loading and error screens, and
+  field errors are styled.
+- **U3**: simulated data stays labelled.
+- **R1**: role-scoped navigation lands each role on its queue.
+
+It also keeps every existing console scenario (D4, D7, V1, V4, X2, A3, R4, P1,
+U3, R1) passing with its current copy.
+
+## What Changes
+
+- **Design tokens and fonts.**
+  - The WhiteBank Base tokens from the brief and the prototype: cloud page,
+    white cards, lavender wash, ink, gold accent, and green, red and sapphire
+    status colours. They become a Tailwind v4 `@theme` in `globals.css`.
+  - Fonts: Manrope (UI and money, tabular figures), Bricolage Grotesque
+    (titles, KPI numbers) and JetBrains Mono (references), self-hosted
+    from Fontsource packages.
+  - Icons: Lucide, as the one icon set.
+  - A unit test fails the build if a component uses a colour outside the
+    tokens.
+- **Component library** in `apps/backoffice/src/components/ui/`:
+  - Button, a custom Select (ARIA combobox that replaces all 7 native
+    selects), Input, MoneyInput with ₱, Field, StatusPill, OutcomePill,
+    GradeBadge, KpiTile.
+  - DataTable (sorting, filter chips, empty and loading states), SectionNav,
+    Stepper, Card, Drawer, Modal (the confirm dialog, now with a focus trap),
+    Toast, EmptyState, Timeline, Callout.
+  - Getting started: a dismissible card on each role's home.
+- **App shell.**
+  - A dark ink sidebar grouped as My work, Applications, Closing & booking
+    and Demo tools, showing only what the signed-in role uses.
+  - Each nav item has an icon; the role's queue shows its count.
+  - A top bar with breadcrumbs and the user menu (name, role, sign out).
+  - On narrow screens the sidebar becomes an off-canvas drawer.
+- **Work queues.**
+  - Each queue gets a page header, four KPI tiles worked out from the
+    queue's own items, and a sortable table.
+  - Filter chips per queue: reason codes for referrals; approvable, not
+    approvable and decline recommended for approvals.
+  - Status pills, grade badges where the queue carries a grade, and the time
+    each case has been waiting.
+  - Bookings keeps its three sections.
+- **Case view (loan file).**
+  - A sticky header with applicant, reference, amount, tenor, product,
+    status and grade.
+  - A pipeline stepper.
+  - A sticky section nav: Overview, Decision, Referral, Offer, Booking,
+    Loan, History.
+  - Credit score card. It shows the score, the grade and a band bar for the
+    scorecard v1 bands, labelled as the deterministic scorecard, not AI.
+  - Rule results as pass, fail and not-evaluated rows.
+  - Provider status (already returned by the API, never shown).
+  - A "Next action" panel that names the viewer's next step and links to
+    the section holding its controls. The controls stay in their sections,
+    unchanged.
+  - An activity timeline with plain labels.
+- **Other screens.**
+  - My applications: KPI tiles, a status-mix chart of the officer's own
+    cases, and a table.
+  - New application, Simulator controls and Sign-in: restyled, with labels
+    unchanged.
+  - Loading and error screens for the queue and case routes.
+- **Run decision** asks for confirmation before it runs (U1).
+
+## Capabilities
+
+### New Capabilities
+
+- `staff-console`: what the console shell and shared presentation guarantee
+  to staff. Covers:
+  - role-scoped navigation with the queue count, and breadcrumbs
+  - status and outcome tones
+  - the case header, stepper and next-action card
+  - keyboard-usable selects
+  - getting-started help
+  - loading and error screens
+  - the Run decision confirmation
+
+### Modified Capabilities
+
+- `loan-applications`: the "Console application form" requirement and its
+  R4 scenario say the officer's links are in "the header". They are now in
+  the navigation menu's Applications group. The behaviour (only loan
+  officers see them) is unchanged.
+- `simulated-providers`: the U3 console scenario says the controls are
+  opened "from the header". They are now opened from the sidebar's Demo tools
+  group. The behaviour (labelled simulated, five simulators, mode changes
+  reach the API) is unchanged.
+
+## Impact
+
+- **Code**: `apps/backoffice` only.
+  - `src/app/globals.css`, `src/app/layout.tsx`, `src/components/**` (new
+    `ui/` and `shell/`).
+  - Every page under `src/app/**`.
+  - `src/lib/` gains presentation helpers (status tones, history action
+    labels, display-only score bands, time formatting).
+- **No change** to `apps/api`, `packages/contracts`, migrations or
+  seeds. `git diff apps/api packages` stays empty.
+- **Dependencies** (backoffice only): `lucide-react` and three Fontsource
+  font packages, self-hosted from `node_modules`, so neither the build nor
+  the browser calls Google.
+- **Tests**: every existing UI test keeps every assertion. Exactly five
+  existing tests are edited, each without weakening it:
+  1. `simulator-controls.test.tsx` picks a mode by opening the combobox and
+     clicking the option, instead of `fireEvent.change`. It still finds five
+     comboboxes and reads each one's `.value`.
+  2. `referral-section.test.tsx` picks the override reason the same way.
+  3. `application-form.test.tsx` picks the applicant the same way.
+  4. `landing.test.tsx` renders the new shell parts (`Topbar`, `Sidebar`)
+     instead of the removed `AppHeader`.
+  5. `case-detail.test.tsx` clicks Confirm after "Run decision", because
+     that action now asks first (U1).
+
+  New component and scenario tests are added.
+- **ADR rules relied on.**
+  - ADR-002 R8: the UI hides actions as a convenience; the API remains the
+    control.
+  - ADR-005 R5: simulated data is labelled.
+  - ADR-001 R1, R5: money is shown from integer centavos through the
+    existing `formatPesos`; the UI does no money arithmetic beyond summing
+    centavos for a KPI tile.
+
+## Out of scope
+
+Deferred, with the reason:
+- **Reports and decisioning dashboard**: no aggregates API, and analytics is
+  deferred in domain.md §11; decided by Nathalia this session.
+- **SLA timers and countdowns** (domain.md §11). Queues show how long a case
+  has waited instead.
+- **Global search**: no search API.
+- **Notifications** (deferred in §11).
+- **Documents** (§11). The real pre-booking checklist and e-signature
+  envelope are shown.
+- **Request for information** (§11).
+- **Nav groups for Collateral, Collections, Compliance and Configuration**:
+  no feature behind them.
+- **Saved views; a record drawer on queues.**
+- **Dark mode**: the brief defines a light theme only.
+
+## Assumptions (to record in docs/assumptions.md)
+
+- **A-58**: the brief's and prototype's tokens are used. The "Whitebank
+  Design System v.01" artifact is a mobile consumer kit (indigo, Poppins)
+  and supplies only component behaviour (4px grid, sentence case).
+  Chosen by Nathalia.
+- **A-59**: queues show the time a case has waited, not an SLA, because
+  SLA targets are deferred.
+- **A-60**: the case page's score band bar uses display-only cut-offs copied
+  from scorecard v1 and rule set v1 into one UI file that names its source.
+  The API's decision stays the only authority, and the file changes with
+  any new scorecard version.
+- **A-61**: the case page uses a sticky section nav over sections that are
+  all rendered, instead of tabs that hide content, so no action can be
+  hidden from the viewer. Chosen by Nathalia. The "Next action" panel
+  points to the section holding the controls instead of moving them, so
+  each action keeps its one tested home.
+- **A-23** (updated): the officer's "My applications" and "New
+  application" links move from the header to the navigation menu.
