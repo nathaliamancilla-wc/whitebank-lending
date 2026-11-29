@@ -62,8 +62,8 @@ export class CasesService {
           // A concurrent "Run decision" decided it first: expected, not an error.
           this.logger.warn(`[${requestId}] decision skipped case=${id}: already decided`);
         } else {
-          // IDs and the error's name only; the stack without its first line, which
-          // repeats the message, so no value echoed into a message reaches the log.
+          // IDs and the error's name only, plus the stack's frame lines (design D16),
+          // so no value echoed into a message reaches the log.
           this.logger.error(`[${requestId}] decision failed case=${id}: ${e.name}`, stackWithoutMessage(e));
         }
       }

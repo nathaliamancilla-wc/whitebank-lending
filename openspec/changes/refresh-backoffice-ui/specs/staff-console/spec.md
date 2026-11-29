@@ -286,10 +286,10 @@ default 404. It SHALL show no stack trace or internal message.
 
 After a consequential case action the API accepts, the console SHALL show a
 success confirmation only when the returned case reached that action's
-outcome. When the API accepted the action but the case ended in a failure
-status (`BOOKING_FAILED`, `DISBURSEMENT_FAILED`), the console SHALL say so as
-an error that names the next step, and SHALL NOT say the loan was booked or
-disbursed.
+outcome (`DISBURSED` for booking approval, booking retry and disbursement
+retry). In any other case (`BOOKING_FAILED`, `DISBURSEMENT_FAILED`, `BOOKED`
+or an unreadable reply) it SHALL show an error that names the next step,
+and SHALL NOT say the loan was booked or disbursed.
 
 #### Scenario: X2 a booking approval that fails at the core is not shown as success
 
@@ -302,6 +302,24 @@ disbursed.
 - **GIVEN** Ella Reyes checks Marco Bautista's booking and the API answers 200 with the case `DISBURSED`
 - **WHEN** she confirms "Approve booking"
 - **THEN** the console confirms the loan is booked and disbursed
+
+#### Scenario: X2 a booking approval whose disbursement has not finished is not shown as success
+
+- **GIVEN** Ella Reyes checks Marco Bautista's booking and the API answers 200 with the case `BOOKED`
+- **WHEN** she confirms "Approve booking"
+- **THEN** the console shows an error saying the disbursement has not finished, and no message saying it was disbursed
+
+#### Scenario: X2 an unreadable booking reply is not shown as success
+
+- **GIVEN** Ella Reyes checks Marco Bautista's booking and the API answers 200 with no readable case
+- **WHEN** she confirms "Approve booking"
+- **THEN** the console shows an error asking her to check the case's status, and no success message
+
+#### Scenario: X2 a disbursement retry that fails again is not shown as success
+
+- **GIVEN** a case is `DISBURSEMENT_FAILED` and the retry answers 200 with the case still `DISBURSEMENT_FAILED`
+- **WHEN** Ella Reyes confirms "Retry disbursement"
+- **THEN** the console shows an error saying the disbursement failed again and to retry it
 
 ### Requirement: The decision card names the versions that decided
 

@@ -62,6 +62,33 @@ describe('booking confirmations follow the outcome', () => {
     expect(toast.textContent).toBe('Booking approved: the loan is booked and disbursed.');
   });
 
+  it('X2: a booking approval whose disbursement has not finished is not shown as success', async () => {
+    acceptedWith('BOOKED');
+    render(
+      <ToastProvider>
+        <BookingSection loanCase={PENDING_CASE} viewer={ELLA} />
+      </ToastProvider>,
+    );
+    await confirmAction('Approve booking');
+    const toast = screen.getByRole('status');
+    expect(toast.getAttribute('data-tone')).toBe('error');
+    expect(toast.textContent).toContain('the disbursement has not finished');
+    expect(document.body.textContent).not.toMatch(/booked and disbursed/);
+  });
+
+  it('X2: an unreadable booking reply is not shown as success', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 200 })));
+    render(
+      <ToastProvider>
+        <BookingSection loanCase={PENDING_CASE} viewer={ELLA} />
+      </ToastProvider>,
+    );
+    await confirmAction('Approve booking');
+    const toast = screen.getByRole('status');
+    expect(toast.getAttribute('data-tone')).toBe('error');
+    expect(toast.textContent).toBe('The action was recorded, but the case did not reach the expected outcome. Check its status.');
+  });
+
   it('X2: a disbursement retry that fails again is not shown as success', async () => {
     acceptedWith('DISBURSEMENT_FAILED');
     render(

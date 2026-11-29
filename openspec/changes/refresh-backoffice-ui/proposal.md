@@ -151,8 +151,6 @@ U3, R1) passing with its current copy.
   9. `application-form.test.tsx` (R4 page): the same redirect for New
      application (A-63); renamed in the review fixes to the AC-ID name of
      its new R4 scenario.
-  10. Review fixes: `case-page.test.tsx` B6 and `queue-page.test.tsx`'s
-     unknown-queue test gain assertions; none is removed.
 
   New component and scenario tests are added.
 - **ADR rules relied on.**

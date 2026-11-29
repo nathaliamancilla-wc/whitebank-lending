@@ -407,7 +407,8 @@ are listed in proposal.md (Impact), each named in the commit that makes it:
 - [x] 10.2 Action confirmations match the outcome (design D15):
   `postCaseAction` returns the returned case's status on success;
   `ActionButton` takes `failures` (status → message) and shows an error
-  toast for those statuses, success otherwise. Booking approval and booking
+  toast for those statuses, success otherwise (replaced by the allow-list
+  in 10.8). Booking approval and booking
   retry: `BOOKING_FAILED`, `DISBURSEMENT_FAILED`, `BOOKED`; disbursement
   retry: `DISBURSEMENT_FAILED`, `BOOKED`.
 
@@ -456,6 +457,16 @@ are listed in proposal.md (Impact), each named in the commit that makes it:
   `bg-amber-50`.
 - [x] 10.7 Run `pnpm build && pnpm test` at the root, all green; record in
   `verification.md` and `docs/ai-evidence-log.md`.
+- [x] 10.8 Re-review notes (design D15 allow-list): `ActionButton`
+  `succeedsWith`; the three booking actions pass `['DISBURSED']`; reword
+  the stale comment in `cases.service.ts` (frame lines only, D16); the
+  unknown-queue test asserts `app/queues/not-found.tsx` does not exist;
+  align the `success=` prop indentation in `booking-section.tsx`.
+
+  Verify: `X2: a booking approval whose disbursement has not finished is
+  not shown as success` (200 with `BOOKED`), and `X2: an unreadable booking
+  reply is not shown as success` (200 with no body: generic error); all
+  earlier X2 tests pass; `pnpm build && pnpm test` green.
 
 ## Workflow follow-up
 

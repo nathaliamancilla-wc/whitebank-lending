@@ -130,9 +130,10 @@ the A-62/A-63 test edits; 7 non-blocking) and `/lending-code-review` (no
 blocking; 5 non-blocking). Nathalia chose to fix every finding. The
 amendment (design D15–D19, tasks group 10) got proposal-verifier APPROVE;
 its 5 notes were applied before code (BOOKED is not success; keep the
-shell R1 test; a retry-failure test; scope wording; Impact item 10).
+shell R1 test; a retry-failure test; scope wording; an Impact item 10,
+later dropped because those test files are new on this branch).
 
-- **Paperwork (10.1):** proposal Impact 7–10, tasks ground rules and 7.1/7.2,
+- **Paperwork (10.1):** proposal Impact 7–9, tasks ground rules and 7.1/7.2,
   and this file's "Test edits" headings now agree.
 - **Confirmations (10.2):** `X2: a booking approval that fails at the core is
   not shown as success`, `X2: a booking approval that disburses says so`,
@@ -152,3 +153,18 @@ shell R1 test; a retry-failure test; scope wording; Impact item 10).
   `pnpm lint` clean; `openspec validate --all --strict` 13 passed.
 - Not re-walked in the browser: the booking toasts and load-failure pages
   need a failing API; they are covered by the tests above.
+
+## Re-review and follow-up (2026-11-29, task 10.8)
+
+A fresh re-review of 95336fe: nothing blocking; every claimed fix is in the
+code and each new test fails without it. Its main note: the confirmation
+check was a deny-list, stricter wording in the spec. Fixed as an allow-list
+(design D15: `succeedsWith`), verifier APPROVE (4 cosmetic notes applied).
+New tests: `X2: a booking approval whose disbursement has not finished is
+not shown as success`, `X2: an unreadable booking reply is not shown as
+success`; the unknown-queue test checks that `queues/not-found.tsx` does
+not exist. `pnpm build && pnpm test` green: API 110 unit and 237 e2e,
+console 168; lint clean; `openspec validate --all --strict` 13 passed.
+Left as a PR known issue: `apps/api/src/database/cli.ts` (migrate/seed
+command, not the request path) logs a scrubbed `err.message`.
+

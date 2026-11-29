@@ -8,13 +8,17 @@ import { useToast } from '@/components/ui/toast';
 import type { CaseStatus } from '@/lib/cases';
 import { postCaseAction } from './case-action';
 
+/** An accepted action whose case is not in the promised outcome, with no specific message. */
+export const NOT_REACHED = 'The action was recorded, but the case did not reach the expected outcome. Check its status.';
+
 /**
  * A consequential case action: the button opens a confirm dialog (U1), and
  * only confirming sends the request. The button is disabled while the request
  * is in flight (ADR-003 R7, a convenience only), then the page re-reads the
  * case from the API and a short confirmation is shown. The API can accept an
- * action whose case ends in a failure status (booking: X2); those statuses,
- * listed in `failures`, show an error instead of the success message
+ * action whose case ends in a failure status (booking: X2). With
+ * `succeedsWith`, success shows only when the returned case is in one of those
+ * statuses; anything else shows its `failures` message or a generic error
  * (staff-console, "Action confirmations match the outcome"; design D15).
  */
 export function ActionButton({
@@ -27,6 +31,7 @@ export function ActionButton({
   disabled,
   variant = 'primary',
   success,
+  succeedsWith,
   failures,
 }: {
   caseId: string;
@@ -39,7 +44,9 @@ export function ActionButton({
   variant?: 'primary' | 'secondary' | 'danger';
   /** The confirmation shown after the API accepts the action. */
   success?: string;
-  /** Statuses the accepted action can end in that are not success, each with the error to show. */
+  /** The statuses that mean the action reached its outcome (an allow-list). Omitted: any accepted answer is success. */
+  succeedsWith?: readonly CaseStatus[];
+  /** The error to show for each known status that is not success. */
   failures?: Partial<Record<CaseStatus, string>>;
 }) {
   const router = useRouter();
@@ -58,9 +65,9 @@ export function ActionButton({
       setError(result.message);
       return;
     }
-    const failure = result.status ? failures?.[result.status] : undefined;
-    if (failure) toast.error(failure);
-    else toast.success(success ?? `${label}: done.`);
+    const reached = !succeedsWith || (result.status !== null && succeedsWith.includes(result.status));
+    if (reached) toast.success(success ?? `${label}: done.`);
+    else toast.error((result.status && failures?.[result.status]) || NOT_REACHED);
     router.refresh();
   }
 

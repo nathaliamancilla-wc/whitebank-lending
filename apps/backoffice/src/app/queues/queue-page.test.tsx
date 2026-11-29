@@ -46,7 +46,11 @@ describe('unknown queue', () => {
     await expect(QueuePage({ params: Promise.resolve({ queue: 'foo' }) })).rejects.toThrow('NEXT_NOT_FOUND');
     expect(vi.mocked(notFound)).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
-    // notFound() makes Next render the root not-found page (no queues/not-found.tsx exists).
+    // notFound() makes Next render the root not-found page, because no queues/not-found.tsx exists.
+    const { existsSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    expect(existsSync(join(__dirname, 'not-found.tsx'))).toBe(false);
+    expect(existsSync(join(__dirname, '..', 'not-found.tsx'))).toBe(true);
     const { default: NotFound } = await import('../not-found');
     render(<NotFound />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Page not found');

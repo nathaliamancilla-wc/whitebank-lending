@@ -458,9 +458,15 @@ success for it (non-negotiable 1: the UI reflects the API).
 
 `postCaseAction` returns `{ status }` read from the response body (or
 `null` if the body has none) instead of `null`; on failure it still returns
-the message. `ActionButton` gains `failures?: Partial<Record<CaseStatus,
-string>>`: when the returned status is a key, an error toast shows that
-message; otherwise the success toast shows. The page refreshes either way,
+the message. `ActionButton` gains `succeedsWith?: CaseStatus[]` (an
+allow-list: the outcome the action promises) and `failures?:
+Partial<Record<CaseStatus, string>>` (the error for each known other
+status). With `succeedsWith` set, success shows only for those statuses;
+any other status, or none, shows its `failures` message or a generic "The
+action was recorded, but the case did not reach the expected outcome.
+Check its status." Without `succeedsWith` (every other action), behaviour
+is unchanged. (Changed after the re-review from a deny-list, so a status
+nobody listed can never be reported as success.) The page refreshes either way,
 so the status pill, the Exceptions stage and the retry button appear.
 
 Messages: approval or booking retry ending `BOOKING_FAILED`: "The core did
