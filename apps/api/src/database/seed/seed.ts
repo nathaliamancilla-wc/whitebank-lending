@@ -9,8 +9,8 @@ import { SEED_STAFF_USERS } from './staff-users';
 export const BCRYPT_COST = 12;
 
 /**
- * Inserts or updates the six seeded staff users, matched by username, so it
- * can run any number of times. Every user gets a bcrypt hash of the shared
+ * Inserts or updates the six seeded staff users and the testing account
+ * (A-65), matched by username, so it can run any number of times. Every user gets a bcrypt hash of the shared
  * demo password (A-16); the plain password is never stored.
  */
 export async function seedStaffUsers(ds: DataSource, demoPassword: string | undefined): Promise<void> {

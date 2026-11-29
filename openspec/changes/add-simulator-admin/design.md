@@ -182,3 +182,52 @@ bypass the roles guard and need a second check everywhere.
 adds Test Admin. The user's dev database needs both. Rollback: undo the
 migration (which refuses while a Test Admin exists, so delete it first) and
 revert the commits.
+
+## Review fixes (2026-11-29)
+
+### D10. Fixes from the review round
+
+Fresh spec and code reviews found one blocking defect and nine smaller
+items. Nathalia's standing choice is to fix everything.
+
+- **Blocking:** the down migration named `case_history_entry`. The table is
+  `case_history`, so `db:revert` could never succeed. The name is fixed in
+  place: Nathalia allowed this narrow exception to "never edit an applied
+  migration" (A-69, verifier escalation). The migration is unmerged and
+  applied only to local dev and test databases, only `down` changes, and
+  `up` stays byte-for-byte the same. The fix comes with
+  an e2e test runs `down` in a transaction it rolls back:
+  - it is refused while Test Admin exists;
+  - after deleting Test Admin, it succeeds and the enum keeps only the three
+    staff roles.
+
+  Because e2e suites run one at a time (`maxWorkers: 1`), the brief locks
+  touch no other suite.
+- **Defence in depth:** `BookingService` checks
+  `actor.role === 'LOAN_OPERATIONS'` (403, "Your role does not allow this
+  action.") before its visibility check, on all five booking actions.
+  - Visibility now admits the testing account, so the route guard alone
+    should not be the only control (non-negotiables 1 and 2; `assertCreator`
+    already does this for officer actions).
+  - A unit test calls each method as `TEST_ADMIN` and expects 403 before any
+    database access.
+- **Tests:**
+  - The R4 testing-account e2e also tries referral decline, offer decline,
+    booking rejection, both retries and the three queues.
+  - It compares row counts of `decision_record`, `recommendation`,
+    `referral_decision`, `offer_acceptance`, `booking_preparation`,
+    `booking_attempt`, `loan_account` and `disbursement` before and after.
+  - A console test renders Simulator controls for Test Admin and checks the
+    "Testing / Simulator controls" trail.
+- **Specs:**
+  - access-control "Users see only the cases their role allows" is
+    modified to name the testing account.
+  - staff-console "The case page shows the viewer's next action in one
+    place" is modified with the testing account's text.
+- **Wording:** `seed.ts`'s comment says "six staff users and the testing
+  account". The `/cases` load-failure title stays "Your applications": a
+  role-neutral title would drift from the staff-console U2 scenario, and the
+  item was cosmetic (verifier note).
+- **Known, not fixed here:** `ReferralsService.decline` relies on the route
+  guard alone. This predates the change, and that path never used
+  visibility. It is listed as a PR known issue.

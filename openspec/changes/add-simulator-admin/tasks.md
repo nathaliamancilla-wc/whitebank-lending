@@ -96,6 +96,26 @@
   - Test Admin opens it read-only.
 - [x] 4.3 One line in `docs/ai-evidence-log.md`.
 
+## 5. Review fixes (design D10)
+
+- [x] 5.1 Down migration: `case_history` (not `case_history_entry`), fixed in
+  place under A-69 (`up` unchanged).
+
+  Verify: `R1: the testing role's migration can be undone only without a
+  testing account` (e2e, in a rolled-back transaction: refused while Test
+  Admin exists; succeeds after deleting it, leaving the three staff roles).
+- [x] 5.2 `BookingService`: role check before visibility on prepare, reject,
+  approve, retry booking and retry disbursement.
+
+  Verify: `R4: booking actions refuse the testing account in the service`
+  (unit: each method throws 403 for `TEST_ADMIN`, with no database call).
+- [x] 5.3 Widen `R4: the testing account reads every case and acts on none`
+  (the remaining actions and the queues; record counts per table).
+- [x] 5.4 Console: `U3: console simulator controls are labelled simulated`
+  is joined by a page test as Test Admin (Testing trail).
+- [x] 5.5 `seed.ts` comment; `pnpm build && pnpm test` green; verification
+  and evidence log updated.
+
 ## Workflow follow-up
 
 - `/spec-review` and `/lending-code-review` in fresh sessions, then archive

@@ -3,11 +3,11 @@ import request from 'supertest';
 import type { DataSource } from 'typeorm';
 import { SEED_APPLICANTS } from '../src/database/seed/applicants';
 import { CasesService } from '../src/cases/cases.service';
-import { accept, approve, post, prepare, signedCase, submitMaria } from './booking';
+import { accept, approve, declineOffer, post, prepare, reject, retryBooking, retryDisbursement, signedCase, submitMaria } from './booking';
 import { caseCounts, caseStatus, insertCaseInStatus, MARIA_ID, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
 import { cookieFor, createTestApp, expectProblem } from './helpers';
-import { AS_REQUESTED, approveReferral, JOEL_COUNTER, pendingApproval, recommend, referredJoel } from './referrals';
+import { AS_REQUESTED, approveReferral, declineReferral, JOEL_COUNTER, pendingApproval, recommend, referredJoel } from './referrals';
 
 /** GET /cases and GET /cases/:id (loan-applications, case-lifecycle and access-control specs). */
 
@@ -284,20 +284,31 @@ describe('the testing account (add-simulator-admin)', () => {
       expect(res.body.id).toBe(id);
     }
 
+    // Every record a case action could write, by table (design D10).
+    const RECORD_TABLES = ['decision_record', 'recommendation', 'referral_decision', 'offer_acceptance', 'booking_preparation', 'booking_check', 'booking_attempt', 'loan_account', 'disbursement'];
+    const records = async () => Object.fromEntries(await Promise.all(RECORD_TABLES.map(async (t) => [t, ((await db.query(`SELECT count(*)::int AS n FROM ${t}`)) as { n: number }[])[0].n] as const)));
     const statusesBefore = await Promise.all(cases.map((id) => caseStatus(db, id)));
     const countsBefore = await caseCounts(db);
+    const recordsBefore = await records();
     const refused = [
       await request(app.getHttpServer()).get('/applicants').set('Cookie', admin),
+      ...(await Promise.all(['referrals', 'approvals', 'bookings'].map((q) => request(app.getHttpServer()).get(`/queues/${q}`).set('Cookie', admin)))),
       await request(app.getHttpServer()).post('/cases').set('Cookie', admin).set('Idempotency-Key', `admin-${Date.now()}`).send(VALID),
       await post(app, admin, `/cases/${submitted}/decision`),
       await recommend(app, admin, referred, AS_REQUESTED),
       await approveReferral(app, admin, referred),
+      await declineReferral(app, admin, referred, 'Testing account'),
       await accept(app, admin, approved),
+      await declineOffer(app, admin, approved),
       await prepare(app, admin, signed),
       await approve(app, admin, pendingCheck),
+      await reject(app, admin, pendingCheck, 'Testing account'),
+      await retryBooking(app, admin, pendingCheck),
+      await retryDisbursement(app, admin, pendingCheck),
     ];
     for (const res of refused) expectProblem(res, 403);
     expect(await Promise.all(cases.map((id) => caseStatus(db, id)))).toEqual(statusesBefore);
     expect(await caseCounts(db)).toEqual(countsBefore);
+    expect(await records()).toEqual(recordsBefore);
   });
 });

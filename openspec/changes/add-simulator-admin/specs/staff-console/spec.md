@@ -77,6 +77,45 @@ SHALL end with the case reference.
 - **WHEN** the page loads
 - **THEN** the breadcrumbs read "Testing", "All cases" (a link to the list) and the case reference, and "All cases" is marked current in the menu
 
+### Requirement: The case page shows the viewer's next action in one place
+
+A case page SHALL show a "Next action" panel that names, in plain language,
+the step the signed-in user can take on the case in its current status and
+links to the section holding its controls (the same actions and checks as
+before). With no step, it SHALL say "No action for your role at this stage." (the
+testing account: "Testing accounts take no case actions.", A-66).
+All sections stay on the page, with a section menu.
+
+#### Scenario: V4 an approver above authority sees no Approve on the case page
+
+- **GIVEN** Maria Santos's ₱400,000 case awaits approval
+- **WHEN** Jose Santos opens it
+- **THEN** the "Next action" panel says the amount is above his approval authority, the page shows no Approve button, and Decline is still offered
+
+#### Scenario: R5 the booking's maker sees no approval on the case page
+
+- **GIVEN** Marco Bautista prepared a booking that awaits its check
+- **WHEN** Marco Bautista opens the case
+- **THEN** the "Next action" panel says another loan operations user must check it, and the page shows no "Approve booking" or "Reject booking" button
+
+#### Scenario: V1 the officer's next action on a referred case is the recommendation
+
+- **GIVEN** Paolo Tan opens his referred Joel Reyes case
+- **WHEN** the page loads
+- **THEN** the "Next action" panel says to recommend a decision and links to the "Referral review" section, which holds the form to recommend approve as requested, counter-offer or decline and still lists the triggers and the automated recommendation
+
+#### Scenario: R4 a viewer without an action sees none
+
+- **GIVEN** Rina Aquino approved a referred case, which is now `APPROVED` and awaiting the borrower, and she opens it
+- **WHEN** the page loads
+- **THEN** the "Next action" panel reads "No action for your role at this stage." and the page shows no Approve, Decline, Accept or booking button
+
+#### Scenario: B6 the history reads in plain language
+
+- **GIVEN** a case that went from Submitted to Referred
+- **WHEN** a viewer opens its history
+- **THEN** each entry shows a plain-language action, the actor's name and role, the time, and the from and to statuses, in the order they happened (as the A3 page test already requires), and still shows the recorded action code
+
 ## ADDED Requirements
 
 ### Requirement: The testing account reads cases without acting

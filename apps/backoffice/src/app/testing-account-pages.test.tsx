@@ -38,6 +38,18 @@ describe('testing account pages (add-simulator-admin)', () => {
     expect(screen.queryByRole('link', { name: /New application/ })).toBeNull();
   });
 
+  it('U3: console simulator controls are labelled simulated (as Test Admin, under Testing)', async () => {
+    const items = ['bureau', 'kyc-aml', 'core', 'e-signature', 'disbursement'].map((name) => ({ name, label: name, fault: 'none', simulated: true }));
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { items })));
+    render((await SimulatorsPage()) ?? <></>);
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(crumbs.textContent).toBe('Testing/Simulator controls');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Simulator controls');
+    expect(screen.getAllByRole('combobox')).toHaveLength(5);
+    expect(document.body.textContent).toMatch(/[Ss]imulated/);
+    expect(vi.mocked(redirect)).not.toHaveBeenCalled();
+  });
+
   it('R4: a staff user opening Simulator controls is sent to their queue', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(403, { status: 403, detail: 'Your role does not allow this action.' })));
     render((await SimulatorsPage()) ?? <></>);

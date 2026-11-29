@@ -3,7 +3,7 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 /** The three columns of type `staff_role`. */
 const ROLE_COLUMNS = [
   ['staff_user', 'role'],
-  ['case_history_entry', 'actor_role'],
+  ['case_history', 'actor_role'],
   ['booking_attempt', 'actor_role'],
 ] as const;
 

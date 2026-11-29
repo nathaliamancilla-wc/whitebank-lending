@@ -7,6 +7,7 @@ import { CaseTransitionService } from '../cases/case-transition.service';
 import type { CaseView } from '../cases/case.view';
 import { CasesService, type Trace } from '../cases/cases.service';
 import type { AuthenticatedUser } from '../common/auth/authenticated-user';
+import { ROLE_NOT_ALLOWED_DETAIL } from '../common/auth/messages';
 import { DecisionRecord } from '../decision/decision-record.entity';
 import { OfferAcceptance } from '../offers/offer-acceptance.entity';
 import { BookingCheck } from './booking-check.entity';
@@ -25,6 +26,16 @@ type Actor = Pick<AuthenticatedUser, 'id' | 'role'>;
 
 /** Statuses after a booking was approved: a repeat must never book again (ADR-003 R5, A-44). */
 const BOOKED_OR_LATER: ReadonlySet<CaseStatus> = new Set(['BOOKED', 'DISBURSED', 'DISBURSEMENT_FAILED']);
+
+/**
+ * Booking actions are loan operations work. The route guard already refuses
+ * every other role; this re-check in the service keeps it so if a route's
+ * roles ever widen, now that case visibility admits the testing account
+ * (add-simulator-admin design D10; non-negotiables 1 and 2).
+ */
+function assertOperations(actor: Actor): void {
+  if (actor.role !== 'LOAN_OPERATIONS') throw new ForbiddenException(ROLE_NOT_ALLOWED_DETAIL);
+}
 
 /**
  * Maker-checker booking (loan-booking spec, add-booking design D5). Every
@@ -46,6 +57,7 @@ export class BookingService {
 
   /** The maker prepares a signed case; the API re-checks the checklist from stored records (A-37). */
   async prepare(caseId: string, actor: Actor, trace: Trace): Promise<CaseView> {
+    assertOperations(actor);
     await this.cases.assertVisible(caseId, actor, trace);
     await this.ds.transaction(async (m) => {
       const c = await this.transitions.lock(m, caseId);
@@ -63,6 +75,7 @@ export class BookingService {
 
   /** A checker other than the maker rejects a prepared booking with a reason (A-41); back to Signed. */
   async reject(caseId: string, reason: string, actor: Actor, trace: Trace): Promise<CaseView> {
+    assertOperations(actor);
     await this.cases.assertVisible(caseId, actor, trace);
     await this.ds.transaction(async (m) => {
       const c = await this.transitions.lock(m, caseId);
@@ -90,6 +103,7 @@ export class BookingService {
    * completed (A-44); on DISBURSED or DISBURSEMENT_FAILED nothing is created.
    */
   async approve(caseId: string, actor: Actor, trace: Trace): Promise<CaseView> {
+    assertOperations(actor);
     await this.cases.assertVisible(caseId, actor, trace);
     const after = await this.ds.transaction(async (m) => {
       const c = await this.transitions.lock(m, caseId);
@@ -114,6 +128,7 @@ export class BookingService {
 
   /** Any loan operations user, the maker included (A-35), retries a failed booking with the same key. */
   async retryBooking(caseId: string, actor: Actor, trace: Trace): Promise<CaseView> {
+    assertOperations(actor);
     await this.cases.assertVisible(caseId, actor, trace);
     const after = await this.ds.transaction(async (m) => {
       const c = await this.transitions.lock(m, caseId);
@@ -127,6 +142,7 @@ export class BookingService {
 
   /** Any loan operations user retries the disbursement of a booked case with the same key (A-35). */
   async retryDisbursement(caseId: string, actor: Actor, trace: Trace): Promise<CaseView> {
+    assertOperations(actor);
     await this.cases.assertVisible(caseId, actor, trace);
     const status = await this.ds.transaction(async (m) => (await this.transitions.lock(m, caseId)).status);
     if (status !== 'BOOKED' && status !== 'DISBURSEMENT_FAILED' && status !== 'DISBURSED') throw new ConflictException(NOT_BOOKED_DETAIL);

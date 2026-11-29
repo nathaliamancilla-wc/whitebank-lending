@@ -48,3 +48,31 @@ left alone). The dev database was migrated (`AddTestAdminRole`) and seeded.
    "Testing accounts take no case actions.", no recommendation control.
 5. Test Admin set the bureau back to "Working normally"; a read confirmed
    all five simulators `none`. Signed out.
+
+## Review round and fixes (2026-11-29, tasks 5.1–5.5)
+
+Two fresh subagents ran `/spec-review` (nothing blocking, 6 notes) and
+`/lending-code-review`. The code review found 1 blocking defect, by running
+`db:revert` on a scratch database: the down migration named
+`case_history_entry`. It also had 3 non-blocking notes. Nathalia chose to fix
+everything. The proposal verifier escalated the in-place `down` fix as a
+human call, and Nathalia allowed it (A-69: `up` unchanged).
+
+- `R1: the testing role's migration can be undone only without a testing
+  account` (e2e, in a rolled-back transaction): refused while Test Admin
+  exists; succeeds after deleting it; three staff roles; all three columns
+  retyped.
+- `R4: booking actions refuse the testing account in the service` (unit: five
+  methods, 403 before any dependency is touched).
+- `R4: the testing account reads every case and acts on none` now also covers
+  referral decline, offer decline, booking rejection, both retries and the
+  three queues. It also compares the row counts of nine record tables.
+- `U3: console simulator controls are labelled simulated (as Test Admin,
+  under Testing)`: breadcrumbs "Testing/Simulator controls".
+- Specs: access-control "Users see only the cases their role allows" and
+  staff-console "The case page shows the viewer's next action in one place"
+  are modified to name the testing account.
+- `pnpm build && pnpm test` green: API 111 unit and 242 e2e, console 174;
+  lint clean; `openspec validate --all --strict` 14 passed.
+- Not fixed, PR known issue: `ReferralsService.decline` relies on the route
+  guard alone (pre-existing; that path never used visibility).
