@@ -237,3 +237,22 @@ role's queue.
 - **GIVEN** the API answers the approvals queue with 500 problem details carrying a request ID
 - **WHEN** Rina Aquino opens the approvals queue
 - **THEN** the page says the queue could not be loaded and shows the request ID, with no stack trace or internal error text
+
+### Requirement: Unknown pages show a not-found page
+
+An address the console does not have, including an unknown queue name, SHALL
+show a "Page not found" page in the console's style that says the page does
+not exist and links back to the user's work, instead of the framework's
+default 404. It SHALL show no stack trace or internal message.
+
+#### Scenario: U2 an unknown address shows the not-found page
+
+- **GIVEN** Paolo Tan is signed in
+- **WHEN** he opens `/foo`
+- **THEN** the page is titled "Page not found", says the page does not exist, and has a "Back to my work" link to `/`, which sends him to his own queue
+
+#### Scenario: U2 an unknown queue name shows the not-found page
+
+- **GIVEN** Rina Aquino is signed in
+- **WHEN** she opens `/queues/foo`
+- **THEN** the "Page not found" page is shown with its "Back to my work" link, and the API is never asked for a queue named `foo`

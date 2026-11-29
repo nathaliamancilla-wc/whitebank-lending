@@ -87,3 +87,35 @@ in the file:
   opens the "Demo accounts" dialog first.
 - `my-applications.test.tsx` and `application-form.test.tsx` (R4 page): a
   refused role is now redirected home instead of shown a message.
+
+## Amendment before review (2026-11-29, tasks 9.1–9.6)
+
+Proposal-verifier: APPROVE, with 7 non-blocking notes, all applied before
+code (stale scope wording, 503-only warn rule, error lines drop the message,
+the unknown-queue scenario reworded, the case-view wording kept "monthly"
+and "none before Approved", citation fixed).
+
+- **Not-found page (9.1).** In Chrome on the dev servers (:3000/:4000),
+  signed in (the browser's existing session was Ella Reyes, loan
+  operations): `/foo` and `/queues/foo` both show "Page not found" with the
+  brand mark, "The page you asked for does not exist." and "Back to my
+  work". The link took Ella to `/queues/bookings`, her own queue. No stack
+  or framework text.
+- **Footer removed (9.2).** The sidebar ends after the menu;
+  `grep -rn "Synthetic data only" apps/backoffice/src` finds nothing; every
+  U3 test passes unchanged. The top bar's "Demo · synthetic data" tag stays.
+- **Log level (9.3).** New tests: filter spec `P3: a deliberate 503 is
+  logged as a warning without a stack`, `P3: an unexpected error is still
+  logged as an error` (name and stack lines, no message), `a 500 raised on
+  purpose still logs at error with its stack`; e2e `P3: an e-signature
+  outage is logged as a warning` (no error call; the handler's one warn
+  line has the request ID, `/cases/:id/offer/acceptance`, Paolo's user ID,
+  no stack, no personal data).
+- **Housekeeping (9.4).** `work-queues` Purpose edited;
+  `provider-gateway.spec.ts` clears its timer (assertions unchanged);
+  `openspec validate --all --strict`: 13 passed.
+- **Docs (9.5).** A-64; domain.md §11 defers staff user administration and
+  self-registration.
+- **Build and tests (9.6).** `pnpm build && pnpm test` green: API 24 unit
+  suites (109 tests) and 15 e2e suites (236 tests), console 31 files (157
+  tests); no "worker failed to exit" warning any more. `pnpm lint` clean.

@@ -70,10 +70,6 @@ export function Sidebar({
           </div>
         ))}
       </nav>
-
-      <p className="border-t border-paper/10 px-5 py-4 text-[11px] leading-snug text-paper/45">
-        Synthetic data only. External services are simulated.
-      </p>
     </div>
   );
 }

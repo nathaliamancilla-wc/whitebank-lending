@@ -34,6 +34,21 @@ describe('queue page for another role', () => {
   });
 });
 
+describe('unknown queue', () => {
+  it('U2: an unknown queue name shows the not-found page', async () => {
+    const { notFound } = await import('next/navigation');
+    vi.mocked(notFound).mockClear();
+    vi.mocked(notFound).mockImplementationOnce(() => {
+      throw new Error('NEXT_NOT_FOUND');
+    });
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(QueuePage({ params: Promise.resolve({ queue: 'foo' }) })).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(vi.mocked(notFound)).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('queue page failures', () => {
   it('U2: a queue that cannot load shows a plain message', async () => {
     const problem = { type: 'about:blank', title: 'Internal Server Error', status: 500, detail: 'TypeORM QueryFailedError at QueuesService.approvals', requestId: 'req-7f3a9c21' };

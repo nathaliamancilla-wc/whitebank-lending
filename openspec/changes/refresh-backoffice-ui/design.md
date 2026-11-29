@@ -22,7 +22,8 @@ See proposal.md (Why) for the motivation; the requirements are in
   elements, the dialog's button order (Cancel before Confirm), and the fact
   that the case page fetches only `/cases/:id` and `/auth/me` and renders the
   same text twice. They keep every assertion. The only edits are the five
-  listed in the proposal (Impact).
+  listed in the proposal (Impact), plus the amendment's API test timer
+  (D14).
 - **Data limits.** The API exposes no SLA, no aggregates, no search and no
   documents. Grade and score are on the case view and on approval-queue items
   only (see the proposal's out-of-scope list).
@@ -331,8 +332,9 @@ unaffected.
 - **[A test pins a structure the restyle moves]** → Each screen's existing
   tests run after that screen is done, and a failing one is fixed by
   restoring the pinned copy or structure, never by editing the assertion. The
-  only test edits allowed are the five in proposal.md (Impact): three select
-  interactions, the landing render target, and the Run decision Confirm click.
+  only test edits allowed are the six in proposal.md (Impact): three select
+  interactions, the landing render target, the Run decision Confirm click,
+  and the amendment's provider-gateway timer (D14).
 - **[Next action text disagrees with the section's real controls]** →
   `nextStepFor` reuses the sections' conditions and `approvalBlockFor`. The
   page-level V4, R5 and R4 tests render the real page. The panel cannot act.
@@ -355,8 +357,8 @@ unaffected.
 ## Migration Plan
 
 UI only, no data or API migration. Rollback is reverting the change's
-commits. Before the commits, `git diff --stat apps/api packages` must be
-empty.
+commits. Before the amendment (group 9), `git diff --stat apps/api packages` must be
+empty; after it, only the files D13 and D14 name change under `apps/api`.
 
 ## Additions during apply
 
@@ -372,3 +374,73 @@ no spec behaviour changes:
   Whitebank Lending" from the prototype, in the sidebar, the sign-in page
   and the page title.
 
+
+## Amendment before review (2026-11-29)
+
+### D11. One "Page not found" page at the app root
+
+`src/app/not-found.tsx` is the single not-found page for every unknown
+address. It is self-contained (no session needed, no API call): the brand
+mark, "Page not found", one sentence, and a "Back to my work" link to `/`.
+`/` already sends a signed-in user to their own queue, and the proxy sends a
+visitor without a session to sign-in before any page renders, so the link is
+right for everyone.
+
+`/queues/<unknown>` already calls `notFound()` before the page fetches
+anything, so the API is never asked for an unknown queue. With no
+`not-found.tsx` under `queues/`, Next shows the root page. The queues layout
+(`StaffShell`) still reads `/auth/me` and the user's own queue count, as on
+every queue page; if that read fails, the existing error boundary shows, as
+for any queue page. The page itself needs no session, so `/foo` never
+depends on one. The case route keeps its own "Case not
+found" page (the API's 404 for a case that does not exist or is not visible).
+
+Alternative rejected: a not-found page inside the shell for every segment.
+It would need the session in each, and a missing page would trigger a
+`/auth/me` call.
+
+### D12. No global synthetic-data footer
+
+The sidebar line "Synthetic data only. External services are simulated." is
+removed (Nathalia). No spec or test names it. U3 (ADR-005 R5) is met where
+simulated data appears, each with its own tested label: the applicant picker
+and case header ("Synthetic data: demo applicants only"), the "Simulated
+borrower action" panel, the loan account and disbursement, and the Simulator
+controls page (A-64).
+
+### D13. A deliberate 503 logs a warn line; error lines drop the message
+
+`ProblemDetailsFilter.log` today logs every status of 500 or above at error
+level with a stack. The e-signature outage (`ServiceUnavailableException`,
+already logged at warn with the case ID by `OffersService`) is expected, so
+an error-level stack trace is noise that hides real faults (PR #4 known
+issue 7).
+
+The rule becomes narrow: an `HttpException` with status 503 is deliberate
+and the filter logs one warn line (the same fields as a refusal line:
+request ID, method, route pattern, status, user ID), with no message and no
+stack. Every other 5xx, including an `InternalServerErrorException` thrown
+for a real fault, keeps the error line with its stack. The e-signature is
+the only 503 today. An e-signature outage therefore leaves two warn lines:
+`OffersService`'s (case ID, reason) and the filter's (route, user).
+
+The error line also stops printing the error's message: it logs the
+error's name and `stackWithoutMessage` (the stack minus its first
+"Name: message" line), as `CasesService` already does for a failed
+decision. A driver message can quote input values, and the requirement
+promises no personal data in either line. The helper moves to
+`apps/api/src/common/stack.ts` so `common/` does not import from `cases/`.
+The response body does not change.
+
+### D14. Spec housekeeping from earlier slices
+
+- `case-lifecycle` "View a case with its history" is restated with the
+  referral part (defined in `referral-approval`, "A referred case shows what
+  the officer needs"), worded shorter so strict validation's length limit
+  is met. The API already returns `referral` (or `null`); V1 tests in
+  `referral-approval.e2e-spec.ts` already cover it, so no test is added.
+- The `work-queues` Purpose is edited in `openspec/specs/work-queues/spec.md`
+  directly, since the archive sync keeps an existing Purpose.
+- `provider-gateway.spec.ts` "X1: a provider that ignores the abort still
+  times out" clears its 1.5 s fallback timer after the race; the
+  assertions are unchanged.

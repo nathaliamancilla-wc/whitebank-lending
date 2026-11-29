@@ -2,18 +2,23 @@
 
 ## Ground rules
 
-**Scope.** All work is in `apps/backoffice`, plus docs.
+**Scope.** Groups 1–8: all work is in `apps/backoffice`, plus docs, and
+`git diff --stat main -- apps/api packages` stays empty. Group 9 (the
+amendment) also touches `apps/api/src/common/` (log level, design D13),
+`apps/api/src/cases/cases.service.ts` (the shared stack helper moves to
+`common/`) and one API unit test (timer, design D14); `packages` stays
+untouched.
 - After every group, run `pnpm --filter @whitebank/backoffice test`,
-  `typecheck` and `lint`, all green.
-- `git diff --stat main -- apps/api packages` must stay empty.
+  `typecheck` and `lint`, all green (group 9 also runs the API's).
 
-**Existing tests.** Existing UI tests keep every assertion. Exactly five
+**Existing tests.** Existing tests keep every assertion. Exactly six
 edits are allowed (proposal.md, Impact), each named in the commit that makes
 it:
 - the select interactions in `simulator-controls.test.tsx` (6.3),
   `referral-section.test.tsx` (6.2) and `application-form.test.tsx` (6.1)
 - the render target in `landing.test.tsx` (3.2)
 - the Confirm click in `case-detail.test.tsx` (5.3)
+- clearing the fallback timer in `apps/api/src/decision/provider-gateway.spec.ts` (9.4)
 
 **Docs.** Docs change in the same group as the behaviour they describe
 (AGENTS.md working process, step 6).
@@ -334,6 +339,53 @@ it:
   through one recommendation.
 - [x] 8.5 Add one line to `docs/ai-evidence-log.md` (task, AI output, how it
   was verified).
+
+## 9. Amendment before review (2026-11-29)
+
+- [x] 9.1 Add `src/app/not-found.tsx` (design D11): brand mark, heading
+  "Page not found", "The page you asked for does not exist.", and a
+  "Back to my work" link to `/`, tokens only.
+
+  Verify: `src/app/not-found.test.tsx` has `U2: an unknown address shows
+  the not-found page` (heading, sentence, link to `/`). `queue-page.test.tsx`
+  gains `U2: an unknown queue name shows the not-found page` (`notFound()`
+  called, and the API is never asked for a queue named `foo`). Manual check of `/foo` and `/queues/foo` in the
+  browser.
+- [x] 9.2 Remove the sidebar footer "Synthetic data only. External services
+  are simulated." (design D12).
+
+  Verify: `grep -rn "Synthetic data only" apps/backoffice/src` finds
+  nothing, and every U3 test passes unchanged.
+- [x] 9.3 Deliberate 503 answers log a warn line, and the unexpected-error
+  line drops the error message (design D13), in
+  `apps/api/src/common/problem-details.filter.ts`. Move `stackWithoutMessage`
+  from `cases.service.ts` to `apps/api/src/common/stack.ts` and import it in
+  both places.
+
+  Verify: `problem-details.filter.spec.ts` gains `P3: a deliberate 503 is
+  logged as a warning without a stack` (checked against the existing
+  `forbidden` list) and keeps the existing cases (the plain `Error` still
+  logs at error). `loan-offers.e2e-spec.ts` gains
+  `P3: an e-signature outage is logged as a warning` (no error call; the
+  filter's warn line with the request ID, route pattern `/cases/:id/offer/acceptance` and Paolo's user
+  ID; no stack). Add `P3: an unexpected error is still logged as an error`
+  to the filter spec (one error call carrying the stack lines, and not the
+  error's message).
+- [x] 9.4 Spec housekeeping (design D14): edit the `work-queues` Purpose in
+  `openspec/specs/work-queues/spec.md` to say each queue lists its role's
+  cases; clear the fallback timer in `provider-gateway.spec.ts`.
+
+  Verify: `pnpm exec openspec validate --all --strict` passes, and the
+  provider-gateway spec runs with no open-handle or timer warning.
+- [x] 9.5 Docs: `docs/assumptions.md` A-64 (no global synthetic footer;
+  U3 met by the labels where simulated data appears; Nathalia);
+  `docs/domain.md` §11 adds "staff user administration and
+  self-registration (staff accounts are seeded; in production IT
+  provisions them, with SSO)".
+
+  Verify: both read correctly.
+- [x] 9.6 Run `pnpm build && pnpm test` at the root, all green; add the
+  amendment to `verification.md` and one line to `docs/ai-evidence-log.md`.
 
 ## Workflow follow-up
 

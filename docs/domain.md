@@ -247,7 +247,9 @@ controls" (ADR-005).
 Product configurator and versioned rule editing (rules are versioned code),
 borrower app, branch and email intake, OCR and income verification (declared
 income is trusted), documents and templates, collateral and home loans, credit
-committee, collections, analytics, notifications, SSO and MFA, multi-tenancy,
+committee, collections, analytics, notifications, SSO and MFA, staff user
+administration and self-registration (staff accounts are seeded; in production
+IT provisions them, with SSO), multi-tenancy,
 kill switch and shadow mode, Truth in Lending disclosure statement and
 effective interest rate, fees, business-day calendars, SLA timers, request for
 more information, overrides of auto-decided cases.

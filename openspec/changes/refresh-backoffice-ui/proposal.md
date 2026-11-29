@@ -94,7 +94,7 @@ U3, R1) passing with its current copy.
   - the case header, stepper and next-action card
   - keyboard-usable selects
   - getting-started help
-  - loading and error screens
+  - loading and error screens, and the "Page not found" page
   - the Run decision confirmation
 
 ### Modified Capabilities
@@ -106,6 +106,10 @@ U3, R1) passing with its current copy.
 - `platform-health`: the sign-in page shows the API status only when the
   API is unreachable (A-62, decided by Nathalia during apply); AC P1
   reworded to match. The unreachable behaviour is unchanged.
+- `case-lifecycle` (amendment): the case-view requirement names the
+  referral part the API already returns (referral-approval spec). No behaviour change.
+- `api-errors` (amendment): a 503 raised on purpose is logged as a warning
+  without a stack trace; error lines carry no error message.
 - `simulated-providers`: the U3 console scenario says the controls are
   opened "from the header". They are now opened from the sidebar's Demo tools
   group. The behaviour (labelled simulated, five simulators, mode changes
@@ -113,18 +117,20 @@ U3, R1) passing with its current copy.
 
 ## Impact
 
-- **Code**: `apps/backoffice` only.
+- **Code**: `apps/backoffice`, plus the amendment's API log level and test
+  timer.
   - `src/app/globals.css`, `src/app/layout.tsx`, `src/components/**` (new
     `ui/` and `shell/`).
   - Every page under `src/app/**`.
   - `src/lib/` gains presentation helpers (status tones, history action
     labels, display-only score bands, time formatting).
-- **No change** to `apps/api`, `packages/contracts`, migrations or
-  seeds. `git diff apps/api packages` stays empty.
+- **No change** to `packages/contracts`, migrations or seeds. The only
+  `apps/api` changes are the amendment's log level, the moved stack helper and test timer (below);
+  no endpoint, rule or response changes.
 - **Dependencies** (backoffice only): `lucide-react` and three Fontsource
   font packages, self-hosted from `node_modules`, so neither the build nor
   the browser calls Google.
-- **Tests**: every existing UI test keeps every assertion. Exactly five
+- **Tests**: every existing test keeps every assertion. Exactly six
   existing tests are edited, each without weakening it:
   1. `simulator-controls.test.tsx` picks a mode by opening the combobox and
      clicking the option, instead of `fireEvent.change`. It still finds five
@@ -135,6 +141,8 @@ U3, R1) passing with its current copy.
      instead of the removed `AppHeader`.
   5. `case-detail.test.tsx` clicks Confirm after "Run decision", because
      that action now asks first (U1).
+  6. `provider-gateway.spec.ts` clears its 1.5 s fallback timer after the
+     race (amendment); assertions unchanged.
 
   New component and scenario tests are added.
 - **ADR rules relied on.**
@@ -144,6 +152,41 @@ U3, R1) passing with its current copy.
   - ADR-001 R1, R5: money is shown from integer centavos through the
     existing `formatPesos`; the UI does no money arithmetic beyond summing
     centavos for a KPI tile.
+
+## Amendment before review (2026-11-29)
+
+Requested by Nathalia after apply, before `/spec-review`:
+
+- **A designed "Page not found" page.** An unknown address (`/foo`, or an
+  unknown queue name such as `/queues/foo`) shows a page in the console's
+  style with a way back to the user's work, instead of the framework's
+  default 404 (staff-console, new requirement; U2).
+- **No global "Synthetic data only" footer** in the sidebar. U3 stays met
+  by the labels where simulated data appears: the applicant picker, the
+  simulated borrower panel, the loan account and disbursement, and the
+  simulator controls (A-64).
+- **Known gaps from PRs #4 and #5** that are small enough to close here:
+  - PR #4 known issue 7: an expected e-signature 503 is logged by the
+    problem-details filter at error level with a stack trace. A 503 the
+    code raises on purpose is logged as one warn line without a stack;
+    other errors keep the error line and stack, without the error's
+    message (api-errors, new requirement; P3).
+  - PR #5 known issue 5: the `case-lifecycle` case-view requirement does
+    not list the referral part. It is restated, shorter, so it fits
+    strict validation (case-lifecycle, modified).
+  - PR #5 known issue 6: the `work-queues` Purpose still says later
+    changes fill the queues. The archive keeps an existing Purpose, so the
+    main spec's Purpose is edited directly by a task.
+  - PR #4/#5 known issue: `provider-gateway.spec.ts` leaves a 1.5 s timer
+    running after its race resolves. The test clears it; its assertions
+    are unchanged.
+- **Docs:** domain.md §11 lists staff user administration and
+  self-registration as deferred (accounts are seeded; in production IT
+  provisions them, with SSO).
+
+Not in this amendment: letting the officer re-run a decision after a
+provider outage (PR #5 known issue 1, A-45). It changes API behaviour and
+needs its own change.
 
 ## Out of scope
 
