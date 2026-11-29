@@ -43,13 +43,14 @@ const DECISION: DecisionView = {
   rulesetVersion: 'ruleset-v1',
   scorecardVersion: 'scorecard-v1',
   decidedAt: '2026-11-28T07:00:01.000Z',
+  replay: { identical: true },
   simulated: true,
 };
 const JOEL_REASONS = [
   { code: 'SCORE_GREY_ZONE', label: 'Credit score is in the 600 to 699 review band' },
   { code: 'THIN_FILE', label: 'Thin bureau file: too little credit history to score confidently' },
 ];
-const REFERRAL: ReferralView = { automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED', amountCentavos: 20_000_000, tenorMonths: 36 }, approvableGrade: true, recommendation: null, decision: null };
+const REFERRAL: ReferralView = { automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED', amountCentavos: 20_000_000, tenorMonths: 36 }, approvableGrade: true, canDecideAgain: false, recommendation: null, decision: null };
 
 const MARIA_APPROVED: CaseView = { ...APPROVED_CASE, decision: DECISION };
 const JOEL_REFERRED: CaseView = {
@@ -337,6 +338,37 @@ describe('case page: location and versions', () => {
     expect(card.textContent).toContain('ruleset-v2');
     expect(card.textContent).toContain('scorecard-v2');
     expect(card.textContent).not.toMatch(/v1\b/);
+  });
+
+  it('D8: the decision card shows an identical replay', async () => {
+    await open(MARIA_APPROVED, PAOLO);
+    const check = screen.getByTestId('replay-check');
+    expect(check.textContent).toContain('Replay check: identical');
+    expect(check.textContent).toContain('ruleset-v1 · scorecard-v1');
+    expect(check.querySelector('[data-tone]')?.getAttribute('data-tone')).toBe('ok');
+  });
+
+  it('D8: the decision card warns when a replay differs', async () => {
+    await open({ ...MARIA_APPROVED, decision: { ...DECISION, replay: { identical: false } } }, PAOLO);
+    const check = screen.getByTestId('replay-check');
+    expect(check.textContent).toContain('does not match');
+    expect(check.querySelector('[data-tone]')?.getAttribute('data-tone')).toBe('bad');
+  });
+
+  it('D8: the decision card lists an earlier decision', async () => {
+    const earlier = {
+      outcome: 'REFERRED' as const,
+      reasons: [{ code: 'BUREAU_UNAVAILABLE', label: 'Credit bureau unavailable: the case needs manual review' }],
+      rulesetVersion: 'ruleset-v1',
+      scorecardVersion: 'scorecard-v1',
+      decidedAt: '2026-11-28T06:00:00.000Z',
+    };
+    await open({ ...MARIA_APPROVED, earlierDecisions: [earlier] }, PAOLO);
+    const rows = screen.getAllByTestId('earlier-decision');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('Referred');
+    expect(rows[0].textContent).toContain('Credit bureau unavailable');
+    expect(rows[0].querySelector('time')).not.toBeNull();
   });
 
   it('V1: the console shows the provider data, labelled simulated', async () => {

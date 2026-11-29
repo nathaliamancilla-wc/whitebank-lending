@@ -45,7 +45,7 @@ export class OffersService {
     await this.ds.transaction(async (m) => {
       const c = await this.transitions.lock(m, caseId);
       if (c.status !== 'APPROVED') throw new ConflictException(NOT_AWAITING_BORROWER_DETAIL);
-      const decision = await m.findOne(DecisionRecord, { where: { caseId }, order: { decidedAt: 'DESC' } });
+      const decision = await m.findOne(DecisionRecord, { where: { caseId }, order: { decidedAt: 'DESC', id: 'DESC' } });
       const referral = await m.findOne(ReferralDecision, { where: { caseId } });
       const terms = offerTermsFor(c, decision, referral);
       if (!terms) throw new ConflictException(NOT_AWAITING_BORROWER_DETAIL);

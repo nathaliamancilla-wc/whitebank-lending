@@ -68,7 +68,7 @@ export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer
             />
           </Card>
 
-          <DecisionCard decision={c.decision}>
+          <DecisionCard decision={c.decision} earlier={c.earlierDecisions}>
             <div className="flex flex-col items-start gap-3 rounded-field border border-dashed border-slate-300 px-4 py-4 text-[13.5px] text-slate-600">
               <p>Not decided yet.</p>
               {/* The creating officer only (the same condition as nextStepFor); others, the testing account included, see none. The API checks again (A-54). */}

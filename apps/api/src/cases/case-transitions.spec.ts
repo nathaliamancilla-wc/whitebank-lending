@@ -1,5 +1,5 @@
 import { CASE_STATUSES, type CaseStatus } from './case-status';
-import { CASE_TRANSITIONS, isAllowedTransition } from './case-transitions';
+import { CASE_TRANSITIONS, isAllowedTransition, RERUN_TRANSITIONS } from './case-transitions';
 
 /** docs/domain.md §9, written out edge by edge so a change to the table must change this list too. */
 const EXPECTED_EDGES: [CaseStatus, CaseStatus][] = [
@@ -40,5 +40,25 @@ describe('case transitions', () => {
         expect(isAllowedTransition(from, to)).toBe(allowed.has(`${from}->${to}`));
       }
     }
+  });
+
+  it('B7: a referred case moves to a decision only by deciding again', () => {
+    const rerun: [string, CaseStatus][] = [
+      ['DECISION_RERUN_AUTO_APPROVED', 'APPROVED'],
+      ['DECISION_RERUN_AUTO_DECLINED', 'AUTO_DECLINED'],
+      ['DECISION_RERUN_REFERRED', 'REFERRED'],
+    ];
+    for (const [action, to] of rerun) {
+      expect(isAllowedTransition('REFERRED', to, action)).toBe(true);
+      expect(isAllowedTransition('REFERRED', to)).toBe(false);
+      expect(isAllowedTransition('REFERRED', to, 'DECISION_AUTO_APPROVED')).toBe(false);
+    }
+    // An action may only use its own target, and only from REFERRED.
+    expect(isAllowedTransition('REFERRED', 'AUTO_DECLINED', 'DECISION_RERUN_AUTO_APPROVED')).toBe(false);
+    expect(isAllowedTransition('SUBMITTED', 'APPROVED', 'DECISION_RERUN_AUTO_APPROVED')).toBe(true); // a listed edge anyway
+    expect(isAllowedTransition('PENDING_APPROVAL', 'REFERRED', 'DECISION_RERUN_REFERRED')).toBe(false);
+    expect(isAllowedTransition('REFERRED', 'SIGNED', 'DECISION_RERUN_AUTO_APPROVED')).toBe(false);
+    expect(isAllowedTransition('REFERRED', 'APPROVED', 'toString')).toBe(false);
+    expect(Object.keys(RERUN_TRANSITIONS)).toEqual(['REFERRED']);
   });
 });

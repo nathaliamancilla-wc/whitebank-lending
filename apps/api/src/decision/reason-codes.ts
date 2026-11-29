@@ -29,6 +29,9 @@ export type ReasonCode = keyof typeof REASON_LABELS;
 
 export const REASON_CODES = Object.keys(REASON_LABELS) as ReasonCode[];
 
+/** The codes a provider failure adds (docs/domain.md §5.4). A referral carrying one can be decided again (X3, A-79). */
+export const PROVIDER_UNAVAILABLE_CODES: readonly ReasonCode[] = ['BUREAU_UNAVAILABLE', 'AML_UNAVAILABLE', 'CORE_UNAVAILABLE'];
+
 export function reasonLabel(code: ReasonCode): string {
   return REASON_LABELS[code];
 }

@@ -21,6 +21,22 @@ export const CASE_TRANSITIONS: Readonly<Record<CaseStatus, readonly CaseStatus[]
   DISBURSED: [],
 };
 
-export function isAllowedTransition(from: CaseStatus, to: CaseStatus): boolean {
-  return CASE_TRANSITIONS[from].includes(to);
+/**
+ * Moves allowed only with their own action: deciding an outage referral again
+ * (X3, close-audit-gaps design D4). Kept out of CASE_TRANSITIONS so a stale
+ * caller that meant another move can never use them.
+ */
+export const RERUN_TRANSITIONS: Readonly<Partial<Record<CaseStatus, Readonly<Record<string, CaseStatus>>>>> = {
+  REFERRED: {
+    DECISION_RERUN_AUTO_APPROVED: 'APPROVED',
+    DECISION_RERUN_AUTO_DECLINED: 'AUTO_DECLINED',
+    DECISION_RERUN_REFERRED: 'REFERRED',
+  },
+};
+
+/** True when `from → to` is in docs/domain.md §9, or is a decide-again move made with its own action. */
+export function isAllowedTransition(from: CaseStatus, to: CaseStatus, action?: string): boolean {
+  if (CASE_TRANSITIONS[from].includes(to)) return true;
+  const gated = RERUN_TRANSITIONS[from];
+  return action !== undefined && gated !== undefined && Object.hasOwn(gated, action) && gated[action] === to;
 }

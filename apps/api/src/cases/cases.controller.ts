@@ -61,6 +61,14 @@ export class CasesController {
     return this.cases.runDecision(id, actor, this.trace(req));
   }
 
+  /** Decide an outage referral again (X3, A-79). Creating officer only; 409 unless eligible. */
+  @Post(':id/decision/rerun')
+  @Roles('LOAN_OFFICER')
+  @HttpCode(200)
+  redecide(@Param('id', caseIdPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() req: RequestWithId): Promise<CaseView> {
+    return this.cases.redecide(id, actor, this.trace(req));
+  }
+
   private trace(req: RequestWithId) {
     return traceOf(req);
   }

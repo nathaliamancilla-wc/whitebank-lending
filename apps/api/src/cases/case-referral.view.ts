@@ -7,6 +7,7 @@ import { OVERRIDE_REASON_LABELS, type OverrideReasonCode, type RecommendationKin
 import { Recommendation } from '../referrals/recommendation.entity';
 import { ReferralDecision } from '../referrals/referral-decision.entity';
 import type { StaffUser } from '../users/staff-user.entity';
+import { canDecideAgain } from './case-decision.service';
 import type { LoanCase } from './loan-case.entity';
 
 type Person = { id: string; displayName: string };
@@ -26,6 +27,8 @@ export interface ReferralView {
   };
   /** Whether the decision's grade is A–C; otherwise the case can only be declined (A-45). */
   approvableGrade: boolean;
+  /** Whether the creating officer may decide this outage referral again (X3, A-79); the API checks it again. */
+  canDecideAgain: boolean;
   recommendation: {
     kind: RecommendationKind;
     amountCentavos: number | null;
@@ -72,6 +75,7 @@ export async function loadReferralPart(m: EntityManager, c: LoanCase, decision: 
       tenorMonths: c.tenorMonths,
     },
     approvableGrade: isApprovableGrade(decision.grade),
+    canDecideAgain: canDecideAgain(c.status, decision.reasonCodes, rec !== null),
     recommendation: rec
       ? {
           kind: rec.kind,

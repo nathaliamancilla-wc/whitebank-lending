@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card';
 import { DateTime } from '@/components/ui/format';
 import { GradeBadge } from '@/components/ui/grade-badge';
 import { OutcomePill, Pill } from '@/components/ui/pill';
-import { type DecisionView, providerFacts, SIMULATED_PROVIDER_LABEL } from '@/lib/cases';
+import { type DecisionView, type EarlierDecisionView, providerFacts, SIMULATED_PROVIDER_LABEL } from '@/lib/cases';
 import { bandsApplyTo, SCORE_BAND_SEGMENTS, SCORE_MAX, SCORE_MIN, scorePosition } from '@/lib/score-bands';
 import { OUTCOME_TONE } from '@/lib/status-tone';
 
@@ -98,12 +98,48 @@ function ScoreCard({ d }: { d: DecisionView }) {
   );
 }
 
+/** Whether the stored inputs replay to the stored result with the stored versions (D8, close-audit-gaps D9). */
+function ReplayCheck({ d }: { d: DecisionView }) {
+  return (
+    <div data-testid="replay-check">
+      <Callout tone={d.replay.identical ? 'ok' : 'bad'}>
+        {d.replay.identical
+          ? `Replay check: identical. Re-running the stored inputs with ${d.rulesetVersion} · ${d.scorecardVersion} gives the same outcome, score, grade and reasons.`
+          : `Replay check: does not match. Re-running the stored inputs with ${d.rulesetVersion} · ${d.scorecardVersion} gives a different result. Report this case.`}
+      </Callout>
+    </div>
+  );
+}
+
+/** Decisions superseded by deciding the case again after an outage (X3), oldest first. */
+function EarlierDecisions({ earlier }: { earlier: EarlierDecisionView[] }) {
+  if (earlier.length === 0) return null;
+  return (
+    <div>
+      <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Earlier decisions</h3>
+      <ul className="flex flex-col divide-y divide-ink-800/6 rounded-field border border-ink-800/8" aria-label="Earlier decisions">
+        {earlier.map((e, i) => (
+          <li key={`${e.decidedAt}-${i}`} className="flex flex-wrap items-center gap-2 px-3 py-2 text-[13px] text-ink-800" data-testid="earlier-decision">
+            <OutcomePill outcome={e.outcome} />
+            <span className="flex-1">{e.reasons.map((r) => r.label).join(' · ') || 'No reasons'}</span>
+            <span className="text-xs text-slate-500">
+              <DateTime iso={e.decidedAt} /> · {e.rulesetVersion} · {e.scorecardVersion}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Outcome, score, reasons, rule results, provider status and provider data of the latest automated decision (D7, V1, D8). */
-export function DecisionSection({ decision: d }: { decision: DecisionView }) {
+export function DecisionSection({ decision: d, earlier = [] }: { decision: DecisionView; earlier?: EarlierDecisionView[] }) {
   const facts = providerFacts(d.providerData);
   return (
     <div className="flex flex-col gap-4" data-testid="decision">
       <OutcomeCallout d={d} />
+      <ReplayCheck d={d} />
+      <EarlierDecisions earlier={earlier} />
       <ScoreCard d={d} />
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {(
@@ -181,10 +217,18 @@ export function DecisionSection({ decision: d }: { decision: DecisionView }) {
  * rule set and scorecard versions stored on the decision record (ADR-004;
  * design D17), never a fixed version.
  */
-export function DecisionCard({ decision, children }: { decision: DecisionView | null; children?: React.ReactNode }) {
+export function DecisionCard({
+  decision,
+  earlier = [],
+  children,
+}: {
+  decision: DecisionView | null;
+  earlier?: EarlierDecisionView[];
+  children?: React.ReactNode;
+}) {
   return (
     <Card id="decision" title="Decision" tag={decision ? `Automated · ${decision.rulesetVersion} · ${decision.scorecardVersion}` : undefined}>
-      {decision ? <DecisionSection decision={decision} /> : children}
+      {decision ? <DecisionSection decision={decision} earlier={earlier} /> : children}
     </Card>
   );
 }

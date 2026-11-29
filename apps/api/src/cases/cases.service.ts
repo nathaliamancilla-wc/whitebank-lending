@@ -16,7 +16,7 @@ import { loadReferralPart, type ReferralView } from './case-referral.view';
 import { canViewCase } from './case-visibility';
 import { CASE_NOT_FOUND_DETAIL, CaseTransitionService } from './case-transition.service';
 import { type CaseListItemView, type CaseView, formatCaseReference } from './case.view';
-import { toDecisionView } from './decision.view';
+import { toDecisionView, toEarlierDecisionView } from './decision.view';
 import type { CreateCaseDto } from './dto/create-case.dto';
 import { LoanCase } from './loan-case.entity';
 import { APPLICANT_MESSAGE, PRODUCT_CODE, PRODUCT_CONFIG_VERSION } from './product';
@@ -156,6 +156,13 @@ export class CasesService {
     return this.loadView(this.ds.manager, id);
   }
 
+  /** Decide an outage referral again (X3). Creating officer only (A-54); 409 unless eligible. */
+  async redecide(id: string, actor: Actor, trace: Trace): Promise<CaseView> {
+    await this.assertCreator(id, actor, trace);
+    await this.caseDecisions.redecide(id, actor, trace.requestId);
+    return this.loadView(this.ds.manager, id);
+  }
+
   /** The full case view as stored now (for actions in other modules, after their own visibility check). */
   view(id: string): Promise<CaseView> {
     return this.loadView(this.ds.manager, id);
@@ -193,15 +200,17 @@ export class CasesService {
   private async loadView(m: EntityManager, id: string): Promise<CaseView> {
     const c = await m.findOneOrFail(LoanCase, { where: { id }, relations: { applicant: true, creator: true } });
     const history = await m.find(CaseHistoryEntry, { where: { caseId: id }, relations: { actor: true }, order: { id: 'ASC' } });
-    const decision = await m.findOne(DecisionRecord, { where: { caseId: id }, order: { decidedAt: 'DESC' } });
-    return toCaseView(c, history, decision, await loadReferralPart(m, c, decision), await loadBookingParts(m, c, decision));
+    // Every decision, oldest first; the last is the case's decision, the rest were superseded (X3, design D7).
+    const decisions = await m.find(DecisionRecord, { where: { caseId: id }, order: { decidedAt: 'ASC', id: 'ASC' } });
+    const decision = decisions.at(-1) ?? null;
+    return toCaseView(c, history, decisions, await loadReferralPart(m, c, decision), await loadBookingParts(m, c, decision));
   }
 }
 
 export function toCaseView(
   c: LoanCase,
   history: CaseHistoryEntry[],
-  decision: DecisionRecord | null,
+  decisions: DecisionRecord[],
   referral: ReferralView | null,
   parts: CaseBookingParts,
 ): CaseView {
@@ -230,7 +239,8 @@ export function toCaseView(
         requestId: h.requestId,
       };
     }),
-    decision: decision ? toDecisionView(decision) : null,
+    decision: decisions.length > 0 ? toDecisionView(decisions[decisions.length - 1]) : null,
+    earlierDecisions: decisions.slice(0, -1).map(toEarlierDecisionView),
     referral,
     ...parts,
   };

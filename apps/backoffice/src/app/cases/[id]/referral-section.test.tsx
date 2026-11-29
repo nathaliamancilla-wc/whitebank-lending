@@ -29,6 +29,7 @@ const DECISION = (grade: string | null, reasons: { code: string; label: string }
   rulesetVersion: 'ruleset-v1',
   scorecardVersion: 'scorecard-v1',
   decidedAt: '2026-11-28T07:00:00.000Z',
+  replay: { identical: true },
   simulated: true,
 });
 const JOEL_REASONS = [
@@ -38,6 +39,7 @@ const JOEL_REASONS = [
 const REFERRAL: ReferralView = {
   automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED', amountCentavos: 20_000_000, tenorMonths: 36 },
   approvableGrade: true,
+  canDecideAgain: false,
   recommendation: null,
   decision: null,
 };
@@ -86,6 +88,48 @@ const chooseDeclineCode = (label: string) => {
   fireEvent.click(screen.getByRole('option', { name: label }));
 };
 const confirmIn = () => fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button')[1]);
+
+const OUTAGE_REFERRED: CaseView = {
+  ...JOEL_REFERRED,
+  decision: { ...DECISION(null, [{ code: 'BUREAU_UNAVAILABLE', label: 'Credit bureau unavailable: the case needs manual review' }]), outcome: 'REFERRED' },
+  referral: { ...REFERRAL, approvableGrade: false, canDecideAgain: true },
+};
+
+describe('deciding an outage referral again (X3)', () => {
+  it('U1: deciding again asks first', async () => {
+    const fetchMock = okFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ReferralSection loanCase={OUTAGE_REFERRED} viewer={PAOLO} />);
+    expect(screen.getByTestId('decide-again').textContent).toContain('A provider was unavailable');
+    fireEvent.click(screen.getByRole('button', { name: 'Decide again' }));
+    expect(screen.getByRole('dialog').textContent).toContain('Decide this case again?');
+    expect(fetchMock).not.toHaveBeenCalled();
+    confirmIn();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(`/api/cases/${OUTAGE_REFERRED.id}/decision/rerun`);
+  });
+
+  it('U1: cancelling decide again changes nothing', () => {
+    const fetchMock = okFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ReferralSection loanCase={OUTAGE_REFERRED} viewer={PAOLO} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Decide again' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('R4: only the creating officer sees Decide again', () => {
+    render(<ReferralSection loanCase={OUTAGE_REFERRED} viewer={RINA} />);
+    expect(screen.queryByRole('button', { name: 'Decide again' })).toBeNull();
+    cleanup();
+    render(<ReferralSection loanCase={OUTAGE_REFERRED} viewer={ANDREA} />);
+    expect(screen.queryByRole('button', { name: 'Decide again' })).toBeNull();
+    cleanup();
+    render(<ReferralSection loanCase={{ ...OUTAGE_REFERRED, referral: { ...OUTAGE_REFERRED.referral!, canDecideAgain: false } }} viewer={PAOLO} />);
+    expect(screen.queryByRole('button', { name: 'Decide again' })).toBeNull();
+  });
+});
 
 describe('referral review section', () => {
   it('V1: console shows the referral trigger and the recommendation form', () => {
