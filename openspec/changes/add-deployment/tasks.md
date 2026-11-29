@@ -2,13 +2,13 @@
 
 ## 1. Code and config
 
-- [ ] 1.1 `apps/api/src/main.ts`: listen on `API_PORT ?? PORT ?? 4000` (D3).
+- [x] 1.1 `apps/api/src/main.ts`: listen on `API_PORT ?? PORT ?? 4000` (D3).
   Typecheck and the existing tests stay green. In the same commit, the
   README Deployment section names the `PORT` fallback and drops the stale
   `NODE_ENV=production` variable, `API_PORT` and seed-once lines (AGENTS.md
   step 6). No new test: the live walk proves the fallback (noted in the
   evidence log).
-- [ ] 1.2 Add `railway.json` (D2).
+- [x] 1.2 Add `railway.json` (D2).
 
 ## 2. Provision and deploy (Nathalia's accounts, through the connectors or CLIs)
 
