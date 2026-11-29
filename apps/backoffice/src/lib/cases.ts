@@ -279,6 +279,16 @@ export const OVERRIDE_REASON_OPTIONS = [
   { code: 'OTHER', label: 'Other (see rationale)' },
 ] as const;
 
+/** The approver's decline reason codes (docs/domain.md §6, A-72). The API returns the stored label with each decline. */
+export const DECLINE_REASON_OPTIONS = [
+  { code: 'CAPACITY_TO_REPAY', label: 'Income does not support the repayments' },
+  { code: 'CREDIT_HISTORY', label: 'Credit history does not meet policy' },
+  { code: 'INSUFFICIENT_INFORMATION', label: 'Not enough verified information to approve' },
+  { code: 'OUTSIDE_POLICY', label: 'Outside lending policy' },
+  { code: 'OTHER', label: 'Other (see reason)' },
+] as const;
+export type DeclineReasonCode = (typeof DECLINE_REASON_OPTIONS)[number]['code'];
+
 /** The referral part of a case (referral-approval spec). Money in integer centavos. */
 export interface ReferralView {
   automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED'; amountCentavos: number; tenorMonths: number };
@@ -298,6 +308,9 @@ export interface ReferralView {
     tenorMonths: number | null;
     grade: string | null;
     reason: string | null;
+    /** A decline's reason code and label (A-72); null for approvals and older declines. */
+    reasonCode: string | null;
+    reasonLabel: string | null;
     decidedBy: Person;
     decidedAt: string;
   } | null;

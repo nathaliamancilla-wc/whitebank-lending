@@ -395,10 +395,15 @@ describe('approval and decline', () => {
 
   it("V3: Rina confirms an officer's decline", async () => {
     const id = await pendingApproval(app, paolo, referredJoel(app, paolo), DECLINE_REC);
-    const c = ok(await declineReferral(app, rina, id, '  Agree: income does not support the loan '));
+    const c = ok(await declineReferral(app, rina, id, '  Agree: income does not support the loan ', 'CAPACITY_TO_REPAY'));
     expect(c.status).toBe('DECLINED');
     expect(c.referral.decision).toEqual(
-      expect.objectContaining({ outcome: 'DECLINED', reason: 'Agree: income does not support the loan', amountCentavos: null, grade: null, decidedBy: expect.objectContaining({ displayName: 'Rina Aquino' }) }),
+      expect.objectContaining({
+        outcome: 'DECLINED',
+        reason: 'Agree: income does not support the loan',
+        reasonCode: 'CAPACITY_TO_REPAY',
+        reasonLabel: 'Income does not support the repayments',
+        amountCentavos: null, grade: null, decidedBy: expect.objectContaining({ displayName: 'Rina Aquino' }) }),
     );
     expect(c.history[c.history.length - 1]).toEqual(expect.objectContaining({ action: 'REFERRAL_DECLINED', fromStatus: 'PENDING_APPROVAL', toStatus: 'DECLINED' }));
     expect(c.offer).toBeNull();
@@ -413,6 +418,14 @@ describe('approval and decline', () => {
     const id = await pendingApproval(app, paolo, referredJoel(app, paolo));
     const before = await state(id);
     for (const reason of [undefined, '    ', 'x'.repeat(501)]) expect(errorFields(await declineReferral(app, rina, id, reason))).toEqual(['reason']);
+    expect(await state(id)).toEqual(before);
+  });
+
+  it('V3: a decline needs a known reason code', async () => {
+    const id = await pendingApproval(app, paolo, referredJoel(app, paolo));
+    const before = await state(id);
+    expect(errorFields(await post(app, rina, `/cases/${id}/referral/decline`, { reason: 'Income does not support the loan' }))).toEqual(['reasonCode']);
+    expect(errorFields(await declineReferral(app, rina, id, 'Income does not support the loan', 'NOT_A_CODE'))).toEqual(['reasonCode']);
     expect(await state(id)).toEqual(before);
   });
 
@@ -489,7 +502,7 @@ describe('approval and decline', () => {
     const form = await request(app.getHttpServer()).post(`/cases/${id}/referral/approval`).set('Cookie', rina).type('form').send('x=1');
     expectProblem(form, 415);
     expect(errorFields(await post(app, rina, `/cases/${id}/referral/approval`, { amountCentavos: 100 }))).toEqual(['amountCentavos']);
-    expect(errorFields(await post(app, rina, `/cases/${id}/referral/decline`, { reason: 'No', decidedBy: 'jose.santos' }))).toEqual(['decidedBy']);
+    expect(errorFields(await post(app, rina, `/cases/${id}/referral/decline`, { reasonCode: 'OTHER', reason: 'No', decidedBy: 'jose.santos' }))).toEqual(['decidedBy']);
     expect(await state(id)).toEqual(before);
   });
 

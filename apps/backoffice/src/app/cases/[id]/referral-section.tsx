@@ -61,7 +61,7 @@ export function ReferralSection({ loanCase: c, viewer }: { loanCase: CaseView; v
             <Callout tone={r.decision.outcome === 'APPROVED' ? 'ok' : 'bad'}>
               {r.decision.outcome === 'APPROVED'
                 ? `Approved by ${r.decision.decidedBy.displayName}, ${formatDateTime(r.decision.decidedAt)}.`
-                : `Declined by ${r.decision.decidedBy.displayName}, ${formatDateTime(r.decision.decidedAt)}: “${r.decision.reason}”.`}
+                : `Declined by ${r.decision.decidedBy.displayName}, ${formatDateTime(r.decision.decidedAt)}${r.decision.reasonLabel ? ` (${r.decision.reasonLabel})` : ''}: “${r.decision.reason}”.`}
             </Callout>
           </div>
         )}

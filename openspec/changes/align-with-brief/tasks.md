@@ -32,22 +32,22 @@
 
 ## 2. Approver decline reason code (D2)
 
-- [ ] 2.1 Add `referrals/decline-reasons.ts` (codes and labels). Add
+- [x] 2.1 Add `referrals/decline-reasons.ts` (codes and labels). Add
   `reasonCode` to `ReferralDecision`, `DeclineReferralDto` (`@IsIn`, message
   "Choose a reason code for this decline.") and the referral view's
   `decision` (`reasonCode`, `reasonLabel`). Mirror the types and options in
   `lib/cases.ts`.
-- [ ] 2.2 Add migration `AddReferralDeclineReasonCode` (D2 SQL, `down` in
+- [x] 2.2 Add migration `AddReferralDeclineReasonCode` (D2 SQL, `down` in
   reverse order) and register it in the migration list.
-- [ ] 2.3 The service stores the code when declining.
-- [ ] 2.4 Console `approval-actions.tsx`:
+- [x] 2.3 The service stores the code when declining.
+- [x] 2.4 Console `approval-actions.tsx`:
   - a react-hook-form form with a Zod schema, holding the Select and the
     reason;
   - "Decline" disabled until the form is valid;
   - sends `{ reasonCode, reason }`.
 
   The referral section shows the decline code's label.
-- [ ] 2.5 Tests:
+- [x] 2.5 Tests:
   - update the e2e decline helper and direct calls (plumbing);
   - V3 "Rina confirms an officer's decline" asserts the code and label;
   - new e2e `V3: a decline needs a known reason code`;

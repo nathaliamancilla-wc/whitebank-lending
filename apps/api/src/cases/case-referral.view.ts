@@ -2,6 +2,7 @@ import type { EntityManager } from 'typeorm';
 import type { DecisionRecord } from '../decision/decision-record.entity';
 import type { Grade } from '../decision/scorecard-v1';
 import { isApprovableGrade } from '../referrals/approval-rule';
+import { DECLINE_REASON_LABELS, type DeclineReasonCode } from '../referrals/decline-reasons';
 import { OVERRIDE_REASON_LABELS, type OverrideReasonCode, type RecommendationKind } from '../referrals/override-reasons';
 import { Recommendation } from '../referrals/recommendation.entity';
 import { ReferralDecision } from '../referrals/referral-decision.entity';
@@ -40,6 +41,9 @@ export interface ReferralView {
     tenorMonths: number | null;
     grade: Grade | null;
     reason: string | null;
+    /** A decline's reason code and label (A-72); null for approvals and older declines. */
+    reasonCode: DeclineReasonCode | null;
+    reasonLabel: string | null;
     decidedBy: Person;
     decidedAt: string;
   } | null;
@@ -91,6 +95,8 @@ export async function loadReferralPart(m: EntityManager, c: LoanCase, decision: 
           tenorMonths: dec.tenorMonths,
           grade: dec.grade,
           reason: dec.reason,
+          reasonCode: dec.reasonCode,
+          reasonLabel: dec.reasonCode ? DECLINE_REASON_LABELS[dec.reasonCode] : null,
           decidedBy: person(dec.decider),
           decidedAt: dec.decidedAt.toISOString(),
         }

@@ -199,7 +199,7 @@ describe('case page: statuses, outcome and pipeline', () => {
     const declined: CaseView = {
       ...MARIA_PENDING,
       status: 'DECLINED',
-      referral: { ...MARIA_PENDING.referral!, decision: { outcome: 'DECLINED', amountCentavos: null, tenorMonths: null, grade: null, reason: 'Too large', decidedBy: { id: RINA.id, displayName: 'Rina Aquino' }, decidedAt: '2026-11-28T08:00:00.000Z' } },
+      referral: { ...MARIA_PENDING.referral!, decision: { outcome: 'DECLINED', amountCentavos: null, tenorMonths: null, grade: null, reason: 'Too large', reasonCode: 'OUTSIDE_POLICY', reasonLabel: 'Outside lending policy', decidedBy: { id: RINA.id, displayName: 'Rina Aquino' }, decidedAt: '2026-11-28T08:00:00.000Z' } },
     };
     await open(declined, APPROVER_RINA);
     expect(stage('Approval').getAttribute('data-state')).toBe('stopped');
@@ -242,7 +242,7 @@ describe('case page: next action', () => {
       status: 'APPROVED',
       offer: APPROVED_CASE.offer,
       bookingChecklist: APPROVED_CASE.bookingChecklist,
-      referral: { ...MARIA_PENDING.referral!, decision: { outcome: 'APPROVED', amountCentavos: 40_000_000, tenorMonths: 24, grade: 'B', reason: null, decidedBy: { id: RINA.id, displayName: 'Rina Aquino' }, decidedAt: '2026-11-28T08:00:00.000Z' } },
+      referral: { ...MARIA_PENDING.referral!, decision: { outcome: 'APPROVED', amountCentavos: 40_000_000, tenorMonths: 24, grade: 'B', reason: null, reasonCode: null, reasonLabel: null, decidedBy: { id: RINA.id, displayName: 'Rina Aquino' }, decidedAt: '2026-11-28T08:00:00.000Z' } },
     };
     await open(approvedByRina, APPROVER_RINA);
     expect(nextAction().textContent).toContain('No action for your role at this stage.');

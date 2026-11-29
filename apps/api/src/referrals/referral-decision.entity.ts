@@ -1,6 +1,7 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { centavosTransformer } from '../database/centavos.transformer';
 import type { Grade } from '../decision/scorecard-v1';
+import { DECLINE_REASON_CODES, type DeclineReasonCode } from './decline-reasons';
 import { StaffUser } from '../users/staff-user.entity';
 
 export const REFERRAL_OUTCOMES = ['APPROVED', 'DECLINED'] as const;
@@ -11,7 +12,8 @@ export type ReferralOutcome = (typeof REFERRAL_OUTCOMES)[number];
  * D2). Append-only, one per case. The database refuses a decider who is the
  * recommender and copies of case or recommender that differ from the
  * recommendation's (composite foreign key). An approval stores the approved
- * amount, tenor and grade the offer uses (A-56); a decline stores its reason.
+ * amount, tenor and grade the offer uses (A-56); a decline stores its reason
+ * code (A-72) and reason.
  */
 @Entity({ name: 'referral_decision' })
 export class ReferralDecision {
@@ -64,6 +66,17 @@ export class ReferralDecision {
 
   @Column({ type: 'text', nullable: true, update: false })
   reason: string | null;
+
+  /** A decline's reason code (A-72); null for approvals and for declines stored before it existed. */
+  @Column({
+    name: 'reason_code',
+    type: 'enum',
+    enum: DECLINE_REASON_CODES,
+    enumName: 'decline_reason',
+    nullable: true,
+    update: false,
+  })
+  reasonCode: DeclineReasonCode | null;
 
   @Column({ name: 'request_id', type: 'varchar', length: 64, update: false })
   requestId: string;

@@ -80,6 +80,11 @@ const chooseReason = (label: string) => {
   fireEvent.click(screen.getByLabelText('Override reason'));
   fireEvent.click(screen.getByRole('option', { name: label }));
 };
+/** Picks a decline reason code in the Decline reason combobox. */
+const chooseDeclineCode = (label: string) => {
+  fireEvent.click(screen.getByLabelText('Decline reason'));
+  fireEvent.click(screen.getByRole('option', { name: label }));
+};
 const confirmIn = () => fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button')[1]);
 
 describe('referral review section', () => {
@@ -205,6 +210,9 @@ describe('approver actions', () => {
     render(<ReferralSection loanCase={MARIA_PENDING} viewer={JOSE} />);
     const decline = screen.getByRole('button', { name: 'Decline' }) as HTMLButtonElement;
     expect(decline.disabled).toBe(true);
+    // A-72: the code is required too; with it chosen, the reason is what is still missing.
+    chooseDeclineCode('Outside lending policy');
+    expect(decline.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Reason for declining'), { target: { value: 'Too large for this applicant' } });
     expect(decline.disabled).toBe(false);
     fireEvent.click(decline);
@@ -212,6 +220,50 @@ describe('approver actions', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`/api/cases/${MARIA_PENDING.id}/referral/decline`);
-    expect(JSON.parse(init.body as string)).toEqual({ reason: 'Too large for this applicant' });
+    expect(JSON.parse(init.body as string)).toEqual({ reasonCode: 'OUTSIDE_POLICY', reason: 'Too large for this applicant' });
+  });
+
+  it('U1: declining needs a reason code and a reason before its dialog sends', async () => {
+    const fetchMock = okFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
+    const decline = screen.getByRole('button', { name: 'Decline' }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText('Reason for declining'), { target: { value: 'Agree: income does not support the loan' } });
+    expect(decline.disabled).toBe(true);
+    chooseDeclineCode('Income does not support the repayments');
+    expect(decline.disabled).toBe(false);
+    fireEvent.click(decline);
+    expect(fetchMock).not.toHaveBeenCalled();
+    confirmIn();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ reasonCode: 'CAPACITY_TO_REPAY', reason: 'Agree: income does not support the loan' });
+  });
+
+  it("V3: a declined case shows the approver's reason code label and reason", () => {
+    const declined: CaseView = {
+      ...MARIA_PENDING,
+      status: 'DECLINED',
+      referral: {
+        ...MARIA_PENDING.referral!,
+        decision: {
+          outcome: 'DECLINED',
+          amountCentavos: null,
+          tenorMonths: null,
+          grade: null,
+          reason: 'Agree: income does not support the loan',
+          reasonCode: 'CAPACITY_TO_REPAY',
+          reasonLabel: 'Income does not support the repayments',
+          decidedBy: { id: 'u-rina', displayName: 'Rina Aquino' },
+          decidedAt: '2026-11-28T08:00:00.000Z',
+        },
+      },
+    };
+    render(<ReferralSection loanCase={declined} viewer={APPROVER_RINA} />);
+    const text = screen.getByTestId('referral-decision').textContent ?? '';
+    expect(text).toContain('Declined by Rina Aquino');
+    expect(text).toContain('(Income does not support the repayments)');
+    expect(text).toContain('“Agree: income does not support the loan”');
   });
 });

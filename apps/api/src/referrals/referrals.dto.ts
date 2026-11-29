@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsInt, IsOptional, IsString, Matches } from 'class-validator';
 import { MaxCodePoints, Trimmed } from '../common/text-input';
+import { DECLINE_REASON_CODE_MESSAGE, DECLINE_REASON_CODES, type DeclineReasonCode } from './decline-reasons';
 import {
   COUNTER_AMOUNT_MESSAGE,
   COUNTER_TENOR_MESSAGE,
@@ -52,8 +53,15 @@ export class RecommendationDto {
   rationale?: string | null;
 }
 
-/** `POST /cases/:id/referral/decline` (A-52): a reason of 1 to 500 characters after trimming (design D13). */
+/**
+ * `POST /cases/:id/referral/decline`: a decline reason code (A-72) and a
+ * reason of 1 to 500 characters after trimming (A-52, design D13).
+ */
 export class DeclineReferralDto {
+  @ApiProperty({ enum: DECLINE_REASON_CODES })
+  @IsIn(DECLINE_REASON_CODES, { message: DECLINE_REASON_CODE_MESSAGE })
+  reasonCode: DeclineReasonCode;
+
   @ApiProperty({ maxLength: 500 })
   @Trimmed()
   @IsString({ message: DECLINE_REASON_MESSAGE })

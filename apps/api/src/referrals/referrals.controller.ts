@@ -56,6 +56,6 @@ export class ReferralsController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() req: RequestWithId,
   ): Promise<CaseView> {
-    return this.referrals.decline(id, body.reason, actor, traceOf(req));
+    return this.referrals.decline(id, { reasonCode: body.reasonCode, reason: body.reason }, actor, traceOf(req));
   }
 }
