@@ -85,7 +85,7 @@ a session gets 401.
 #### Scenario: U3 console simulator controls are labelled simulated
 
 - **GIVEN** any signed-in user in the console
-- **WHEN** they open "Simulator controls" from the header
+- **WHEN** they open "Simulator controls" from the Demo tools group of the menu
 - **THEN** the page states the services are simulated, lists the five simulators with their current mode, and changing a mode updates it at the API
 
 ### Requirement: The simulated core books loans and calculates their schedule

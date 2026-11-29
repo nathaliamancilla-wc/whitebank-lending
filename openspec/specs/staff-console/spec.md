@@ -1,0 +1,333 @@
+# staff-console Specification
+
+## Purpose
+
+What the staff console's shell and shared presentation guarantee to bank
+staff: role-scoped navigation, readable statuses, a case page that shows where
+a case is and what the viewer can do next, and controls usable by keyboard.
+Every rule stays enforced in the API; the console only presents it.
+
+## Requirements
+
+### Requirement: Navigation shows only the signed-in role's work
+
+Every signed-in console page SHALL show a navigation menu with only the items
+the signed-in role uses, grouped by purpose. It SHALL show the user's display
+name and role, a sign-out control, and a link to Simulator controls under
+Demo tools. Hiding an item is a convenience only; the API still refuses the
+route to other roles, and the console then sends the user to their own queue.
+
+#### Scenario: R1 a loan officer sees the officer's work
+
+- **GIVEN** Paolo Tan (loan officer) is signed in
+- **WHEN** any console page loads
+- **THEN** the menu shows "Referrals" under My work, "My applications" and "New application" under Applications, and "Simulator controls" under Demo tools, with his name and the role "Loan officer"
+
+#### Scenario: R1 an approver sees only the approvals queue
+
+- **GIVEN** Rina Aquino (approver) is signed in
+- **WHEN** any console page loads
+- **THEN** the menu shows "Approvals" under My work and "Simulator controls" under Demo tools, and shows none of "Referrals", "My applications", "New application" or "Bookings"
+
+#### Scenario: R1 loan operations sees only the bookings queue
+
+- **GIVEN** Marco Bautista (loan operations) is signed in
+- **WHEN** any console page loads
+- **THEN** the menu shows "Bookings" under Closing & booking and "Simulator controls" under Demo tools, and shows none of the officer's or approver's items
+
+#### Scenario: R4 a hidden page is still refused by the API
+
+- **GIVEN** Rina Aquino is signed in and the menu shows no "My applications"
+- **WHEN** she opens the My applications address directly
+- **THEN** the API answers 403, she sees no applications, and the console sends her to her own approvals queue
+
+#### Scenario: R4 the New application page is refused for other roles
+
+- **GIVEN** Marco Bautista (loan operations) is signed in and the menu shows no "New application"
+- **WHEN** he opens the New application address directly
+- **THEN** the API refuses the applicant list with 403, he sees no form, and the console sends him to his own bookings queue
+
+#### Scenario: R4 another role's queue sends the user to their own
+
+- **GIVEN** Rina Aquino (approver) is signed in
+- **WHEN** she opens the referrals queue address directly
+- **THEN** the API answers 403 and the console sends her to the approvals queue; if her own queue were refused, the page would say so instead of redirecting again
+
+### Requirement: The role's queue item shows its count
+
+The menu item for the signed-in role's own queue SHALL show how many cases
+the queue holds, as returned by that queue. If the count cannot be read, the
+item SHALL still show and link to the queue, without a count and without an
+error on the page.
+
+#### Scenario: R1 the officer's referrals item shows one case
+
+- **GIVEN** Paolo Tan has exactly one referred case
+- **WHEN** any console page loads
+- **THEN** the "Referrals" menu item shows the count 1
+
+#### Scenario: U2 the menu works when the count cannot be read
+
+- **GIVEN** the queue request fails while the current user is known
+- **WHEN** a console page loads
+- **THEN** the role's queue item is shown and links to the queue, no count is shown, and the page shows no error for it
+
+### Requirement: The current location is always visible
+
+Every signed-in page SHALL mark its menu item as current and show
+breadcrumbs that lead back to the role's queue. A case page's breadcrumbs
+SHALL end with the case reference.
+
+#### Scenario: R1 a case page shows where the user is
+
+- **GIVEN** Paolo Tan opens his case PL-000001 from the referrals queue
+- **WHEN** the page loads
+- **THEN** the breadcrumbs read "My work / Referrals / PL-000001", the "Referrals" part links to the referrals queue, and no menu item other than the one for the current page is marked current
+
+### Requirement: The role's home explains itself on first use
+
+Each role's queue page SHALL show a "Getting started" card that says in plain
+language what the role does there and what to do first. The card SHALL be
+dismissible and stay dismissed in that browser. The page SHALL work the same
+when the browser keeps no storage.
+
+#### Scenario: R1 an approver dismisses getting started
+
+- **GIVEN** Rina Aquino opens the approvals queue for the first time in this browser
+- **WHEN** she dismisses the "Getting started" card and reloads the page
+- **THEN** the card is not shown again, and the queue is unchanged
+
+#### Scenario: U2 getting started without browser storage
+
+- **GIVEN** the browser refuses local storage
+- **WHEN** Paolo Tan opens the referrals queue
+- **THEN** the "Getting started" card shows, can be dismissed for the visit, and no error is shown
+
+### Requirement: Statuses and outcomes are shown with a label and a tone
+
+Every case status, decision outcome and grade the console shows SHALL carry
+its plain-language label plus a consistent tone. The tones are positive
+(approved, signed, booked, disbursed, auto-approve), pending (referred,
+pending approval, pending booking check, refer), negative (declined,
+auto-declined, offer declined, booking or disbursement failed, auto-decline)
+and informational (submitted). Colour is never the only signal.
+
+#### Scenario: D7 a referred case shows its outcome, grade and reasons
+
+- **GIVEN** Paolo Tan opens Joel Reyes's referred case
+- **WHEN** the page loads
+- **THEN** the status reads "Referred" with the pending tone, the outcome reads "Referred for review" with the pending tone, the score reads "612 (grade C)" with a grade C badge, and each reason code's label is listed
+
+#### Scenario: D7 an auto-declined case shows its reasons with the negative tone
+
+- **GIVEN** Paolo Tan's case for Ramon Cruz was auto-declined on a sanctions match
+- **WHEN** he opens it
+- **THEN** the status and outcome carry the negative tone, the score shows as not scored, and the sanctions reason label is listed
+
+### Requirement: The case page shows where the case is in the pipeline
+
+A case page SHALL show a header with the case reference, applicant, amount in
+pesos, tenor, product, status and (when scored) grade, and a pipeline of the
+stages Submitted, Decision, Review, Approval, Offer & signature, Booking and
+Disbursed. The pipeline marks stages done, the current stage, and stages the
+case skipped. A case that ended or failed shows where it stopped.
+
+#### Scenario: A3 an auto-approved case skips review and approval
+
+- **GIVEN** Maria Santos's ₱150,000 / 24-month case was auto-approved
+- **WHEN** Paolo Tan opens it, and reloads it
+- **THEN** both times the header shows PL reference, "Maria Santos", "₱150,000.00", "24 months", status "Approved" and grade A, Submitted and Decision are done, Review and Approval are skipped, and Offer & signature is current
+
+#### Scenario: B5 a failed booking shows where it stopped
+
+- **GIVEN** a case whose booking failed on a core timeout
+- **WHEN** Marco Bautista opens it
+- **THEN** the status reads "Booking failed" with the negative tone and the pipeline marks Booking as failed, not done
+
+#### Scenario: B5 a declined case shows where it ended
+
+- **GIVEN** a case an approver declined
+- **WHEN** a viewer opens it
+- **THEN** the pipeline marks Approval as the stage where the case ended and shows no later stage as current
+
+### Requirement: The case page shows the viewer's next action in one place
+
+A case page SHALL show a "Next action" panel that names, in plain language,
+the step the signed-in user can take on the case in its current status and
+links to the section holding its controls (the same actions and checks as
+before). With no step, it SHALL say "No action for your role at this stage."
+All sections stay on the page, with a section menu.
+
+#### Scenario: V4 an approver above authority sees no Approve on the case page
+
+- **GIVEN** Maria Santos's ₱400,000 case awaits approval
+- **WHEN** Jose Santos opens it
+- **THEN** the "Next action" panel says the amount is above his approval authority, the page shows no Approve button, and Decline is still offered
+
+#### Scenario: R5 the booking's maker sees no approval on the case page
+
+- **GIVEN** Marco Bautista prepared a booking that awaits its check
+- **WHEN** Marco Bautista opens the case
+- **THEN** the "Next action" panel says another loan operations user must check it, and the page shows no "Approve booking" or "Reject booking" button
+
+#### Scenario: V1 the officer's next action on a referred case is the recommendation
+
+- **GIVEN** Paolo Tan opens his referred Joel Reyes case
+- **WHEN** the page loads
+- **THEN** the "Next action" panel says to recommend a decision and links to the "Referral review" section, which holds the form to recommend approve as requested, counter-offer or decline and still lists the triggers and the automated recommendation
+
+#### Scenario: R4 a viewer without an action sees none
+
+- **GIVEN** Rina Aquino approved a referred case, which is now `APPROVED` and awaiting the borrower, and she opens it
+- **WHEN** the page loads
+- **THEN** the "Next action" panel reads "No action for your role at this stage." and the page shows no Approve, Decline, Accept or booking button
+
+#### Scenario: B6 the history reads in plain language
+
+- **GIVEN** a case that went from Submitted to Referred
+- **WHEN** a viewer opens its history
+- **THEN** each entry shows a plain-language action, the actor's name and role, the time, and the from and to statuses, in the order they happened (as the A3 page test already requires), and still shows the recorded action code
+
+### Requirement: Run decision asks for confirmation
+
+Running the decision on a case still in Submitted SHALL first show a confirm
+dialog that says what will happen. Cancelling SHALL send nothing.
+
+#### Scenario: U1 run decision asks first
+
+- **GIVEN** Paolo Tan's case is still `SUBMITTED` with no decision
+- **WHEN** he clicks "Run decision"
+- **THEN** a dialog asks him to confirm, and no request is sent until he confirms
+
+#### Scenario: U1 cancelling run decision changes nothing
+
+- **GIVEN** the run decision dialog is open
+- **WHEN** Paolo Tan cancels it
+- **THEN** the dialog closes, no request is sent, and the case is still Submitted
+
+### Requirement: Choice lists are usable by keyboard
+
+Every choice list in the console (applicant, override reason, simulator mode)
+SHALL open, move between options, choose and close with the keyboard. Each
+SHALL announce its label and current value to assistive technology. Closing
+it without choosing SHALL leave the value unchanged.
+
+#### Scenario: A1 the officer picks an applicant by keyboard
+
+- **GIVEN** Paolo Tan is on the new application form
+- **WHEN** he focuses "Applicant", opens it with the keyboard, moves to Maria Santos, presses Enter, and submits valid terms
+- **THEN** the application saves as Submitted for Maria Santos
+
+#### Scenario: X1 escape leaves a simulator mode unchanged
+
+- **GIVEN** the bureau simulator's mode is `none`
+- **WHEN** a user opens the "Credit bureau mode" list, moves to `outage`, and presses Escape
+- **THEN** the list closes, the mode still reads `none`, and no change is sent to the API
+
+### Requirement: Loading and failures are shown plainly
+
+While a queue or case page loads, the console SHALL show a loading state in
+the page layout. If any console page (a queue, a case, My applications, New
+application, Simulator controls) cannot load for a reason other than "not
+found" or a refused role, it SHALL show a plain message and the request ID
+when one is known, never a stack trace or internal message, with a way back
+to the role's queue.
+
+#### Scenario: U2 an unexpected error shows a plain message
+
+- **GIVEN** the API answers a case read with 500 problem details carrying a request ID
+- **WHEN** Paolo Tan opens that case
+- **THEN** the page says it could not be loaded, shows the request ID and a link back to his queue, and shows no stack trace or internal error text
+
+#### Scenario: U2 a queue that cannot load shows a plain message
+
+- **GIVEN** the API answers the approvals queue with 500 problem details carrying a request ID
+- **WHEN** Rina Aquino opens the approvals queue
+- **THEN** the page says the queue could not be loaded and shows the request ID, with no stack trace or internal error text
+
+#### Scenario: U2 My applications that cannot load shows a plain message
+
+- **GIVEN** the API answers Paolo Tan's case list with 500 problem details carrying a request ID
+- **WHEN** he opens My applications
+- **THEN** the page says his applications could not be loaded and shows the request ID, with no internal error text
+
+#### Scenario: U2 New application that cannot load shows a plain message
+
+- **GIVEN** the API answers the applicant list with 500 problem details carrying a request ID
+- **WHEN** Paolo Tan opens New application
+- **THEN** the page says the applicants could not be loaded and shows the request ID, with no form and no internal error text
+
+#### Scenario: U2 Simulator controls that cannot load show a plain message
+
+- **GIVEN** the API answers the simulator list with 500 problem details carrying a request ID
+- **WHEN** a signed-in user opens Simulator controls
+- **THEN** the page says the simulators could not be loaded and shows the request ID, with no internal error text
+
+### Requirement: Unknown pages show a not-found page
+
+An address the console does not have, including an unknown queue name, SHALL
+show a "Page not found" page in the console's style that says the page does
+not exist and links back to the user's work, instead of the framework's
+default 404. It SHALL show no stack trace or internal message.
+
+#### Scenario: U2 an unknown address shows the not-found page
+
+- **GIVEN** Paolo Tan is signed in
+- **WHEN** he opens `/foo`
+- **THEN** the page is titled "Page not found", says the page does not exist, and has a "Back to my work" link to `/`, which sends him to his own queue
+
+#### Scenario: U2 an unknown queue name shows the not-found page
+
+- **GIVEN** Rina Aquino is signed in
+- **WHEN** she opens `/queues/foo`
+- **THEN** the "Page not found" page is shown with its "Back to my work" link, and the API is never asked for a queue named `foo`
+
+### Requirement: Action confirmations match the outcome
+
+After a consequential case action the API accepts, the console SHALL show a
+success confirmation only when the returned case reached that action's
+outcome (`DISBURSED` for booking approval, booking retry and disbursement
+retry). In any other case (`BOOKING_FAILED`, `DISBURSEMENT_FAILED`, `BOOKED`
+or an unreadable reply) it SHALL show an error that names the next step,
+and SHALL NOT say the loan was booked or disbursed.
+
+#### Scenario: X2 a booking approval that fails at the core is not shown as success
+
+- **GIVEN** Ella Reyes checks Marco Bautista's booking and the core times out, so the API answers 200 with the case `BOOKING_FAILED`
+- **WHEN** she confirms "Approve booking"
+- **THEN** the console shows an error saying the core did not book the loan and to retry the booking, and no message saying it was booked or disbursed
+
+#### Scenario: X2 a booking approval that disburses says so
+
+- **GIVEN** Ella Reyes checks Marco Bautista's booking and the API answers 200 with the case `DISBURSED`
+- **WHEN** she confirms "Approve booking"
+- **THEN** the console confirms the loan is booked and disbursed
+
+#### Scenario: X2 a booking approval whose disbursement has not finished is not shown as success
+
+- **GIVEN** Ella Reyes checks Marco Bautista's booking and the API answers 200 with the case `BOOKED`
+- **WHEN** she confirms "Approve booking"
+- **THEN** the console shows an error saying the disbursement has not finished, and no message saying it was disbursed
+
+#### Scenario: X2 an unreadable booking reply is not shown as success
+
+- **GIVEN** Ella Reyes checks Marco Bautista's booking and the API answers 200 with no readable case
+- **WHEN** she confirms "Approve booking"
+- **THEN** the console shows an error asking her to check the case's status, and no success message
+
+#### Scenario: X2 a disbursement retry that fails again is not shown as success
+
+- **GIVEN** a case is `DISBURSEMENT_FAILED` and the retry answers 200 with the case still `DISBURSEMENT_FAILED`
+- **WHEN** Ella Reyes confirms "Retry disbursement"
+- **THEN** the console shows an error saying the disbursement failed again and to retry it
+
+### Requirement: The decision card names the versions that decided
+
+The case page's decision card SHALL label the decision with the rule set and
+scorecard versions stored on the decision record, never a fixed version.
+
+#### Scenario: D8 the decision card names the stored versions
+
+- **GIVEN** a case whose decision record has rule set `ruleset-v2` and scorecard `scorecard-v2`
+- **WHEN** its case page is shown
+- **THEN** the decision card is labelled with `ruleset-v2` and `scorecard-v2`, and nowhere says "v1"

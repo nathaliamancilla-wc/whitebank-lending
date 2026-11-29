@@ -21,15 +21,16 @@ The API SHALL answer `GET /health` with HTTP 200 and a JSON body containing
 
 ### Requirement: Console shows API reachability
 
-The staff console sign-in page SHALL show whether the API is reachable, to
-anyone, signed in or not, and SHALL not fail when the API is down. The console
-home page no longer shows it.
+The staff console sign-in page SHALL tell anyone, signed in or not, when the
+API is unreachable, and SHALL not fail when the API is down. While the API is
+reachable the page shows no status line (A-62), so the form is the focus. The
+console home page no longer shows it.
 
 #### Scenario: P1 console reports the API as reachable
 
 - **GIVEN** the API is running
 - **WHEN** anyone opens the staff console sign-in page
-- **THEN** the page shows "API reachable" with status ok
+- **THEN** the page shows no API status or warning and the sign-in form is enabled
 
 #### Scenario: P1 console reports the API as unreachable
 
