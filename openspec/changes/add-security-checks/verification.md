@@ -43,3 +43,14 @@ No blocking findings. Four non-blocking items, all applied:
   workflow comment.
 - Doc fixes: `[[allowlists]]` in D3; the proposal's "no change to tests";
   D4 notes that `.semgrepignore` skips `apps/api/test/`.
+
+## CI flake fixed (run 46223029015)
+
+`verify` failed on a commit that changed only CI config and docs:
+`referral-approval.e2e-spec.ts` "approval and decline" timed out in its
+`beforeAll`. That hook resets the database and runs five parallel bcrypt
+sign-ins; add-simulator-admin (PR #7) added the fifth, Test Admin. On a slow
+runner it passed Jest's 5 s hook default. The three setup hooks widened in
+PR #7 (`referral-approval`, `cases-read`, `loan-booking`) get a 15 s hook
+timeout, the value other slow steps in these files already use. No assertion
+changed (non-negotiable 16).
