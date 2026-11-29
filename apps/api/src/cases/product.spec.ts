@@ -6,6 +6,7 @@ import {
   INCOME_MESSAGE,
   INCOME_MIN_CENTAVOS,
   MONTHLY_RATE_BP_BY_GRADE,
+  monthlyRateBp,
   TENOR_MAX_MONTHS,
   TENOR_MESSAGE,
   TENOR_MIN_MONTHS,
@@ -32,5 +33,15 @@ describe('product PL v1', () => {
   it('B3: monthly add-on rates by grade match docs/domain.md section 3', () => {
     // A 1.2%, B 1.4%, C 1.6% per month = 120, 140, 160 basis points.
     expect(MONTHLY_RATE_BP_BY_GRADE).toEqual({ A: 120, B: 140, C: 160 });
+  });
+
+  it('B3: v1 offer rates are unchanged', () => {
+    expect([monthlyRateBp('v1', 'A'), monthlyRateBp('v1', 'B'), monthlyRateBp('v1', 'C')]).toEqual([120, 140, 160]);
+  });
+
+  it('B3: an unknown product version (including "constructor") throws', () => {
+    for (const version of ['v2', 'constructor', '__proto__', 'toString']) {
+      expect(() => monthlyRateBp(version, 'A')).toThrow(`Unknown product configuration version ${version}.`);
+    }
   });
 });

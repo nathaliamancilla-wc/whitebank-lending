@@ -299,6 +299,27 @@ describe('case page: history', () => {
     // When, in Manila time (07:00:01Z is 3:00 PM in Manila).
     expect(rows[1].textContent).toContain('Nov 28, 2026, 3:00 PM');
   });
+
+  it('U3: booking history entries say simulated', async () => {
+    const ella = { id: 'u-ella', displayName: 'Ella Reyes', role: 'LOAN_OPERATIONS' as const };
+    const entry = (action: string, fromStatus: string, toStatus: string) =>
+      ({ action, fromStatus, toStatus, actor: ella, occurredAt: '2026-11-28T09:00:00.000Z', requestId: 'r9' }) as CaseView['history'][number];
+    await open(
+      {
+        ...APPROVED_CASE,
+        status: 'DISBURSED',
+        history: [entry('BOOKING_FAILED', 'PENDING_BOOKING_APPROVAL', 'BOOKING_FAILED'), entry('LOAN_BOOKED', 'BOOKING_FAILED', 'BOOKED'), entry('LOAN_DISBURSED', 'BOOKED', 'DISBURSED')],
+      },
+      MARCO,
+    );
+    const rows = screen.getAllByTestId('history-row').map((r) => r.textContent ?? '');
+    expect(rows[0]).toContain('Booking failed at the simulated core');
+    expect(rows[0]).toContain('BOOKING_FAILED');
+    expect(rows[1]).toContain('Loan booked in the simulated core');
+    expect(rows[1]).toContain('LOAN_BOOKED');
+    expect(rows[2]).toContain('Loan disbursed (simulated)');
+    expect(rows[2]).toContain('LOAN_DISBURSED');
+  });
 });
 
 describe('case page: location and versions', () => {

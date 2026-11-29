@@ -31,3 +31,15 @@ export const CORE_PRODUCT_CODE = 'CORE-PL-01';
  * approved, so it never becomes an offer.
  */
 export const MONTHLY_RATE_BP_BY_GRADE: Readonly<Record<'A' | 'B' | 'C', number>> = { A: 120, B: 140, C: 160 };
+
+/**
+ * Rate tables by product configuration version (align-with-brief D4, A-76):
+ * an in-flight case keeps the rates of the version it started on (PRD).
+ */
+export const MONTHLY_RATE_BP_BY_VERSION: Readonly<Record<string, Readonly<Record<'A' | 'B' | 'C', number>>>> = { v1: MONTHLY_RATE_BP_BY_GRADE };
+
+/** The monthly rate for a grade under a product configuration version. An unknown version is a programming error. */
+export function monthlyRateBp(productConfigVersion: string, grade: 'A' | 'B' | 'C'): number {
+  if (!Object.hasOwn(MONTHLY_RATE_BP_BY_VERSION, productConfigVersion)) throw new Error(`Unknown product configuration version ${productConfigVersion}.`);
+  return MONTHLY_RATE_BP_BY_VERSION[productConfigVersion][grade];
+}

@@ -63,15 +63,15 @@
 
 ## 3. History labels, offer rates, forms (D3–D5)
 
-- [ ] 3.1 Change the four labels in `lib/history-labels.ts`. Add console test
+- [x] 3.1 Change the four labels in `lib/history-labels.ts`. Add console test
   `U3: booking history entries say simulated`.
-- [ ] 3.2 Add `MONTHLY_RATE_BP_BY_VERSION` to `cases/product.ts`.
+- [x] 3.2 Add `MONTHLY_RATE_BP_BY_VERSION` to `cases/product.ts`.
   `offerTermsFor` reads the case's `productConfigVersion` (`Object.hasOwn`).
   Unit tests `B3: v1 offer rates are unchanged` and `B3: an unknown product
   version (including "constructor") throws`.
-- [ ] 3.3 Move `recommendation-form.tsx` to react-hook-form with Zod (D5).
+- [x] 3.3 Move `recommendation-form.tsx` to react-hook-form with Zod (D5).
   Every existing recommendation test passes unchanged.
-- [ ] 3.4 Move the booking checklist and reject reason in
+- [x] 3.4 Move the booking checklist and reject reason in
   `booking-section.tsx` to react-hook-form with Zod. Every existing booking
   test passes unchanged.
 

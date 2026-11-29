@@ -1,7 +1,8 @@
 'use client';
 
 import { CircleCheck, CircleX } from 'lucide-react';
-import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
 import { CHECKBOX_CLASS, Field, Textarea } from '@/components/ui/field';
@@ -29,18 +30,30 @@ const DISBURSE_FAILURES: Partial<Record<CaseStatus, string>> = {
 const FAILURE_LABEL = { outage: 'service down', timeout: 'no answer in time', malformed: 'unusable reply' } as const;
 
 /**
+ * What enables Prepare booking (every item ticked) and Reject booking (a
+ * reason), checked with Zod over react-hook-form state (align-with-brief D5).
+ * Conveniences only: the API checks the checklist and the reason again (A-37, A-41).
+ */
+const checklistSchema = z.object({ decisionComplete: z.literal(true), offerAccepted: z.literal(true), documentsSigned: z.literal(true) });
+const rejectReasonSchema = z.string().refine((s) => s.trim() !== '');
+type BookingValues = Record<ChecklistKey, boolean> & { rejectReason: string };
+
+/**
  * Pre-booking checklist, maker-checker actions and retries (loan-booking spec,
  * A-37). Buttons appear only for loan operations, and Approve/Reject only for a
  * user other than the maker; the API enforces all of it again.
  */
 export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; viewer: StaffUser }) {
-  const [ticked, setTicked] = useState<Record<ChecklistKey, boolean>>({ decisionComplete: false, offerAccepted: false, documentsSigned: false });
-  const [reason, setReason] = useState('');
+  const { control, register } = useForm<BookingValues>({
+    defaultValues: { decisionComplete: false, offerAccepted: false, documentsSigned: false, rejectReason: '' },
+  });
+  const values = useWatch({ control }) as BookingValues;
   if (!c.bookingChecklist || c.status === 'APPROVED' || c.status === 'OFFER_DECLINED') return null;
 
   const ops = viewer.role === 'LOAN_OPERATIONS';
   const isMaker = c.booking?.preparedBy.id === viewer.id;
-  const allTicked = c.bookingChecklist.every((i) => ticked[i.key]);
+  const allTicked = checklistSchema.safeParse(values).success;
+  const reason = values.rejectReason;
   const loan = `${formatPesos(c.offer?.amountCentavos ?? c.amountCentavos)} for ${c.offer?.tenorMonths ?? c.tenorMonths} months`;
 
   return (
@@ -55,8 +68,7 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
                   type="checkbox"
                   className={CHECKBOX_CLASS}
                   disabled={!ops || !item.passed}
-                  checked={ticked[item.key]}
-                  onChange={(e) => setTicked({ ...ticked, [item.key]: e.target.checked })}
+                  {...register(item.key)}
                 />
                 <span className="flex-1 text-ink-800">{item.label}</span>
                 <Pill tone={item.passed ? 'ok' : 'bad'}>{item.passed ? '(passes)' : '(does not pass)'}</Pill>
@@ -121,7 +133,7 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
               description={<p>The simulated core creates the loan account and schedule for {loan}, then the principal is disbursed. This cannot be undone.</p>}
             />
             <Field label="Reason for rejecting">
-              <Textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} rows={2} />
+              <Textarea maxLength={500} rows={2} {...register('rejectReason')} />
             </Field>
             <ActionButton
               caseId={c.id}
@@ -129,7 +141,7 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
               label="Reject booking"
               success="Booking rejected. The case is back to Signed."
               variant="danger"
-              disabled={reason.trim() === ''}
+              disabled={!rejectReasonSchema.safeParse(reason).success}
               body={{ reason }}
               title="Reject this booking?"
               description={<p>The case goes back to Signed with your reason, and can be prepared again.</p>}

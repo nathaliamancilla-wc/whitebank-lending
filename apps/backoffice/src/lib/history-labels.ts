@@ -1,6 +1,7 @@
 /**
  * Plain-language labels for the activity-history action codes the API records
  * (staff-console spec, B6). The code itself is still shown next to the label.
+ * Booking and disbursement entries name the simulated services (U3, align-with-brief D3).
  */
 export const HISTORY_ACTION_LABEL: Record<string, string> = {
   APPLICATION_SUBMITTED: 'Application submitted',
@@ -16,10 +17,10 @@ export const HISTORY_ACTION_LABEL: Record<string, string> = {
   OFFER_DECLINED: 'Offer declined (simulated borrower)',
   BOOKING_PREPARED: 'Booking prepared',
   BOOKING_REJECTED: 'Booking rejected by the checker',
-  LOAN_BOOKED: 'Loan booked in the core',
-  BOOKING_FAILED: 'Booking failed at the core',
-  LOAN_DISBURSED: 'Loan disbursed',
-  DISBURSEMENT_FAILED: 'Disbursement failed',
+  LOAN_BOOKED: 'Loan booked in the simulated core',
+  BOOKING_FAILED: 'Booking failed at the simulated core',
+  LOAN_DISBURSED: 'Loan disbursed (simulated)',
+  DISBURSEMENT_FAILED: 'Disbursement failed (simulated)',
 };
 
 /** The label for an action code; an unknown code is shown as itself rather than hidden. */
