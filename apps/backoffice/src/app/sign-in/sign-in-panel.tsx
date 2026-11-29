@@ -54,7 +54,32 @@ export function SignInPanel({ disabled, expired, demoPassword }: { disabled: boo
               .
             </p>
             <ul className="grid gap-1.5">
-              {DEMO_ACCOUNTS.map((a) => (
+              {DEMO_ACCOUNTS.filter((a) => !a.testing).map((a) => (
+                <li key={a.username}>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      setPrefill((p) => ({ username: a.username, nonce: (p?.nonce ?? 0) + 1 }));
+                      close();
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-field border border-ink-800/8 bg-paper px-3 py-2 text-left hover:border-gold-500 disabled:opacity-50"
+                  >
+                    <UserRound aria-hidden="true" size={16} className="shrink-0 text-slate-500" />
+                    <span className="flex min-w-0 flex-col leading-tight">
+                      <code className="font-mono text-xs text-ink-800">{a.username}</code>
+                      <span className="text-xs text-slate-500">
+                        {a.displayName} · {ROLE_LABEL[a.role]}
+                        {a.note ? ` · ${a.note}` : ''}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <h4 className="mt-1 text-xs font-bold text-slate-500">Testing account</h4>
+            <ul className="grid gap-1.5" aria-label="Testing account">
+              {DEMO_ACCOUNTS.filter((a) => a.testing).map((a) => (
                 <li key={a.username}>
                   <button
                     type="button"

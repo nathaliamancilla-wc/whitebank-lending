@@ -39,6 +39,12 @@ describe('home page', () => {
     expect(noCall).not.toHaveBeenCalled();
   });
 
+  it('R1: the testing account lands on Simulator controls', async () => {
+    cookieValue = 'admin-token';
+    apiAnswers(200, { role: 'TEST_ADMIN', displayName: 'Test Admin', landingQueue: null });
+    await expect(Home()).rejects.toThrow('NEXT_REDIRECT /simulators');
+  });
+
   it('R1: expired session in the console is sent to sign-in', async () => {
     cookieValue = 'expired-token';
     apiAnswers(401, { status: 401, detail: 'Your session is missing or has expired. Please sign in.' });

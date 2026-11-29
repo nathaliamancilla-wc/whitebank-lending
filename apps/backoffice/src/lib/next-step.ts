@@ -18,8 +18,16 @@ export interface NextStep {
 }
 
 export const NO_ACTION_TEXT = 'No action for your role at this stage.';
+/** The testing account reads every case and acts on none (A-66). */
+export const TESTING_NO_ACTION_TEXT = 'Testing accounts take no case actions.';
+
+/** What the Next action panel says when the viewer has no step. */
+export function noActionTextFor(viewer: Pick<StaffUser, 'role'>): string {
+  return viewer.role === 'TEST_ADMIN' ? TESTING_NO_ACTION_TEXT : NO_ACTION_TEXT;
+}
 
 export function nextStepFor(c: CaseView, viewer: StaffUser): NextStep | null {
+  if (viewer.role === 'TEST_ADMIN') return null;
   const creator = viewer.role === 'LOAN_OFFICER' && viewer.id === c.createdBy.id;
   const ops = viewer.role === 'LOAN_OPERATIONS';
 

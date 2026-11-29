@@ -52,18 +52,18 @@
 
 ## 3. Console
 
-- [ ] 3.1 `lib/session.ts`: role, `ROLE_LABEL` "Test admin", landing path
+- [x] 3.1 `lib/session.ts`: role, `ROLE_LABEL` "Test admin", landing path
   `/simulators`; `StaffShell` skips the queue count when `landingQueue` is
   null; no getting-started card for the role (design D4).
-- [ ] 3.2 `nav-config.ts`: staff groups without Demo tools; the "Testing"
+- [x] 3.2 `nav-config.ts`: staff groups without Demo tools; the "Testing"
   group (Simulator controls, where the account lands via `landingPathFor`,
   D4; All cases marked `home`, used for case-page breadcrumbs and the
   current mark); `homeOf` honours `home` (design D5).
-- [ ] 3.3 Pages: Simulator controls 403 redirects to `/`, and its trail
+- [x] 3.3 Pages: Simulator controls 403 redirects to `/`, and its trail
   reads "Testing"; `/cases` is "All cases" for the testing role;
   `nextStepFor` says testing accounts take no case actions; "Run decision"
   shows only to the creating loan officer (design D5, D6).
-- [ ] 3.4 Demo accounts list Test Admin under "Testing account" (design D7).
+- [x] 3.4 Demo accounts list Test Admin under "Testing account" (design D7).
 
   Verify:
   - `R1: a loan officer sees the officer's work`, `R1: an approver sees only

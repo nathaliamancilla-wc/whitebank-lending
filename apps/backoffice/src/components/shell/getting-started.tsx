@@ -2,8 +2,7 @@
 
 import { Lightbulb, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { GETTING_STARTED, GETTING_STARTED_STORAGE_KEY } from '@/lib/getting-started';
-import type { StaffRole } from '@/lib/session';
+import { GETTING_STARTED, GETTING_STARTED_STORAGE_KEY, type QueueRole } from '@/lib/getting-started';
 
 function readDismissed(key: string): boolean {
   try {
@@ -18,7 +17,7 @@ function readDismissed(key: string): boolean {
  * is remembered in this browser; when the browser keeps no storage, it is
  * remembered for the visit only and nothing breaks.
  */
-export function GettingStarted({ role }: { role: StaffRole }) {
+export function GettingStarted({ role }: { role: QueueRole }) {
   const key = GETTING_STARTED_STORAGE_KEY(role);
   // Shown on the server render and first paint; hidden after mount if dismissed earlier.
   const [dismissed, setDismissed] = useState(false);

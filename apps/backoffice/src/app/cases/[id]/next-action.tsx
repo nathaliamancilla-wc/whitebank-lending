@@ -1,6 +1,6 @@
 import { ArrowRight, Hourglass, Sparkles } from 'lucide-react';
 import type { CaseView } from '@/lib/cases';
-import { NO_ACTION_TEXT, nextStepFor, type SectionId } from '@/lib/next-step';
+import { nextStepFor, noActionTextFor, type SectionId } from '@/lib/next-step';
 import type { StaffUser } from '@/lib/session';
 
 const SECTION_LABEL: Record<SectionId, string> = {
@@ -26,7 +26,7 @@ export function NextAction({ loanCase, viewer }: { loanCase: CaseView; viewer: S
         {step?.waiting ? <Hourglass aria-hidden="true" size={14} /> : <Sparkles aria-hidden="true" size={14} />}
         Next action
       </h2>
-      <p className="mt-2 text-[14px] font-semibold leading-snug text-paper">{step ? step.text : NO_ACTION_TEXT}</p>
+      <p className="mt-2 text-[14px] font-semibold leading-snug text-paper">{step ? step.text : noActionTextFor(viewer)}</p>
       {step && (
         <a
           href={`#${step.sectionId}`}

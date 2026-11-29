@@ -30,6 +30,12 @@ describe('sign-in page', () => {
       expect(within(section).getByText(username)).toBeTruthy();
     }
     expect(within(section).getByText('demo-pass-123')).toBeTruthy();
+    // The testing account is listed apart from the staff (A-67).
+    const testing = within(section).getByRole('list', { name: 'Testing account' });
+    expect(within(testing).getByText('test.admin')).toBeTruthy();
+    expect(within(testing).getByText(/Test Admin · Test admin/)).toBeTruthy();
+    const staffList = within(section).getAllByRole('list').find((l) => l !== testing) as HTMLElement;
+    expect(within(staffList).queryByText('test.admin')).toBeNull();
   });
 
   it('P1: console reports the API as reachable', () => {

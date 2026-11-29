@@ -4,7 +4,10 @@ import type { StaffRole } from './session';
  * "Getting started" copy for each role's home queue (staff-console spec, "The
  * role's home explains itself on first use"). Plain language, second person.
  */
-export const GETTING_STARTED: Record<StaffRole, { title: string; intro: string; steps: string[] }> = {
+/** Roles with a home queue; the testing account has none, so no card (A-68). */
+export type QueueRole = Exclude<StaffRole, 'TEST_ADMIN'>;
+
+export const GETTING_STARTED: Record<QueueRole, { title: string; intro: string; steps: string[] }> = {
   LOAN_OFFICER: {
     title: 'Getting started as a loan officer',
     intro: 'You capture applications and review the ones the automated decision could not settle.',

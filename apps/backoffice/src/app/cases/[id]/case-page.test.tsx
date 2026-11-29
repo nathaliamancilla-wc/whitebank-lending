@@ -252,6 +252,29 @@ describe('case page: next action', () => {
   });
 });
 
+describe('case page: the testing account (add-simulator-admin)', () => {
+  /** Built directly, not from the fixtures' role ternary: the testing account has no queue (A-68). */
+  const ADMIN: StaffUser = { id: 'u-admin', username: 'test.admin', displayName: 'Test Admin', role: 'TEST_ADMIN', authorityCentavos: null, allowedGrades: null, landingQueue: null };
+  const SUBMITTED: CaseView = { ...APPROVED_CASE, status: 'SUBMITTED', decision: null, offer: null, bookingChecklist: null };
+
+  it("R4: the testing account's case page has no actions", async () => {
+    for (const loanCase of [SUBMITTED, JOEL_REFERRED, { ...PENDING_CASE, decision: DECISION }]) {
+      await open(loanCase, ADMIN);
+      // The loan file is shown (sections with nothing to show are left out, as for any viewer)...
+      for (const id of ['overview', 'decision', 'history']) expect(document.getElementById(id)).not.toBeNull();
+      if (loanCase.referral) expect(document.getElementById('referral')).not.toBeNull();
+      if (loanCase.bookingChecklist) expect(document.getElementById('booking')).not.toBeNull();
+      // ...with no control in any of them.
+      for (const name of ['Run decision', 'Recommend', 'Approve', 'Decline', 'Accept offer and e-sign', 'Decline offer', 'Prepare booking', 'Approve booking', 'Reject booking']) {
+        expect(screen.queryByRole('button', { name })).toBeNull();
+      }
+      expect(nextAction().textContent).toContain('Testing accounts take no case actions.');
+      expect(within(nextAction()).queryByRole('link')).toBeNull();
+      cleanup();
+    }
+  });
+});
+
 describe('case page: history', () => {
   it('B6: the history reads in plain language', async () => {
     await open(

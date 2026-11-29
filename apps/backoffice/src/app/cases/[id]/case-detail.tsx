@@ -71,8 +71,8 @@ export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer
           <DecisionCard decision={c.decision}>
             <div className="flex flex-col items-start gap-3 rounded-field border border-dashed border-slate-300 px-4 py-4 text-[13.5px] text-slate-600">
               <p>Not decided yet.</p>
-              {/* Only the creating officer can see a Submitted case, and the API checks again. */}
-              {c.status === 'SUBMITTED' && <RunDecisionButton caseId={c.id} />}
+              {/* The creating officer only (the same condition as nextStepFor); others, the testing account included, see none. The API checks again (A-54). */}
+              {c.status === 'SUBMITTED' && viewer.role === 'LOAN_OFFICER' && viewer.id === c.createdBy.id && <RunDecisionButton caseId={c.id} />}
             </div>
           </DecisionCard>
 
