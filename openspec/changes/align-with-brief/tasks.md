@@ -88,17 +88,17 @@
 Each edited or new ADR gets the line "Amended/accepted with Nathalia's approval
 (2026-11-29)" (D7).
 
-- [ ] 5.1 ADR-001:
+- [x] 5.1 ADR-001:
   - R6 says the stored schedule is a read-only snapshot taken at booking;
   - add R8 (offer quote stand-in, A-71);
   - correct "switching later changes only the simulator".
-- [ ] 5.2 ADR-003: rename `application_id` to `case_id` and `<applicationId>`
+- [x] 5.2 ADR-003: rename `application_id` to `case_id` and `<applicationId>`
   to `<caseId>`.
-- [ ] 5.3 ADR-005 R2: enforced by `decision/no-simulator-imports.spec.ts` and
+- [x] 5.3 ADR-005 R2: enforced by `decision/no-simulator-imports.spec.ts` and
   review. Check R7's cross-reference to ADR-001 R6 still reads right after
   5.1, and point it at R8 too if needed.
-- [ ] 5.4 Add ADR-006 "Deviations from the reference stack" (R1–R6).
-- [ ] 5.5 domain.md:
+- [x] 5.4 Add ADR-006 "Deviations from the reference stack" (R1–R6).
+- [x] 5.5 domain.md:
   - §6: the decline reason codes;
   - §11: add the fraud check and the fraud/identity, related-party and
     policy-exception referral triggers;
@@ -110,8 +110,8 @@ Each edited or new ADR gets the line "Amended/accepted with Nathalia's approval
     screens (per-case history is the audit trail);
   - §11: approver counter-offer and escalation, and borrower-safe decline
     wording.
-- [ ] 5.6 docs/assumptions.md: A-71 to A-77.
-- [ ] 5.7 README:
+- [x] 5.6 docs/assumptions.md: A-71 to A-77.
+- [x] 5.7 README:
   - seven seeded accounts, as a table with role and authority;
   - "Design and evidence" index (ADRs, domain, assumptions, AC, specs,
     evidence log);
@@ -119,7 +119,7 @@ Each edited or new ADR gets the line "Amended/accepted with Nathalia's approval
   - "Known limitations";
   - Node 26 note;
   - "Deployment" placeholder.
-- [ ] 5.8 `.env.example`: seven seeded users. AGENTS.md: the allowed commit
+- [x] 5.8 `.env.example`: seven seeded users. AGENTS.md: the allowed commit
   scopes (module names plus `docs`, `openspec`, `ci`, `workflow`).
 - [ ] 5.9 verification.md with a Chrome walk (decision provider data, an
   approver's decline with a code, history labels), plus an evidence-log line.

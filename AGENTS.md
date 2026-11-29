@@ -128,8 +128,12 @@ Tests
 ## Commits and PRs
 
 - Commits: Conventional Commits, `type(scope): summary`,
-  e.g. `feat(booking): reject duplicate booking requests`. Scopes are module
-  names (`api`, `backoffice`, `contracts`, `decision`, `booking`...).
+  e.g. `feat(booking): reject duplicate booking requests`. The scope is
+  required. Use a module name (`api`, `backoffice`, `contracts`, `auth`,
+  `users`, `applicants`, `cases`, `decision`, `referrals`, `offers`,
+  `booking`, `queues`, `simulators`, `database`), or one of `docs` (docs/
+  only), `openspec` (change folders and specs), `ci` (workflows,
+  `.gitleaks.toml`) and `workflow` (AGENTS.md, `.claude/`).
 - PR title: `[<change-id>] <plain-language summary>`,
   e.g. `[add-booking] Book approved loans into the simulated core`.
 - Agents never approve or merge. A human merges.

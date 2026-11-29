@@ -1,6 +1,6 @@
 # ADR-005: Every external service is a simulator behind a port, with fault switches
 
-Status: Accepted (2026-11-28)
+Status: Accepted (2026-11-28). Amended 2026-11-29 (change add-simulator-admin): R4, approved by Nathalia. Amended 2026-11-29 (change align-with-brief): R2 and R7 reworded, approved by Nathalia.
 
 ## Context
 
@@ -15,7 +15,9 @@ workflow or decision logic, with a way to trigger failures.
   `CreditBureauPort`, `KycAmlPort`, `CoreBankingPort`, `ESignaturePort`,
   `DisbursementPort`.
 - R2: Workflow and decision code inject ports by token and never import a
-  simulator class. Lint or review enforces this.
+  simulator class. A unit test (`apps/api/src/decision/no-simulator-imports.spec.ts`)
+  fails if decision, case, offer or booking code imports from `simulators/`;
+  review covers the rest (ADR-006 R6: the API has no ESLint).
 - R3: Simulators live in `apps/api/src/simulators/<provider>/`, are wired in one
   module, and answer from seeded synthetic data.
 - R4: Every simulator supports faults: `none`, `outage`, `timeout`, `malformed`,
@@ -28,7 +30,8 @@ workflow or decision logic, with a way to trigger failures.
   (`ProviderUnavailableError`) that the workflow handles per docs/domain.md §10.
   A timeout is bounded (default 3 seconds) so a stuck provider cannot hang a request.
 - R7: The simulated core owns schedule calculation and idempotency-key memory
-  (ADR-001 R6, ADR-003 R2).
+  (ADR-001 R6, ADR-003 R2). Offer figures are lending's stand-in for the
+  core's quote (ADR-001 R8).
 
 ## Alternatives considered
 

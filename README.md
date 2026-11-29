@@ -6,9 +6,40 @@ bank. Web only. Synthetic data only.
 
 Agent and contributor guide: [AGENTS.md](AGENTS.md). Specs: `openspec/specs/`.
 
+## Design and evidence
+
+| Document | What it holds |
+|---|---|
+| [docs/domain.md](docs/domain.md) | Roles and seeded users, product limits, scorecard, decision bands, states, money rule, failure behaviour, deferrals (§11) |
+| [docs/adr/](docs/adr/) | Binding decisions with numbered rules: money (001), auth (002), idempotent booking (003), reproducible decisions (004), simulators behind ports (005), reference-stack deviations (006) |
+| [docs/assumptions.md](docs/assumptions.md) | Where the brief is silent, what we assumed, and who decided |
+| [docs/acceptance-criteria.md](docs/acceptance-criteria.md) | AC IDs (R1, A1, D1, V1, B1, X1, U1...). Every test name starts with one |
+| [openspec/specs/](openspec/specs/) | Behaviour specs (GIVEN/WHEN/THEN); archived changes in `openspec/changes/archive/` |
+| [docs/ai-evidence-log.md](docs/ai-evidence-log.md) | One row per session: the task, the AI output, and how it was verified |
+
+## Demo accounts
+
+All seven share the `DEMO_PASSWORD` from `.env`; the sign-in page lists them.
+Usernames are `first.last` in lower case.
+
+| Username | Role | Can do |
+|---|---|---|
+| `paolo.tan` | Loan officer | Submits applications, recommends on his referred cases, records the simulated borrower's answer |
+| `andrea.lim` | Loan officer | The same, on her own cases (shows officers see only their own) |
+| `rina.aquino` | Approver | Approves up to ₱1,000,000, grades A–C; declines any |
+| `jose.santos` | Approver | Approves up to ₱200,000, grades A–C (shows the authority block); declines any |
+| `marco.bautista` | Loan operations | Prepares bookings (maker) and checks others' bookings |
+| `ella.reyes` | Loan operations | Checks bookings (checker) and prepares her own |
+| `test.admin` | Testing account (not staff) | Switches simulator faults on "Simulator controls"; reads every case; takes no case action |
+
+The six synthetic applicants (Maria Santos, Joel Reyes, Ramon Cruz, Lito
+Garcia, Bea Flores, Nico Ramos) and the outcome each one produces are in
+[docs/domain.md §4](docs/domain.md).
+
 ## Run locally
 
-Prerequisites: Node 26 (`.nvmrc`), pnpm 9, and PostgreSQL 16.
+Prerequisites: Node 26 (`.nvmrc`; any Node 22 or later meets `engines`, but 26
+is what CI tests, ADR-006 R4), pnpm 9, and PostgreSQL 16.
 
 1. Start PostgreSQL. Either:
    - Docker: `docker compose up -d`. This creates the `whitebank_lending` and
@@ -30,8 +61,9 @@ Prerequisites: Node 26 (`.nvmrc`), pnpm 9, and PostgreSQL 16.
    (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`).
 3. Install and build: `pnpm install && pnpm build`
 4. Create and seed the database: `pnpm db:reset`. This drops every table,
-   runs the migrations and seeds the six demo staff users (docs/domain.md §2)
-   with the `DEMO_PASSWORD` from `.env`, plus the six synthetic applicants
+   runs the migrations and seeds the six demo staff users and the `test.admin`
+   testing account (docs/domain.md §2) with the `DEMO_PASSWORD` from `.env`,
+   plus the six synthetic applicants
    (docs/domain.md §4) that loan officers pick on the "New application" form.
    Run it again any time to start clean.
 5. Run the apps:
@@ -78,6 +110,75 @@ Approve button, and the API refuses him with 403; Rina can approve it.
 
 After pulling a change that adds a migration, run `pnpm db:migrate` (or
 `pnpm db:reset`).
+
+## How duplicates are prevented
+
+A loan can never be booked or disbursed twice (ADR-003):
+
+- **Server-side keys.** Booking uses the key `book-<caseId>` and
+  disbursement `disburse-<caseId>`. Every retry, from any user or tab, sends
+  the same key, and the simulated core and disbursement service return the
+  original result for a key they have seen.
+- **Unique constraints.** `loan_account` and `disbursement` are unique per
+  case and per key, so a second row cannot be written even by a bug.
+- **Row lock.** Approve and retry lock the case row and re-check its status,
+  so two requests at once run one after the other and the second sees the
+  result.
+- **Retries return the original.** A repeated approve or retry on a booked or
+  disbursed case answers 200 with the existing account and disbursement.
+
+Tests: B4 and X2 in `apps/api/test/loan-booking.e2e-spec.ts` (repeated and
+concurrent approvals, a core timeout that did the work and lost the reply,
+then a retry), and the database checks in `append-only.e2e-spec.ts`.
+
+## Known limitations
+
+- **One API instance.** Simulator fault modes and the simulators' memory of
+  idempotency keys live in process memory and reset when the API restarts. A
+  retry after a restart could book twice in the simulated core; lending's own
+  unique constraints still refuse a second account or disbursement row.
+- **One database, no distributed lock.** Concurrency safety relies on
+  Postgres row locks (ADR-003 R4), and a provider call is made while the case
+  row is locked (bounded by `SIMULATOR_TIMEOUT_MS`, default 3 s).
+- **Offer figures come from lending's money module,** standing in for the
+  core's quote API (ADR-001 R8). The schedule comes from the simulated core
+  and is stored as a snapshot.
+- **Add-on (flat) interest only.** No fees, effective interest rate,
+  disclosure statement or business-day calendar (domain §11).
+- **Declared income is trusted.** No income verification, statement analysis
+  or request for more information (A-07).
+- **Auto-decided cases can't be overridden** (A-09), and an above-authority
+  approval is blocked, not escalated (A-73).
+- **Demo access.** One shared demo password, shown on the sign-in page.
+  Sessions last one hour. No MFA, SSO or user administration (domain §11).
+- **Reason labels are for staff.** No borrower-safe wording (A-75).
+- Everything else the PRD has that this slice does not is listed with a
+  reason in [docs/domain.md §11](docs/domain.md).
+
+## Deployment
+
+The dev environment's details are still to come, and deploy config will
+follow in its own change. What a deployment needs:
+
+- **API.** `pnpm build`, then `pnpm --filter @whitebank/api start`, with:
+  - `DATABASE_URL` (add `?sslmode=require` if the database needs SSL);
+  - a new random `SESSION_SECRET` of 32 or more characters;
+  - `DEMO_PASSWORD`;
+  - `COOKIE_SECURE` unset or `true` (HTTPS);
+  - `API_PORT`;
+  - `NODE_ENV=production`;
+  - `ENABLE_API_DOCS` unset.
+
+  Run exactly one instance (see Known limitations).
+- **Console.** `API_URL` (the API's address as the console's server sees
+  it) must be set at build time and at run time, plus the same
+  `DEMO_PASSWORD`. Then `pnpm --filter @whitebank/backoffice start`.
+- **Database.** PostgreSQL 15 or later. After each deploy, run
+  `pnpm --filter @whitebank/api db:migrate` and, once,
+  `pnpm --filter @whitebank/api db:seed`. Never run `db:reset` there: it drops
+  every table.
+
+URL: _to be added._
 
 ## Checks
 
