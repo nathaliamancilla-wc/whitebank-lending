@@ -39,7 +39,7 @@ How the live evidence was produced:
 | 13 | Duplicate booking and disbursement protection | `apps/api/src/booking/keys.ts` (idempotency keys) + unique constraints `loan_account_case_id_key`, `loan_account_idempotency_key_key`, `disbursement_case_id_key`, `disbursement_idempotency_key_key` | B4 *a repeated approval returns the same account*, B4 *a double-clicked approval books once*, B4 *the database refuses a second account or disbursement* | Second approval on F1 → `200` with the same `SIM-PL-1CE1E0EC69`; prepare again → `409 "Only a signed case can be prepared for booking."`. Two **parallel** approvals on PL-000002 → both `200`, same account `SIM-PL-E61FFC7F8C` and same disbursement `SIM-DSB-8FC55F696A`. `psql`: `accounts 1, disbursements 1` | DONE |
 | 14 | Case status, decision record, loan account, schedule and disbursement agree | `apps/api/src/cases/case.view.ts`, `case-booking.view.ts` | B5 *status, decision, offer, account, schedule and disbursement agree* | F1: `offerAmount 15000000 = accountPrincipal 15000000 = disbursed 15000000; offerInterest 4320000 = accountInterest 4320000; offerRate 120 = accountRate 120; decision AUTO_APPROVED; status DISBURSED` | DONE |
 | 15 | Activity history shows who, what and when for every state change | `apps/api/src/cases/case-history-entry.entity.ts` (append-only, DB trigger), `case-transition.service.ts` (same transaction) | B6 *the history cannot be truncated*, B6 *a change whose history entry fails is rolled back*, B6 *the history reads in plain language* | F2 history: 8 entries, each with a time, the actor, the actor's role, the action and from → to status, from `APPLICATION_SUBMITTED null→SUBMITTED` (Paolo) to `REFERRAL_APPROVED` (Jose), `BOOKING_PREPARED` (Ella), `LOAN_BOOKED` and `LOAN_DISBURSED` (Marco) | DONE |
-| 16 | Failure case: bureau outage → manual review (not decline); failed booking retried safely | `apps/api/src/decision/provider-gateway.ts` + `engine.ts` §5.5 step 2; `booking.service.ts` retry with the same key | X1 *bureau outage or timeout refers, not declines*; X2 *a retry after a core timeout creates exactly one account*; X2 *a disbursement timeout and retry disburse exactly once* | test.admin sets the bureau to `outage`: new Maria case → `REFERRED score null [BUREAU_UNAVAILABLE]`; bureau `timeout` → the same. Core `timeout` during booking approval → `200 BOOKING_FAILED`, shown in the bookings exception queue; core back to `none`, retry → `200 DISBURSED`; a second retry → `200` with the same records. `psql`: `accounts 1, disbursements 1, attempts 3`. See gap 1 for what happens to the outage referral after this | DONE (see gap 1) |
+| 16 | Failure case: bureau outage → manual review (not decline); failed booking retried safely | `apps/api/src/decision/provider-gateway.ts` + `engine.ts` §5.5 step 2; `booking.service.ts` retry with the same key | X1 *bureau outage or timeout refers, not declines*; X2 *a retry after a core timeout creates exactly one account*; X2 *a disbursement timeout and retry disburse exactly once* | test.admin sets the bureau to `outage`: new Maria case → `REFERRED score null [BUREAU_UNAVAILABLE]`; bureau `timeout` → the same. Core `timeout` during booking approval → `200 BOOKING_FAILED`, shown in the bookings exception queue; core back to `none`, retry → `200 DISBURSED`; a second retry → `200` with the same records. `psql`: `accounts 1, disbursements 1, attempts 3`. See gap 1 for what happens to the outage referral after this | DONE (gap 1 closed: an outage referral can now be decided again, X3) |
 | 17 | Each simulated service behind its own interface with a failure toggle | Ports `CreditBureauPort`, `KycAmlPort`, `CoreBankingPort` (`packages/contracts/src/providers.ts`), `DisbursementPort`, `ESignaturePort` (`packages/contracts/src/booking.ts`); faults in `apps/api/src/simulators/simulator-faults.service.ts` | `no-simulator-imports.spec.ts`; X1 *each fault mode makes the provider unavailable*; `simulators.e2e-spec.ts` | `GET /simulators` (test.admin) → `bureau, kyc-aml, core, e-signature, disbursement`, each with a fault of `none/outage/timeout/malformed`. `grep` of `decision/ booking/ offers/ cases/ referrals/` for `simulators/` imports (spec files excluded) found none | DONE |
 | 18 | Automated tests for decision rules, authority limits, role boundaries and duplicate booking | as above | Decision: D1–D9 (unit + e2e). Authority: V3/V4 + `approval-rule.spec.ts`. Roles: R2–R6. Duplicates: B4 (6 tests) | `pnpm exec turbo test --force` → 541 passed, 0 failed, 0 skipped (§2) | DONE |
 
@@ -112,23 +112,41 @@ approval within authority. Rina can approve the same case.)
 
 56 calls in total, 56 × 403, 0 other answers.
 
-## 4. Gaps found
+## 4. Gaps found, and what happened to them
 
-The 18 requirements have no MISSING or PARTIAL status. This audit found one
-product gap, one gap in how a check can be shown, and one gap in the audit
-itself:
+The 18 requirements have no MISSING or PARTIAL status. The audit found three
+gaps. Gaps 1 and 2 were closed the same night by the change `close-audit-gaps`
+(AC X3, A-79, ADR-004 R3 amendment). Proposal-verifier run 1 rejected the
+plan, run 2 approved it. Live evidence is in
+`openspec/changes/close-audit-gaps/verification.md`.
 
-1. **An outage referral can only end in a decline (product gap, X1 / A-45).**
-   Live run: `PL-000006` (bureau outage) is `REFERRED`, `score null`,
-   `approvableGrade false`. After the bureau was set back to `none`:
-   - `POST /referral/recommendation {APPROVE_AS_REQUESTED}` → `409 "This case has no approvable grade (A–C), so it can only be recommended for decline."`
-   - `POST /cases/:id/decision` → `409 "This case has already been decided."`
-
-   The case is not auto-declined, so the requirement holds as written. But the
-   only way to finish it is a human decline. A good applicant who applied
-   during an outage cannot be approved.
-2. **Replay can't be seen outside tests (D8).** Re-running is proven: an e2e
-   test and this audit's script both get 12/12 identical results. But no API
-   route or screen shows it, so a reviewer cannot see it in the product.
-3. **No browser walk this session.** F1 and F2 were checked through the API
-   and the console test suite, not by clicking through the console.
+1. **An outage referral could only end in a decline (X3). Closed.**
+   - Before: on `PL-000006` (bureau outage, no score), a recommendation other
+     than decline got `409 "This case has no approvable grade (A–C)…"`, and
+     `POST /cases/:id/decision` got `409 "This case has already been decided."`
+   - Now: once the bureau is back, `POST /cases/PL-000006/decision/rerun` by
+     Paolo answers `200 APPROVED`, `AUTO_APPROVED 746 A`, offer 15000000
+     centavos at 120 bp. Both decision records are kept (`REFERRED|-|BUREAU_UNAVAILABLE`,
+     then `AUTO_APPROVED|746|`), and the history records
+     `DECISION_RERUN_AUTO_APPROVED REFERRED->APPROVED by Paolo Tan`.
+   - Refusals: Rina (approver) gets 403, and a second rerun gets 409.
+   - Tests: 12 e2e tests in `apps/api/test/decide-again.e2e-spec.ts` (X3, B7,
+     R4, B6, D8), 2 e2e tests and 1 unit test on the gated transitions, and 4
+     console tests.
+2. **Replay could not be seen outside tests (D8). Closed.**
+   - `GET /cases/:id` now carries `decision.replay.identical`, computed from
+     the stored record, plus `earlierDecisions`.
+   - All 12 audit cases returned `replay.identical=true`.
+   - The decision card shows "Replay check: identical…", or a red warning
+     when the replay differs.
+   - Tests: `D8: the case shows an identical replay`, `D8: a decided-again
+     case lists its earlier decision`, 3 unit tests of the comparison, and 3
+     console tests.
+3. **No browser walk in the first audit. Partly closed.**
+   - A Chrome walk on a console built from this branch showed:
+     - outage referral → "Decide again" → confirm → Approved, with the
+       replay check, earlier decisions and the new history entry;
+     - the F2 case page end to end (referral, counter-offer, approval,
+       offer, booking, 36-row schedule, history).
+   - F1 and F2 were not clicked through every role in the browser. They are
+     covered by §3 (live API) and the console tests.

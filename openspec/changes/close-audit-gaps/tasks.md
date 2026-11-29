@@ -40,5 +40,5 @@
 ## 5. Docs and verification
 
 - [x] 5.1 docs/assumptions.md A-79 (and A-45 note), marked Claude's until Nathalia confirms; docs/domain.md §5.5, §6; ADR-004 dated amendment line for R3 (design D10)
-- [ ] 5.2 docs/VERIFICATION.md: gaps 1 and 2 re-verified live (outage → rerun → approved; replay identical in `GET /cases/:id`), status updated
-- [ ] 5.3 `pnpm build && pnpm test` green; browser walk (F1, F2, outage → decide again) recorded in `verification.md`; evidence-log row
+- [x] 5.2 docs/VERIFICATION.md: gaps 1 and 2 re-verified live (outage → rerun → approved; replay identical in `GET /cases/:id`), status updated
+- [x] 5.3 `pnpm build && pnpm test` green; browser walk (F1, F2, outage → decide again) recorded in `verification.md`; evidence-log row
