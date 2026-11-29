@@ -160,7 +160,7 @@ describe('approve, book, disburse, fail and retry', () => {
     [paolo, marco, ella, admin] = await Promise.all(['paolo.tan', 'marco.bautista', 'ella.reyes', 'test.admin'].map((u) => cookieFor(app, u)));
     core = app.get<CoreSimulator>(CORE_BANKING_PORT);
     disb = app.get<DisbursementSimulator>(DISBURSEMENT_PORT);
-  });
+  }, 15_000); // parallel bcrypt sign-ins can pass Jest's 5 s hook default on a slow CI runner
   afterAll(async () => {
     await app.close();
   });

@@ -45,6 +45,7 @@ parts the MVP uses.
 | Bounded provider call and its timeout, shared by decision, offers and booking | `apps/api/src/common/bounded-call.ts` |
 | Port interface for an external system | `packages/contracts/src/` |
 | Database schema change | `apps/api/src/database/migrations/` (never edit an applied migration) |
+| CI checks, the security job and the secret-scan allowlist | `.github/workflows/ci.yml`, `.gitleaks.toml` |
 | Seed users and applicants | `apps/api/src/database/seed/` |
 | Staff UI page | `apps/backoffice/src/app/` |
 | Design tokens (the only colours; a test fails on any other) | `apps/backoffice/src/app/globals.css` |

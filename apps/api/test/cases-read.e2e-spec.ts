@@ -29,7 +29,7 @@ beforeAll(async () => {
   [paolo, andrea, rina, marco, admin] = await Promise.all(
     ['paolo.tan', 'andrea.lim', 'rina.aquino', 'marco.bautista', 'test.admin'].map((u) => cookieFor(app, u)),
   );
-});
+}, 15_000); // database reset plus parallel bcrypt sign-ins can pass Jest's 5 s hook default on a slow CI runner
 
 afterAll(async () => {
   await app.close();

@@ -282,11 +282,12 @@ describe('approval and decline', () => {
   let marco: string;
   let admin: string;
   const warnings = captureWarnings();
+  // Database reset plus parallel bcrypt sign-ins can pass Jest's 5 s hook default on a slow CI runner.
   beforeAll(async () => {
     await resetTestDatabase();
     app = await createTestApp();
     [paolo, rina, jose, marco, admin] = await Promise.all(['paolo.tan', 'rina.aquino', 'jose.santos', 'marco.bautista', 'test.admin'].map((u) => cookieFor(app, u)));
-  });
+  }, 15_000);
   afterAll(async () => {
     await app.close();
   });
