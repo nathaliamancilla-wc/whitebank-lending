@@ -22,3 +22,9 @@ personal data.
 - **GIVEN** a handler throws an unexpected error
 - **WHEN** the API answers 500
 - **THEN** the server log has one error line with the request ID, route pattern, the error's name and its stack lines, and not the error's message
+
+#### Scenario: P3 an error message over several lines is not logged
+
+- **GIVEN** a case read throws an unexpected error whose message has a second line such as `DETAIL: Key (applicant_id)=(…)`
+- **WHEN** the API answers 500
+- **THEN** the response has the generic detail, and the error line has the request ID, the route pattern `/cases/:id` and the error's name, and none of the message's lines

@@ -358,7 +358,8 @@ unaffected.
 
 UI only, no data or API migration. Rollback is reverting the change's
 commits. Before the amendment (group 9), `git diff --stat apps/api packages` must be
-empty; after it, only the files D13 and D14 name change under `apps/api`.
+empty; after it, only the files D13, D14 and D16 name (and their tests)
+change under `apps/api`.
 
 ## Additions during apply
 
@@ -444,3 +445,64 @@ The response body does not change.
 - `provider-gateway.spec.ts` "X1: a provider that ignores the abort still
   times out" clears its 1.5 s fallback timer after the race; the
   assertions are unchanged.
+
+## Review fixes (2026-11-29)
+
+### D15. Confirmations follow the case the API returns
+
+Booking approval, booking retry and disbursement retry answer 200 with the
+case view even when the simulated core or the disbursement failed: the case
+is then `BOOKING_FAILED` or `DISBURSEMENT_FAILED` (domain §10, X2), which
+is a recorded outcome, not an HTTP error. The console must not report
+success for it (non-negotiable 1: the UI reflects the API).
+
+`postCaseAction` returns `{ status }` read from the response body (or
+`null` if the body has none) instead of `null`; on failure it still returns
+the message. `ActionButton` gains `failures?: Partial<Record<CaseStatus,
+string>>`: when the returned status is a key, an error toast shows that
+message; otherwise the success toast shows. The page refreshes either way,
+so the status pill, the Exceptions stage and the retry button appear.
+
+Messages: approval or booking retry ending `BOOKING_FAILED`: "The core did
+not book the loan. It is in Exceptions: retry the booking."; ending
+`DISBURSEMENT_FAILED`: "The loan is booked, but the disbursement failed.
+Retry the disbursement."; disbursement retry ending `DISBURSEMENT_FAILED`:
+"The disbursement failed again. Retry the disbursement.". The success texts
+become precise: booking retry "Booking retried: the loan is booked and
+disbursed.", disbursement retry "Disbursement retried: the loan is
+disbursed.". A returned `BOOKED` (the disbursement has not finished, e.g. a
+concurrent request holds it) is not success either: "The loan is booked,
+but the disbursement has not finished. Check Exceptions and retry the
+disbursement if needed.".
+
+### D16. Stack lines only
+
+`stackWithoutMessage` drops the first line of `stack`, which assumes a
+one-line message. A message with newlines (a driver's `DETAIL:` line) would
+leak its later lines. It now keeps only lines matching `^\s+at `, which V8
+uses for every frame. Callers are unchanged.
+
+### D17. The decision card's tag comes from the decision
+
+The tag reads "Automated · <rulesetVersion> · <scorecardVersion>" from the
+decision view (ADR-004: the stored versions are the record), instead of the
+literal "Automated, rule set v1".
+
+### D18. Load failures on every console page
+
+My applications, New application and Simulator controls threw on a non-OK
+answer, so production showed only Next's digest. They render
+`LoadFailed` with `requestIdFrom(res)` like the queue and case pages
+(design D9); 403 keeps its redirect (A-63). The staff-console requirement
+"Loading and failures are shown plainly" is widened from "a queue or case
+page" to every console page.
+
+### D19. Tests that check the real thing
+
+The colour test also scans `.ts` (non-test) files, since `lib/status-tone.ts`
+and `nav-config.ts` hold classes. A new R1 breadcrumb check runs on the real
+case page (the `shell.test.tsx` R1 test stays), and the B6 test also checks
+the time; the unknown-queue test renders the root not-found
+page after `notFound()`; the New application 403 test gets the AC ID of its
+new scenario.
+

@@ -272,5 +272,25 @@ describe('case page: history', () => {
     expect(rows[1].textContent).toContain('Paolo Tan (Loan officer)');
     expect(rows[1].textContent).toContain('Submitted → Referred');
     expect(rows[1].textContent).toContain('DECISION_REFERRED');
+    // When, in Manila time (07:00:01Z is 3:00 PM in Manila).
+    expect(rows[1].textContent).toContain('Nov 28, 2026, 3:00 PM');
+  });
+});
+
+describe('case page: location and versions', () => {
+  it('R1: a case page shows where the user is', async () => {
+    await open(JOEL_REFERRED, PAOLO);
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(crumbs.textContent).toContain('My work');
+    expect(within(crumbs).getByRole('link', { name: 'Referrals' }).getAttribute('href')).toBe('/queues/referrals');
+    expect(crumbs.textContent).toContain(JOEL_REFERRED.reference);
+  });
+
+  it('D8: the decision card names the stored versions', async () => {
+    await open({ ...APPROVED_CASE, decision: { ...DECISION, rulesetVersion: 'ruleset-v2', scorecardVersion: 'scorecard-v2' } }, PAOLO);
+    const card = document.getElementById('decision') as HTMLElement;
+    expect(card.textContent).toContain('ruleset-v2');
+    expect(card.textContent).toContain('scorecard-v2');
+    expect(card.textContent).not.toMatch(/v1\b/);
   });
 });

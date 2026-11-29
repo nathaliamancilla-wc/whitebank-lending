@@ -24,12 +24,17 @@ const FORBIDDEN_KEYWORD = new RegExp(`(?<![\\w-])${COLOUR_PREFIX}-(white|black)(
 const HEX = /#[0-9a-fA-F]{3,8}(?![\w-])/g;
 const FUNCTIONAL = /\b(?:rgba?|hsla?|oklch|oklab|color-mix)\(/g;
 
-function tsxFiles(dir: string): string[] {
+/** Every source file that can hold class names: `.tsx` and `.ts`, not tests (design D19). */
+function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return tsxFiles(path);
-    return path.endsWith('.tsx') && !path.endsWith('.test.tsx') ? [path] : [];
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return isCheckedSource(path) ? [path] : [];
   });
+}
+
+export function isCheckedSource(path: string): boolean {
+  return /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path) && !path.endsWith('.d.ts');
 }
 
 /** Problems in one file's source, as "file: what" strings. */
@@ -47,6 +52,15 @@ describe('design tokens', () => {
     for (const t of ['ink-800', 'ink-900', 'cloud', 'paper', 'lav', 'gold-500', 'green-700', 'red-700', 'blue-700']) expect(TOKENS.has(t)).toBe(true);
   });
 
+  it('the scan covers .ts sources and skips tests', () => {
+    expect(isCheckedSource('lib/status-tone.ts')).toBe(true);
+    expect(isCheckedSource('components/shell/nav-config.ts')).toBe(true);
+    expect(isCheckedSource('app/page.tsx')).toBe(true);
+    expect(isCheckedSource('app/tokens.test.ts')).toBe(false);
+    expect(isCheckedSource('app/page.test.tsx')).toBe(false);
+    expect(colourProblems('lib/x.ts', "export const TONE = 'bg-amber-50';")).toEqual(['lib/x.ts: bg-amber-50 is not a token']);
+  });
+
   it('the checker catches what it should', () => {
     expect(colourProblems('x', 'className="bg-amber-50 text-ink-800"')).toEqual(['x: bg-amber-50 is not a token']);
     expect(colourProblems('x', 'className="hover:bg-red-600/40"')).toHaveLength(1);
@@ -57,7 +71,7 @@ describe('design tokens', () => {
   });
 
   it('components use only token colours', () => {
-    const problems = tsxFiles(SRC).flatMap((path) => colourProblems(relative(SRC, path), readFileSync(path, 'utf8')));
+    const problems = sourceFiles(SRC).flatMap((path) => colourProblems(relative(SRC, path), readFileSync(path, 'utf8')));
     expect(problems).toEqual([]);
   });
 });

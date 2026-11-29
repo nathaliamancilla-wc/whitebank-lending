@@ -41,6 +41,12 @@ route to other roles, and the console then sends the user to their own queue.
 - **WHEN** she opens the My applications address directly
 - **THEN** the API answers 403, she sees no applications, and the console sends her to her own approvals queue
 
+#### Scenario: R4 the New application page is refused for other roles
+
+- **GIVEN** Marco Bautista (loan operations) is signed in and the menu shows no "New application"
+- **WHEN** he opens the New application address directly
+- **THEN** the API refuses the applicant list with 403, he sees no form, and the console sends him to his own bookings queue
+
 #### Scenario: R4 another role's queue sends the user to their own
 
 - **GIVEN** Rina Aquino (approver) is signed in
@@ -221,10 +227,11 @@ it without choosing SHALL leave the value unchanged.
 ### Requirement: Loading and failures are shown plainly
 
 While a queue or case page loads, the console SHALL show a loading state in
-the page layout. If the page cannot load for a reason other than "not found"
-or a refused role, it SHALL show a plain message and the request ID when one
-is known, never a stack trace or internal message, with a way back to the
-role's queue.
+the page layout. If any console page (a queue, a case, My applications, New
+application, Simulator controls) cannot load for a reason other than "not
+found" or a refused role, it SHALL show a plain message and the request ID
+when one is known, never a stack trace or internal message, with a way back
+to the role's queue.
 
 #### Scenario: U2 an unexpected error shows a plain message
 
@@ -237,6 +244,24 @@ role's queue.
 - **GIVEN** the API answers the approvals queue with 500 problem details carrying a request ID
 - **WHEN** Rina Aquino opens the approvals queue
 - **THEN** the page says the queue could not be loaded and shows the request ID, with no stack trace or internal error text
+
+#### Scenario: U2 My applications that cannot load shows a plain message
+
+- **GIVEN** the API answers Paolo Tan's case list with 500 problem details carrying a request ID
+- **WHEN** he opens My applications
+- **THEN** the page says his applications could not be loaded and shows the request ID, with no internal error text
+
+#### Scenario: U2 New application that cannot load shows a plain message
+
+- **GIVEN** the API answers the applicant list with 500 problem details carrying a request ID
+- **WHEN** Paolo Tan opens New application
+- **THEN** the page says the applicants could not be loaded and shows the request ID, with no form and no internal error text
+
+#### Scenario: U2 Simulator controls that cannot load show a plain message
+
+- **GIVEN** the API answers the simulator list with 500 problem details carrying a request ID
+- **WHEN** a signed-in user opens Simulator controls
+- **THEN** the page says the simulators could not be loaded and shows the request ID, with no internal error text
 
 ### Requirement: Unknown pages show a not-found page
 
@@ -256,3 +281,36 @@ default 404. It SHALL show no stack trace or internal message.
 - **GIVEN** Rina Aquino is signed in
 - **WHEN** she opens `/queues/foo`
 - **THEN** the "Page not found" page is shown with its "Back to my work" link, and the API is never asked for a queue named `foo`
+
+### Requirement: Action confirmations match the outcome
+
+After a consequential case action the API accepts, the console SHALL show a
+success confirmation only when the returned case reached that action's
+outcome. When the API accepted the action but the case ended in a failure
+status (`BOOKING_FAILED`, `DISBURSEMENT_FAILED`), the console SHALL say so as
+an error that names the next step, and SHALL NOT say the loan was booked or
+disbursed.
+
+#### Scenario: X2 a booking approval that fails at the core is not shown as success
+
+- **GIVEN** Ella Reyes checks Marco Bautista's booking and the core times out, so the API answers 200 with the case `BOOKING_FAILED`
+- **WHEN** she confirms "Approve booking"
+- **THEN** the console shows an error saying the core did not book the loan and to retry the booking, and no message saying it was booked or disbursed
+
+#### Scenario: X2 a booking approval that disburses says so
+
+- **GIVEN** Ella Reyes checks Marco Bautista's booking and the API answers 200 with the case `DISBURSED`
+- **WHEN** she confirms "Approve booking"
+- **THEN** the console confirms the loan is booked and disbursed
+
+### Requirement: The decision card names the versions that decided
+
+The case page's decision card SHALL label the decision with the rule set and
+scorecard versions stored on the decision record, never a fixed version.
+
+#### Scenario: D8 the decision card names the stored versions
+
+- **GIVEN** a case whose decision record has rule set `ruleset-v2` and scorecard `scorecard-v2`
+- **WHEN** its case page is shown
+- **THEN** the decision card is labelled with `ruleset-v2` and `scorecard-v2`, and nowhere says "v1"
+

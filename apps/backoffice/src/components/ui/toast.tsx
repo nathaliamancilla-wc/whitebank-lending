@@ -49,6 +49,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             role="status"
+            data-tone={t.tone}
             className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border-l-4 bg-ink-800 px-3.5 py-3 text-[13px] font-semibold text-paper shadow-lift ${
               t.tone === 'success' ? 'border-green-100' : 'border-red-500'
             }`}

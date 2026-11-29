@@ -130,8 +130,9 @@ U3, R1) passing with its current copy.
 - **Dependencies** (backoffice only): `lucide-react` and three Fontsource
   font packages, self-hosted from `node_modules`, so neither the build nor
   the browser calls Google.
-- **Tests**: every existing test keeps every assertion. Exactly six
-  existing tests are edited, each without weakening it:
+- **Tests**: existing tests keep every assertion, except where Nathalia
+  changed the behaviour they pin (7–9 below). These existing tests are
+  edited, none weakened:
   1. `simulator-controls.test.tsx` picks a mode by opening the combobox and
      clicking the option, instead of `fireEvent.change`. It still finds five
      comboboxes and reads each one's `.value`.
@@ -143,6 +144,15 @@ U3, R1) passing with its current copy.
      that action now asks first (U1).
   6. `provider-gateway.spec.ts` clears its 1.5 s fallback timer after the
      race (amendment); assertions unchanged.
+  7. `sign-in.test.tsx`: P1 "reachable" now expects no status line (A-62,
+     Nathalia, during apply); R1 opens the "Demo accounts" dialog first.
+  8. `my-applications.test.tsx` (R4 page): a refused role is redirected
+     to its own queue instead of shown an alert (A-63, Nathalia).
+  9. `application-form.test.tsx` (R4 page): the same redirect for New
+     application (A-63); renamed in the review fixes to the AC-ID name of
+     its new R4 scenario.
+  10. Review fixes: `case-page.test.tsx` B6 and `queue-page.test.tsx`'s
+     unknown-queue test gain assertions; none is removed.
 
   New component and scenario tests are added.
 - **ADR rules relied on.**
@@ -188,6 +198,34 @@ Requested by Nathalia after apply, before `/spec-review`:
 Not in this amendment: letting the officer re-run a decision after a
 provider outage (PR #5 known issue 1, A-45). It changes API behaviour and
 needs its own change.
+
+## Review fixes (2026-11-29)
+
+From the fresh spec review and code review; Nathalia chose to fix every
+finding before archiving:
+
+- **The paperwork matches the test edits** (spec review, blocking): the
+  three test changes from A-62 and A-63 are listed above; tasks 7.1 and 7.2
+  say what was built; verification.md agrees.
+- **Action confirmations match the outcome** (code review 1): booking
+  approval and the two retries answer 200 even when the core or the
+  disbursement failed. The console shows success only when the returned
+  case reached the action's outcome, and otherwise an error naming the
+  next step (staff-console, new requirement; X2).
+- **Log lines never carry message text** (code review 2): the stack helper
+  keeps only `at …` frames, so a message over several lines cannot leak
+  (api-errors scenario; P3).
+- **The decision card names the stored versions** (code review 4), not a
+  hardcoded "rule set v1" (staff-console scenario; D8).
+- **Every console page shows the plain "could not be loaded" page** (code
+  review 3): My applications, New application and Simulator controls too
+  (staff-console requirement widened; U2).
+- **Stronger tests and checks**: the colour test covers `.ts` files; the
+  case page's breadcrumbs and history time are checked on the real page;
+  the unknown-queue test renders the not-found page; New application's 403
+  redirect gets its own R4 scenario; an e2e test checks the error line of an
+  unexpected 500; the archive step notes the direct `work-queues` Purpose
+  edit; the top bar's comment is rewrapped.
 
 ## Out of scope
 

@@ -6,6 +6,7 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 const { BookingSection } = await import('./booking-section');
 const { LoanAccountSection } = await import('./loan-account-section');
+const { ToastProvider } = await import('@/components/ui/toast');
 
 afterEach(() => {
   cleanup();
@@ -18,6 +19,62 @@ const okFetch = () => {
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 };
+
+/** The API accepts the action (200) and returns the case in `status`. */
+const acceptedWith = (status: string) => {
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify({ status }), { status: 200, headers: { 'content-type': 'application/json' } }));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+};
+
+async function confirmAction(name: string) {
+  fireEvent.click(screen.getByRole('button', { name }));
+  fireEvent.click(screen.getByRole('dialog').querySelectorAll('button')[1]);
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+}
+
+describe('booking confirmations follow the outcome', () => {
+  it('X2: a booking approval that fails at the core is not shown as success', async () => {
+    acceptedWith('BOOKING_FAILED');
+    render(
+      <ToastProvider>
+        <BookingSection loanCase={PENDING_CASE} viewer={ELLA} />
+      </ToastProvider>,
+    );
+    await confirmAction('Approve booking');
+    const toast = screen.getByRole('status');
+    expect(toast.getAttribute('data-tone')).toBe('error');
+    expect(toast.textContent).toContain('The core did not book the loan');
+    expect(toast.textContent).toContain('retry the booking');
+    expect(document.body.textContent).not.toMatch(/booked and disbursed/);
+  });
+
+  it('X2: a booking approval that disburses says so', async () => {
+    acceptedWith('DISBURSED');
+    render(
+      <ToastProvider>
+        <BookingSection loanCase={PENDING_CASE} viewer={ELLA} />
+      </ToastProvider>,
+    );
+    await confirmAction('Approve booking');
+    const toast = screen.getByRole('status');
+    expect(toast.getAttribute('data-tone')).toBe('success');
+    expect(toast.textContent).toBe('Booking approved: the loan is booked and disbursed.');
+  });
+
+  it('X2: a disbursement retry that fails again is not shown as success', async () => {
+    acceptedWith('DISBURSEMENT_FAILED');
+    render(
+      <ToastProvider>
+        <BookingSection loanCase={{ ...DISBURSED_CASE, status: 'DISBURSEMENT_FAILED' }} viewer={ELLA} />
+      </ToastProvider>,
+    );
+    await confirmAction('Retry disbursement');
+    const toast = screen.getByRole('status');
+    expect(toast.getAttribute('data-tone')).toBe('error');
+    expect(toast.textContent).toBe('The disbursement failed again. Retry the disbursement.');
+  });
+});
 
 describe('booking section', () => {
   it('U1: approving a booking asks for confirmation first', async () => {

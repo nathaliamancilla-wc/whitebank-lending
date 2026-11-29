@@ -1,20 +1,26 @@
 import { FilePlus, Info } from 'lucide-react';
 import { redirect } from 'next/navigation';
+import { LoadFailed } from '@/components/load-failed';
 import { pageTrail } from '@/components/shell/nav-config';
 import { PageHeader } from '@/components/shell/page-header';
 import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
 import type { Applicant } from '@/lib/cases';
+import { requestIdFrom } from '@/lib/problem';
 import { serverApiFetch } from '@/lib/server-api';
 import { ApplicationForm } from './application-form';
 
 export const dynamic = 'force-dynamic';
 
-/** New application for loan officers. Other roles, refused by the API (403), are sent home to their own queue. */
+/**
+ * New application for loan officers. Other roles, refused by the API (403),
+ * are sent home to their own queue; any other failure is a plain page with
+ * the request ID (design D18).
+ */
 export default async function NewApplicationPage() {
   const res = await serverApiFetch('/applicants');
   if (res.status === 403) return redirect('/');
-  if (!res.ok) throw new Error(`Could not load the applicants (${res.status}).`);
+  if (!res.ok) return <LoadFailed what="The applicants" requestId={await requestIdFrom(res)} />;
   const { items } = (await res.json()) as { items: Applicant[] };
   return (
     <section>

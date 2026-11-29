@@ -140,7 +140,7 @@ describe('new application form', () => {
     expect(fieldMessage(/^Applicant/)).toContain('Synthetic data: demo applicants only');
   });
 
-  it('R4: new application page refuses other roles', async () => {
+  it('R4: the New application page is refused for other roles', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(403, { status: 403, detail: 'Your role does not allow this action.' })));
     render((await NewApplicationPage()) ?? <></>);
     // Changed in refresh-backoffice-ui at Nathalia's request: a refused role is sent home, not shown a message.

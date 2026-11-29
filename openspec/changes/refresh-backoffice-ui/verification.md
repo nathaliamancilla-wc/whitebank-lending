@@ -73,16 +73,16 @@ by mouse or keyboard as noted.
 
 ## Test edits (none weakens a test)
 
-**The five declared edits.** Each changes only how the test drives the page;
-every assertion is kept:
+**The declared edits that keep every assertion** (proposal Impact 1–5; 6 is
+the amendment's API timer). Each changes only how the test drives the page:
 - `simulator-controls.test.tsx` and `referral-section.test.tsx`: pick the
   option through the combobox.
 - `application-form.test.tsx`: picks the applicant through the combobox.
 - `landing.test.tsx`: renders Topbar and Sidebar.
 - `case-detail.test.tsx`: clicks Confirm after Run decision.
 
-**Changed because Nathalia changed the behaviour during apply.** Each is noted
-in the file:
+**Changed because Nathalia changed the behaviour during apply** (proposal
+Impact 7–9). Each is noted in the file:
 - `sign-in.test.tsx`: P1 reachable now expects no status line (A-62); R1
   opens the "Demo accounts" dialog first.
 - `my-applications.test.tsx` and `application-form.test.tsx` (R4 page): a
@@ -122,3 +122,33 @@ and "none before Approved", citation fixed).
 - **Build and tests (9.6).** `pnpm build && pnpm test` green: API 24 unit
   suites (109 tests) and 15 e2e suites (236 tests), console 31 files (157
   tests); no "worker failed to exit" warning any more. `pnpm lint` clean.
+
+## Review round and fixes (2026-11-29, tasks 10.1–10.7)
+
+Fresh subagents ran `/spec-review` (1 blocking: the documents did not list
+the A-62/A-63 test edits; 7 non-blocking) and `/lending-code-review` (no
+blocking; 5 non-blocking). Nathalia chose to fix every finding. The
+amendment (design D15–D19, tasks group 10) got proposal-verifier APPROVE;
+its 5 notes were applied before code (BOOKED is not success; keep the
+shell R1 test; a retry-failure test; scope wording; Impact item 10).
+
+- **Paperwork (10.1):** proposal Impact 7–10, tasks ground rules and 7.1/7.2,
+  and this file's "Test edits" headings now agree.
+- **Confirmations (10.2):** `X2: a booking approval that fails at the core is
+  not shown as success`, `X2: a booking approval that disburses says so`,
+  `X2: a disbursement retry that fails again is not shown as success`.
+- **Logs (10.3):** `P3: an error message over several lines is not logged`
+  (unit) and `P3: an unexpected error is logged without its message` (e2e,
+  `cases-read.e2e-spec.ts`).
+- **Versions (10.4):** `D8: the decision card names the stored versions`.
+- **Load failures (10.5):** three `U2` tests in
+  `src/app/page-load-failures.test.tsx`.
+- **Tests (10.6):** new `R1: a case page shows where the user is` on the
+  real page; B6 checks the Manila time; the unknown-queue test renders the
+  not-found page; the colour scan covers `.ts` sources (all clean);
+  `R4: the New application page is refused for other roles` (renamed).
+- **Build and tests (10.7):** `pnpm build && pnpm test` green: API 110 unit
+  and 237 e2e, console 32 files (166 tests); no Jest timer warning;
+  `pnpm lint` clean; `openspec validate --all --strict` 13 passed.
+- Not re-walked in the browser: the booking toasts and load-failure pages
+  need a failing API; they are covered by the tests above.

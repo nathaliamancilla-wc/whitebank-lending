@@ -6,12 +6,24 @@ import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
 import { CHECKBOX_CLASS, Field, Textarea } from '@/components/ui/field';
 import { Pill } from '@/components/ui/pill';
-import type { CaseView, ChecklistKey } from '@/lib/cases';
+import type { CaseStatus, CaseView, ChecklistKey } from '@/lib/cases';
 import { formatDateTime } from '@/lib/format';
 import { formatPesos } from '@/lib/money';
 import { ROLE_LABEL, type StaffUser } from '@/lib/session';
 import { ActionButton } from './action-button';
 
+
+/** Accepted booking actions whose case did not reach Disbursed (design D15, X2). */
+const NOT_FINISHED = 'The loan is booked, but the disbursement has not finished. Check Exceptions and retry the disbursement if needed.';
+const BOOK_FAILURES: Partial<Record<CaseStatus, string>> = {
+  BOOKING_FAILED: 'The core did not book the loan. It is in Exceptions: retry the booking.',
+  DISBURSEMENT_FAILED: 'The loan is booked, but the disbursement failed. Retry the disbursement.',
+  BOOKED: NOT_FINISHED,
+};
+const DISBURSE_FAILURES: Partial<Record<CaseStatus, string>> = {
+  DISBURSEMENT_FAILED: 'The disbursement failed again. Retry the disbursement.',
+  BOOKED: NOT_FINISHED,
+};
 
 const FAILURE_LABEL = { outage: 'service down', timeout: 'no answer in time', malformed: 'unusable reply' } as const;
 
@@ -102,6 +114,7 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
               action="booking/approval"
               label="Approve booking"
                 success="Booking approved: the loan is booked and disbursed."
+              failures={BOOK_FAILURES}
               title="Approve and book this loan?"
               description={<p>The simulated core creates the loan account and schedule for {loan}, then the principal is disbursed. This cannot be undone.</p>}
             />
@@ -126,7 +139,8 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
             caseId={c.id}
             action="booking/retry"
             label="Retry booking"
-                success="Booking retried."
+                success="Booking retried: the loan is booked and disbursed."
+            failures={BOOK_FAILURES}
             title="Retry the booking?"
             description={<p>The same booking is sent to the simulated core again with the same key, so it can never create a second account.</p>}
           />
@@ -136,7 +150,8 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
             caseId={c.id}
             action="disbursement/retry"
             label="Retry disbursement"
-                success="Disbursement retried."
+                success="Disbursement retried: the loan is disbursed."
+            failures={DISBURSE_FAILURES}
             title="Retry the disbursement?"
             description={<p>The principal is sent again with the same key, so it can never be paid twice.</p>}
           />

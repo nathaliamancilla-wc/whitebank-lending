@@ -4,8 +4,9 @@ import { SignOutButton } from '../sign-out-button';
 import { Avatar } from '../ui/avatar';
 
 /**
- * The top bar: the menu button on narrow screens, and who is signed in, in which role, with a way out. Name, role and Sign out are
- * always visible, never behind a menu (staff-auth R1).
+ * The top bar: the menu button on narrow screens, and who is signed in, in
+ * which role, with a way out. Name, role and Sign out are always visible,
+ * never behind a menu (staff-auth R1).
  */
 export function Topbar({ user, onMenu }: { user: Pick<StaffUser, 'displayName' | 'role'>; onMenu?: () => void }) {
   return (

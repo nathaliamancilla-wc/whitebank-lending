@@ -168,10 +168,14 @@ export function DecisionSection({ decision: d }: { decision: DecisionView }) {
   );
 }
 
-/** The decision section's card, with or without a decision. */
+/**
+ * The decision section's card, with or without a decision. Its tag names the
+ * rule set and scorecard versions stored on the decision record (ADR-004;
+ * design D17), never a fixed version.
+ */
 export function DecisionCard({ decision, children }: { decision: DecisionView | null; children?: React.ReactNode }) {
   return (
-    <Card id="decision" title="Decision" tag={decision ? 'Automated, rule set v1' : undefined}>
+    <Card id="decision" title="Decision" tag={decision ? `Automated · ${decision.rulesetVersion} · ${decision.scorecardVersion}` : undefined}>
       {decision ? <DecisionSection decision={decision} /> : children}
     </Card>
   );

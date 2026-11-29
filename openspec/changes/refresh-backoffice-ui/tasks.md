@@ -6,19 +6,24 @@
 `git diff --stat main -- apps/api packages` stays empty. Group 9 (the
 amendment) also touches `apps/api/src/common/` (log level, design D13),
 `apps/api/src/cases/cases.service.ts` (the shared stack helper moves to
-`common/`) and one API unit test (timer, design D14); `packages` stays
-untouched.
+`common/`) and one API unit test (timer, design D14). Group 10 (review
+fixes) also changes `apps/api/src/common/stack.ts` (design D16) and adds
+tests to `problem-details.filter.spec.ts` and `cases-read.e2e-spec.ts`;
+`packages` stays untouched.
 - After every group, run `pnpm --filter @whitebank/backoffice test`,
   `typecheck` and `lint`, all green (group 9 also runs the API's).
 
-**Existing tests.** Existing tests keep every assertion. Exactly six
-edits are allowed (proposal.md, Impact), each named in the commit that makes
-it:
+**Existing tests.** Existing tests keep every assertion, except where
+Nathalia changed the pinned behaviour during apply (A-62, A-63). The edits
+are listed in proposal.md (Impact), each named in the commit that makes it:
 - the select interactions in `simulator-controls.test.tsx` (6.3),
   `referral-section.test.tsx` (6.2) and `application-form.test.tsx` (6.1)
 - the render target in `landing.test.tsx` (3.2)
 - the Confirm click in `case-detail.test.tsx` (5.3)
 - clearing the fallback timer in `apps/api/src/decision/provider-gateway.spec.ts` (9.4)
+- `sign-in.test.tsx` (A-62), `my-applications.test.tsx` and
+  `application-form.test.tsx` R4 page tests (A-63): behaviour Nathalia
+  changed during apply
 
 **Docs.** Docs change in the same group as the behaviour they describe
 (AGENTS.md working process, step 6).
@@ -306,18 +311,22 @@ it:
   - A status-mix donut: inline SVG, token colours, legend with counts, and
     a visually hidden table of the same numbers.
   - `DataTable` with status chips.
-  - "No applications yet" with no table when empty, and the 403 alert kept.
+  - "No applications yet" with no table when empty.
+  - A role the API refuses (403) is redirected to its own queue (A-63,
+    Nathalia, during apply; originally an alert).
 
-  Verify: `my-applications.test.tsx` passes unchanged, plus `R4: a hidden
-  page is still refused by the API` (an approver's 403 shows the alert and
-  no applications).
+  Verify: `my-applications.test.tsx` passes, with its R4 page test changed
+  for A-63, plus `R4: a hidden page is still refused by the API` (an
+  approver's 403 redirects home and shows no applications).
 - [x] 7.2 Sign-in:
   - Split layout: ink brand panel and the form card.
   - Demo accounts as buttons that fill in the username.
-  - API status pill.
+  - API status shown only when the API is unreachable (A-62, Nathalia,
+    during apply; originally a pill in both states).
 
-  Verify: `sign-in.test.tsx` and `page.test.tsx` pass unchanged (texts, the
-  single alert, the disabled fieldset, the demo `<section>`).
+  Verify: `sign-in.test.tsx` and `page.test.tsx` pass (texts, the single
+  alert, the disabled fieldset, the demo `<section>`); `sign-in.test.tsx`'s
+  P1 reachable test now expects no status line (A-62).
 - [x] 7.3 Visual check of both pages at 1440px and 390px.
 
 ## 8. Integration, docs and evidence
@@ -387,12 +396,76 @@ it:
 - [x] 9.6 Run `pnpm build && pnpm test` at the root, all green; add the
   amendment to `verification.md` and one line to `docs/ai-evidence-log.md`.
 
+## 10. Review fixes (2026-11-29)
+
+- [x] 10.1 Paperwork: proposal Impact lists the A-62/A-63 test edits;
+  tasks 7.1, 7.2 and the ground rules say what was built; verification.md's
+  "five declared edits" agrees with the proposal.
+
+  Verify: the three documents agree with each other and with
+  `git diff main -- '*.test.tsx'`.
+- [x] 10.2 Action confirmations match the outcome (design D15):
+  `postCaseAction` returns the returned case's status on success;
+  `ActionButton` takes `failures` (status → message) and shows an error
+  toast for those statuses, success otherwise. Booking approval and booking
+  retry: `BOOKING_FAILED`, `DISBURSEMENT_FAILED`, `BOOKED`; disbursement
+  retry: `DISBURSEMENT_FAILED`, `BOOKED`.
+
+  Verify: `booking-section.test.tsx` gains `X2: a booking approval that
+  fails at the core is not shown as success` (API answers 200 with
+  `BOOKING_FAILED`: error toast naming the retry, no success toast) and
+  `X2: a booking approval that disburses says so` (200 with `DISBURSED`:
+  the success toast), and `X2: a disbursement retry that fails again is not
+  shown as success` (200 with `DISBURSEMENT_FAILED`: error toast).
+- [x] 10.3 `stackWithoutMessage` keeps only `at …` frame lines (design D16).
+
+  Verify: `problem-details.filter.spec.ts` gains `P3: an error message over
+  several lines is not logged`; `cases-read.e2e-spec.ts` gains `P3: an
+  unexpected error is logged without its message` (a case read that throws
+  a multi-line error answers 500 with the generic detail; the one error line
+  has the request ID, `/cases/:id` and the error's name, and none of the
+  message's lines).
+- [x] 10.4 The decision card's tag shows the decision's stored rule set and
+  scorecard versions (design D17).
+
+  Verify: `D8: the decision card names the stored versions` in
+  `case-page.test.tsx` (on the real page) (a decision with `ruleset-v2` /
+  `scorecard-v2` shows those, and never "v1").
+- [x] 10.5 My applications, New application and Simulator controls render
+  `LoadFailed` with the request ID on a non-OK answer other than 403 (design
+  D18).
+
+  Verify: `U2: My applications that cannot load shows a plain message`,
+  `U2: New application that cannot load shows a plain message` and `U2:
+  Simulator controls that cannot load show a plain message` in
+  `src/app/page-load-failures.test.tsx` (500 with a request ID: the request
+  ID shown, no internal text, nothing thrown).
+- [x] 10.6 Test and check strengthening (design D19):
+  - `tokens.test.ts` scans `.ts` files that are not tests too.
+  - `case-page.test.tsx`: a new `R1: a case page shows where the user is`
+    on the real page (breadcrumbs back to the viewer's queue); the existing
+    R1 test in `shell.test.tsx` stays. The B6 history test also asserts the
+    Manila time on one row (an added assertion).
+  - `queue-page.test.tsx`: the unknown-queue test also renders the root
+    not-found page and checks its heading.
+  - `application-form.test.tsx`: the New application 403 test is named
+    `R4: the New application page is refused for other roles`.
+  - Rewrap the `topbar.tsx` doc comment.
+
+  Verify: all pass; `tokens.test.ts` would fail on a `.ts` file holding
+  `bg-amber-50`.
+- [x] 10.7 Run `pnpm build && pnpm test` at the root, all green; record in
+  `verification.md` and `docs/ai-evidence-log.md`.
+
 ## Workflow follow-up
 
 - `/spec-review`, then `/lending-code-review`, each in a fresh session,
   repeated until clean.
 - Archive with `/openspec-archive-change`, and check that
-  `openspec/specs/staff-console/` is created and that the
-  `loan-applications` and `simulated-providers` requirements are updated.
+  `openspec/specs/staff-console/` is created, that the `loan-applications`,
+  `simulated-providers`, `platform-health`, `case-lifecycle` and
+  `api-errors` requirements are updated, and that the `work-queues` Purpose
+  edit from task 9.4 (made directly, since deltas cannot change a Purpose)
+  is expected, not a stray change.
 - PR title: `[refresh-backoffice-ui] Give the staff console a bank
   back-office shell and visual language`.

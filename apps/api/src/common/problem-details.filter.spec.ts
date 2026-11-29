@@ -153,6 +153,18 @@ describe('ProblemDetailsFilter logging', () => {
     for (const text of forbidden) expect(all).not.toContain(text);
   });
 
+  it('P3: an error message over several lines is not logged', () => {
+    const err = new Error('duplicate key value violates unique constraint\nDETAIL: Key (applicant_id)=(Paolo Tan 1990-01-01) already exists.');
+    filter.catch(err, hostFor({ id: 'user-1234' }));
+    expect(error).toHaveBeenCalledTimes(1);
+    const [line, stack] = error.mock.calls[0].map(String);
+    expect(stack).toContain('    at ');
+    const all = `${line}\n${stack}`;
+    expect(all).not.toContain('duplicate key');
+    expect(all).not.toContain('DETAIL');
+    for (const text of forbidden) expect(all).not.toContain(text);
+  });
+
   it('a 500 raised on purpose still logs at error with its stack', () => {
     filter.catch(new InternalServerErrorException('fault'), hostFor());
     expect(warn).not.toHaveBeenCalled();
