@@ -191,8 +191,9 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and push to
   run `verify`.
 - `verify`: install, build, typecheck, lint and every test (unit and e2e
   against Postgres 16).
-- `security` (always runs, even on docs-only pull requests): a dependency audit that fails on high or critical advisories in
-  shipped dependencies (development tooling is reported only, A-70); a
+- `security` (always runs, even on docs-only pull requests): a dependency
+  audit that fails on high or critical advisories in shipped dependencies
+  (development tooling is reported only, A-70); a
   gitleaks scan of every commit in the history for committed secrets, with
   matches redacted (allowlist of test-only values in `.gitleaks.toml`); and
   Semgrep's open-source TypeScript, JavaScript, Node.js and React rules, where

@@ -21,8 +21,14 @@ export class AddReferralDeclineReasonCode1796446800000 implements MigrationInter
   }
 
   async down(q: QueryRunner): Promise<void> {
+    // Lock first so no coded decline can be committed between the count and the DROP.
+    await q.query(`LOCK TABLE referral_decision IN ACCESS EXCLUSIVE MODE`);
     const [{ n }] = (await q.query(`SELECT count(*)::int AS n FROM referral_decision WHERE reason_code IS NOT NULL`)) as { n: number }[];
-    if (n > 0) throw new Error(`Cannot remove decline reason codes: ${n} referral_decision row(s) hold one.`);
+    if (n > 0) {
+      throw new Error(
+        `Cannot remove decline reason codes: ${n} referral_decision row(s) hold one. The rows are append-only, so only db:reset goes back past this migration.`,
+      );
+    }
     await q.query(`ALTER TABLE referral_decision DROP CONSTRAINT ck_referral_decision_reason_code`);
     await q.query(`ALTER TABLE referral_decision DROP COLUMN reason_code`);
     await q.query(`DROP TYPE decline_reason`);

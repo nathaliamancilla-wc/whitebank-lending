@@ -15,8 +15,9 @@ New tests:
   - `B5: the database refuses a decline without a reason code`;
   - `B5: the decline reason code migration undoes and redoes cleanly`.
 - Unit:
-  - `B3: v1 offer rates are unchanged`;
-  - `B3: an unknown product version (including "constructor") throws`.
+  - `B5: v1 offer rates are unchanged`;
+  - `B5: an unknown product version (including "constructor") throws`
+    (named B3 until task 6.4).
 - Console:
   - `V1: the console shows the provider data, labelled simulated`;
   - `X1: an unavailable provider shows no data on the case page`;

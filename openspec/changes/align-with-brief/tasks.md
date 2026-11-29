@@ -68,7 +68,7 @@
 - [x] 3.2 Add `MONTHLY_RATE_BP_BY_VERSION` to `cases/product.ts`.
   `offerTermsFor` reads the case's `productConfigVersion` (`Object.hasOwn`).
   Unit tests `B3: v1 offer rates are unchanged` and `B3: an unknown product
-  version (including "constructor") throws`.
+  version (including "constructor") throws` (renamed to B5 in 6.4).
 - [x] 3.3 Move `recommendation-form.tsx` to react-hook-form with Zod (D5).
   Every existing recommendation test passes unchanged.
 - [x] 3.4 Move the booking checklist and reject reason in

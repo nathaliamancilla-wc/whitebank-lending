@@ -13,5 +13,12 @@ describe('offer terms by product configuration version', () => {
     expect(() => offerTermsFor({ amountCentavos: 20_000_000, tenorMonths: 36, productConfigVersion: 'v2' }, autoApproved('C'), null)).toThrow(
       'Unknown product configuration version v2.',
     );
+    // The same for an approved referral's offer (the other path through offerTermsFor).
+    const referred = { outcome: 'REFERRED', grade: 'C' };
+    const approved = { outcome: 'APPROVED', amountCentavos: 12_000_000, tenorMonths: 36, grade: 'C' };
+    expect(offerTermsFor({ amountCentavos: 20_000_000, tenorMonths: 36, productConfigVersion: 'v1' }, referred, approved)).toMatchObject({ monthlyRateBp: 160, interestCentavos: 6_912_000 });
+    expect(() => offerTermsFor({ amountCentavos: 20_000_000, tenorMonths: 36, productConfigVersion: 'v2' }, referred, approved)).toThrow(
+      'Unknown product configuration version v2.',
+    );
   });
 });
