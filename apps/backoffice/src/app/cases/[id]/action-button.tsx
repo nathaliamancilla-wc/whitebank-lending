@@ -3,13 +3,15 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
 import { postCaseAction } from './case-action';
 
 /**
  * A consequential case action: the button opens a confirm dialog (U1), and
  * only confirming sends the request. The button is disabled while the request
  * is in flight (ADR-003 R7, a convenience only), then the page re-reads the
- * case from the API.
+ * case from the API and a short confirmation is shown.
  */
 export function ActionButton({
   caseId,
@@ -20,6 +22,7 @@ export function ActionButton({
   body,
   disabled,
   variant = 'primary',
+  success,
 }: {
   caseId: string;
   action: string;
@@ -28,9 +31,12 @@ export function ActionButton({
   description: React.ReactNode;
   body?: object;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
+  /** The confirmation shown after the API accepts the action. */
+  success?: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,25 +48,24 @@ export function ActionButton({
     setBusy(false);
     setOpen(false);
     if (message) setError(message);
-    else router.refresh();
+    else {
+      toast.success(success ?? `${label}: done.`);
+      router.refresh();
+    }
   }
 
-  const style =
-    variant === 'primary'
-      ? 'bg-slate-900 text-white hover:bg-slate-700'
-      : 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50';
   return (
-    <div className="flex flex-col gap-2">
-      <button type="button" onClick={() => setOpen(true)} disabled={disabled || busy} className={`self-start rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-60 ${style}`}>
+    <div className="flex flex-col items-start gap-2">
+      <Button variant={variant} onClick={() => setOpen(true)} disabled={disabled || busy} loading={busy}>
         {label}
-      </button>
+      </Button>
       {open && (
-        <ConfirmDialog title={title} confirmLabel={label} busy={busy} onConfirm={confirm} onCancel={() => setOpen(false)}>
+        <ConfirmDialog title={title} confirmLabel={label} busy={busy} danger={variant === 'danger'} onConfirm={confirm} onCancel={() => setOpen(false)}>
           {description}
         </ConfirmDialog>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="rounded-field border border-red-100 bg-red-050 px-3 py-2 text-[13px] font-medium text-red-700">
           {error}
         </p>
       )}

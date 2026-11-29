@@ -26,7 +26,7 @@ export function Stepper({ stages, label = 'Case progress' }: { stages: { key: st
             key={s.key}
             data-state={s.state}
             aria-current={s.state === 'current' ? 'step' : undefined}
-            className={`flex min-w-[104px] flex-1 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[11.5px] font-semibold ${STATE_CLASS[s.state]}`}
+            className={`relative flex min-w-[104px] flex-1 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[11.5px] font-semibold ${STATE_CLASS[s.state]}`}
           >
             {Icon && <Icon aria-hidden="true" size={13} strokeWidth={2.5} className="shrink-0" />}
             {s.state === 'current' && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold-500" />}

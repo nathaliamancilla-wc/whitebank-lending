@@ -1,127 +1,117 @@
-import { type CaseView, type DecisionView, OUTCOME_LABEL, SIMULATED_PROVIDER_LABEL, STATUS_LABEL, SYNTHETIC_LABEL } from '@/lib/cases';
+import { Card } from '@/components/ui/card';
+import { Facts } from '@/components/ui/format';
+import { Pill, StatusPill } from '@/components/ui/pill';
+import { SectionNav } from '@/components/ui/section-nav';
+import { Timeline } from '@/components/ui/timeline';
+import { type CaseView, STATUS_LABEL } from '@/lib/cases';
+import { formatDateTime } from '@/lib/format';
+import { historyActionLabel } from '@/lib/history-labels';
+import { formatPesos } from '@/lib/money';
+import { ROLE_LABEL, type StaffUser } from '@/lib/session';
 import { BookingSection } from './booking-section';
+import { CaseHeader } from './case-header';
+import { DecisionCard } from './decision-section';
 import { LoanAccountSection } from './loan-account-section';
+import { NextAction } from './next-action';
 import { OfferSection } from './offer-section';
 import { ReferralSection } from './referral-section';
 import { RunDecisionButton } from './run-decision-button';
-import { formatPesos } from '@/lib/money';
-import { ROLE_LABEL, type StaffUser } from '@/lib/session';
-import { formatDateTime } from '@/lib/format';
 
-
-/** A case as the API returns it: details and its history, oldest first. */
-export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer: StaffUser }) {
-  const rows: [string, string][] = [
-    ['Applicant', `${c.applicant.fullName} (born ${c.applicant.birthDate})`],
-    ['Amount', formatPesos(c.amountCentavos)],
-    ['Tenor', `${c.tenorMonths} months`],
-    ['Declared monthly income', formatPesos(c.declaredMonthlyIncomeCentavos)],
-    ['Product', `Personal loan ${c.productCode} (${c.productConfigVersion})`],
-    ['Created by', `${c.createdBy.displayName}, ${formatDateTime(c.createdAt)}`],
-  ];
-  return (
-    <article className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="font-mono text-2xl font-bold" data-testid="case-reference">
-          {c.reference}
-        </h1>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold" data-testid="case-status">
-          {STATUS_LABEL[c.status]}
-        </span>
-      </div>
-      <p className="text-xs text-amber-800" data-testid="synthetic-label">
-        {SYNTHETIC_LABEL}
-      </p>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-[max-content_1fr]">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-slate-500">{label}</dt>
-            <dd className="font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <section>
-        <h2 className="text-lg font-semibold">Decision</h2>
-        {c.decision ? (
-          <DecisionSection decision={c.decision} />
-        ) : (
-          <div className="mt-2 flex flex-col gap-3 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">
-            <p>Not decided yet.</p>
-            {/* Only the creating officer can see a Submitted case, and the API checks again. */}
-            {c.status === 'SUBMITTED' && <RunDecisionButton caseId={c.id} />}
-          </div>
-        )}
-      </section>
-      <ReferralSection loanCase={c} viewer={viewer} />
-      <OfferSection loanCase={c} viewer={viewer} />
-      <BookingSection loanCase={c} viewer={viewer} />
-      <LoanAccountSection loanCase={c} />
-      <section>
-        <h2 className="text-lg font-semibold">History</h2>
-        <div className="mt-2 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-slate-500">
-              <tr>
-                <th className="px-4 py-2 font-medium">When</th>
-                <th className="px-4 py-2 font-medium">Who</th>
-                <th className="px-4 py-2 font-medium">Action</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {c.history.map((h, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-0" data-testid="history-row">
-                  <td className="px-4 py-2">{formatDateTime(h.occurredAt)}</td>
-                  <td className="px-4 py-2">
-                    {h.actor.displayName} <span className="text-slate-500">({ROLE_LABEL[h.actor.role]})</span>
-                  </td>
-                  <td className="px-4 py-2 font-mono text-xs">{h.action}</td>
-                  <td className="px-4 py-2">
-                    {h.fromStatus ? `${STATUS_LABEL[h.fromStatus]} → ` : ''}
-                    {STATUS_LABEL[h.toStatus]}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </article>
-  );
+/** Whether the booking section shows anything for this case (it mirrors BookingSection's own rule). */
+function hasBooking(c: CaseView): boolean {
+  return c.bookingChecklist !== null && c.status !== 'APPROVED' && c.status !== 'OFFER_DECLINED';
 }
 
-const RESULT_LABEL = { pass: 'Pass', fail: 'Fail', not_evaluated: 'Not checked (provider unavailable)' } as const;
+/**
+ * A case as the loan file (refresh-backoffice-ui design D6): the header and
+ * pipeline, a sticky section menu, every section rendered on the left, and the
+ * viewer's next action with the activity history on the right. Each section
+ * keeps its own controls and conditions; nothing here decides anything.
+ */
+export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer: StaffUser }) {
+  const sections = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'decision', label: 'Decision' },
+    ...(c.referral ? [{ id: 'referral', label: 'Referral' }] : []),
+    ...(c.offer ? [{ id: 'offer', label: 'Offer' }] : []),
+    ...(hasBooking(c) ? [{ id: 'booking', label: 'Booking' }] : []),
+    ...(c.loanAccount ? [{ id: 'loan', label: 'Loan' }] : []),
+    { id: 'history', label: 'History' },
+  ];
 
-/** Outcome, score, reasons and rule results of the latest automated decision. */
-function DecisionSection({ decision: d }: { decision: DecisionView }) {
   return (
-    <div className="mt-2 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm" data-testid="decision">
-      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-        <p className="font-semibold" data-testid="decision-outcome">
-          {OUTCOME_LABEL[d.outcome]}
+    <article>
+      <CaseHeader loanCase={c} viewer={viewer} />
+
+      <div className="sticky top-16 z-20 -mx-4 mb-5 flex flex-wrap items-center gap-3 border-b border-ink-800/8 bg-cloud/95 px-4 py-2.5 backdrop-blur sm:-mx-8 sm:px-8">
+        <SectionNav sections={sections} label="Loan file sections" />
+        <p aria-hidden="true" className="ml-auto hidden items-center gap-2 text-[13px] lg:flex">
+          <span className="font-mono text-ink-800">{c.reference}</span>
+          <span className="text-slate-500">{c.applicant.fullName}</span>
+          <StatusPill status={c.status} />
         </p>
-        <p>Score: {d.score === null ? 'not scored' : `${d.score} (grade ${d.grade})`}</p>
-        {d.dtiPercent !== null && <p>Debt-to-income: {d.dtiPercent}%</p>}
       </div>
-      {d.reasons.length > 0 && (
-        <ul className="list-disc pl-5" aria-label="Reasons">
-          {d.reasons.map((r) => (
-            <li key={r.code} data-testid="decision-reason">
-              {r.label}
-            </li>
-          ))}
-        </ul>
-      )}
-      <ul className="grid gap-1 text-slate-600 sm:grid-cols-2" aria-label="Knockout rules">
-        {d.ruleResults.map((r) => (
-          <li key={r.rule}>
-            {r.label}: <span className="font-medium">{RESULT_LABEL[r.result]}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-slate-500">
-        {d.rulesetVersion} · {d.scorecardVersion} · <span className="text-amber-800" data-testid="simulated-provider-label">{SIMULATED_PROVIDER_LABEL}</span>
-      </p>
-    </div>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card id="overview" title="Overview" tag="Application as submitted">
+            <Facts
+              rows={[
+                ['Applicant', `${c.applicant.fullName} (born ${c.applicant.birthDate})`],
+                ['Amount', formatPesos(c.amountCentavos)],
+                ['Tenor', `${c.tenorMonths} months`],
+                ['Declared monthly income', formatPesos(c.declaredMonthlyIncomeCentavos)],
+                ['Product', `Personal loan ${c.productCode} (${c.productConfigVersion})`],
+                ['Created by', `${c.createdBy.displayName}, ${formatDateTime(c.createdAt)}`],
+              ]}
+            />
+          </Card>
+
+          <DecisionCard decision={c.decision}>
+            <div className="flex flex-col items-start gap-3 rounded-field border border-dashed border-slate-300 px-4 py-4 text-[13.5px] text-slate-600">
+              <p>Not decided yet.</p>
+              {/* Only the creating officer can see a Submitted case, and the API checks again. */}
+              {c.status === 'SUBMITTED' && <RunDecisionButton caseId={c.id} />}
+            </div>
+          </DecisionCard>
+
+          <ReferralSection loanCase={c} viewer={viewer} />
+          <OfferSection loanCase={c} viewer={viewer} />
+          <BookingSection loanCase={c} viewer={viewer} />
+          <LoanAccountSection loanCase={c} />
+        </div>
+
+        {/* Below lg the aside dissolves into the grid: Next action first, history last. */}
+        <aside aria-label="Next action and history" className="flex min-w-0 flex-col gap-5 max-lg:contents lg:sticky lg:top-36 lg:max-h-[calc(100vh-10rem)] lg:self-start lg:overflow-y-auto">
+          <div className="max-lg:order-first">
+            <NextAction loanCase={c} viewer={viewer} />
+          </div>
+          <Card className="max-lg:order-last" id="history" title="History" tag={`${c.history.length} ${c.history.length === 1 ? 'entry' : 'entries'}`}>
+            <Timeline
+              label="Activity history"
+              itemTestId="history-row"
+              items={c.history.map((h, i) => ({
+                key: String(i),
+                title: historyActionLabel(h.action),
+                meta: (
+                  <>
+                    {h.actor.displayName} ({ROLE_LABEL[h.actor.role]}) · {formatDateTime(h.occurredAt)}
+                  </>
+                ),
+                detail: (
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {h.fromStatus ? `${STATUS_LABEL[h.fromStatus]} → ` : ''}
+                    {STATUS_LABEL[h.toStatus]}
+                    <Pill tone="neutral" className="font-mono !text-[10px]">
+                      {h.action}
+                    </Pill>
+                  </span>
+                ),
+              }))}
+            />
+          </Card>
+        </aside>
+      </div>
+    </article>
   );
 }

@@ -1,3 +1,6 @@
+import { Card } from '@/components/ui/card';
+import { Facts } from '@/components/ui/format';
+import { Pill } from '@/components/ui/pill';
 import { type CaseView, formatMonthlyRate, SIMULATED_CORE_LABEL } from '@/lib/cases';
 import { formatPesos } from '@/lib/money';
 
@@ -6,74 +9,76 @@ export function LoanAccountSection({ loanCase: c }: { loanCase: CaseView }) {
   const a = c.loanAccount;
   if (!a) return null;
   return (
-    <section>
-      <h2 className="text-lg font-semibold">Loan account</h2>
-      <div className="mt-2 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm" data-testid="loan-account">
-        <p className="text-xs text-amber-800" data-testid="simulated-core-label">
-          {SIMULATED_CORE_LABEL}
-        </p>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[max-content_1fr]">
-          <dt className="text-slate-500">Account number</dt>
-          <dd className="font-mono" data-testid="account-number">
-            {a.accountNumber}
-          </dd>
-          <dt className="text-slate-500">Booked on</dt>
-          <dd>{a.bookingDate}</dd>
-          <dt className="text-slate-500">Principal</dt>
-          <dd className="tabular-nums">{formatPesos(a.principalCentavos)}</dd>
-          <dt className="text-slate-500">Interest</dt>
-          <dd className="tabular-nums">
-            {formatPesos(a.interestCentavos)} ({formatMonthlyRate(a.monthlyRateBp)}, {a.tenorMonths} months)
-          </dd>
-          <dt className="text-slate-500">Total repayable</dt>
-          <dd className="tabular-nums font-medium">{formatPesos(a.totalCentavos)}</dd>
-          <dt className="text-slate-500">Disbursement</dt>
-          <dd data-testid="disbursement">
-            {c.disbursement ? (
-              <>
-                {formatPesos(c.disbursement.amountCentavos)} paid, reference <span className="font-mono">{c.disbursement.reference}</span>
-              </>
-            ) : (
-              'Not disbursed yet'
-            )}
-          </dd>
-        </dl>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm tabular-nums">
-            <caption className="text-left text-slate-500">Repayment schedule (the last installment absorbs rounding)</caption>
-            <thead className="border-b border-slate-200 text-slate-500">
+    <Card id="loan" title="Loan account" tag={<span data-testid="simulated-core-label">{SIMULATED_CORE_LABEL}</span>}>
+      <div className="flex flex-col gap-4 text-[13.5px]" data-testid="loan-account">
+        <Facts
+          rows={[
+            [
+              'Account number',
+              <span key="n" className="font-mono" data-testid="account-number">
+                {a.accountNumber}
+              </span>,
+            ],
+            ['Booked on', a.bookingDate],
+            ['Principal', <span key="p" className="tabular-nums">{formatPesos(a.principalCentavos)}</span>],
+            [
+              'Interest',
+              <span key="i" className="tabular-nums">
+                {formatPesos(a.interestCentavos)} ({formatMonthlyRate(a.monthlyRateBp)}, {a.tenorMonths} months)
+              </span>,
+            ],
+            ['Total repayable', <span key="t" className="font-bold tabular-nums">{formatPesos(a.totalCentavos)}</span>],
+            [
+              'Disbursement',
+              <span key="d" data-testid="disbursement" className="flex flex-wrap items-center gap-2">
+                {c.disbursement ? (
+                  <>
+                    <Pill tone="ok">Paid</Pill>
+                    {formatPesos(c.disbursement.amountCentavos)} paid, reference <span className="font-mono">{c.disbursement.reference}</span>
+                  </>
+                ) : (
+                  <Pill tone="bad">Not disbursed yet</Pill>
+                )}
+              </span>,
+            ],
+          ]}
+        />
+        <div className="overflow-x-auto rounded-field border border-ink-800/8">
+          <table className="w-full text-left text-[13px] tabular-nums">
+            <caption className="px-3 py-2 text-left text-xs text-slate-500">Repayment schedule (the last installment absorbs rounding)</caption>
+            <thead className="bg-slate-050 text-[11px] uppercase tracking-[0.07em] text-slate-500">
               <tr>
-                <th className="px-2 py-1 font-medium">#</th>
-                <th className="px-2 py-1 font-medium">Due</th>
-                <th className="px-2 py-1 text-right font-medium">Principal</th>
-                <th className="px-2 py-1 text-right font-medium">Interest</th>
-                <th className="px-2 py-1 text-right font-medium">Installment</th>
+                <th className="px-3 py-2 font-bold">#</th>
+                <th className="px-3 py-2 font-bold">Due</th>
+                <th className="px-3 py-2 text-right font-bold">Principal</th>
+                <th className="px-3 py-2 text-right font-bold">Interest</th>
+                <th className="px-3 py-2 text-right font-bold">Installment</th>
               </tr>
             </thead>
             <tbody>
               {a.schedule.map((r) => (
-                <tr key={r.installmentNumber} className="border-b border-slate-100 last:border-0" data-testid="schedule-row">
-                  <td className="px-2 py-1">{r.installmentNumber}</td>
-                  <td className="px-2 py-1">{r.dueDate}</td>
-                  <td className="px-2 py-1 text-right">{formatPesos(r.principalCentavos)}</td>
-                  <td className="px-2 py-1 text-right">{formatPesos(r.interestCentavos)}</td>
-                  <td className="px-2 py-1 text-right">{formatPesos(r.totalCentavos)}</td>
+                <tr key={r.installmentNumber} className="border-t border-ink-800/6" data-testid="schedule-row">
+                  <td className="px-3 py-1.5 text-slate-500">{r.installmentNumber}</td>
+                  <td className="px-3 py-1.5">{r.dueDate}</td>
+                  <td className="px-3 py-1.5 text-right">{formatPesos(r.principalCentavos)}</td>
+                  <td className="px-3 py-1.5 text-right">{formatPesos(r.interestCentavos)}</td>
+                  <td className="px-3 py-1.5 text-right font-semibold text-ink-800">{formatPesos(r.totalCentavos)}</td>
                 </tr>
               ))}
             </tbody>
-            <tfoot className="font-medium">
+            <tfoot className="border-t-2 border-ink-800/12 font-bold text-ink-800">
               <tr>
-                <td className="px-2 py-1" colSpan={2}>
+                <td className="px-3 py-2" colSpan={2}>
                   Total
                 </td>
-                <td className="px-2 py-1 text-right">{formatPesos(a.principalCentavos)}</td>
-                <td className="px-2 py-1 text-right">{formatPesos(a.interestCentavos)}</td>
-                <td className="px-2 py-1 text-right">{formatPesos(a.totalCentavos)}</td>
+                <td className="px-3 py-2 text-right">{formatPesos(a.principalCentavos)}</td>
+                <td className="px-3 py-2 text-right">{formatPesos(a.interestCentavos)}</td>
+                <td className="px-3 py-2 text-right">{formatPesos(a.totalCentavos)}</td>
               </tr>
             </tfoot>
           </table>
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

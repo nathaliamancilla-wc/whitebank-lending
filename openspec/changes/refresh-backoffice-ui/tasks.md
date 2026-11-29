@@ -202,7 +202,7 @@ it:
 
 ## 5. Case view (loan file)
 
-- [ ] 5.1 Add:
+- [x] 5.1 Add:
   - `CaseHeader` (sticky): applicant, `case-reference`, amount, tenor,
     product `PL v1`, the `case-status` pill, grade badge, created by and
     date
@@ -210,7 +210,7 @@ it:
   - `SectionNav` over the sections present
   - `NextAction`: the text from `nextStepFor` and a "Go to …" link, or
     "No action for your role at this stage."
-- [ ] 5.2 Restructure `case-detail.tsx` (design D6). Left column:
+- [x] 5.2 Restructure `case-detail.tsx` (design D6). Left column:
   - the outcome `Callout`
   - the credit score card: score, `GradeBadge`, the band bar per D7
     (labelled as score bands), DTI, versions, decided at
@@ -229,7 +229,7 @@ it:
   Verify: `case-detail.test.tsx`, `referral-section.test.tsx` (apart from
   its select interaction, task 6.2), `offer-section.test.tsx` and
   `booking-section.test.tsx` pass unchanged.
-- [ ] 5.3 Add the confirm dialog to `RunDecisionButton` (title, what
+- [x] 5.3 Add the confirm dialog to `RunDecisionButton` (title, what
   happens, Cancel/Confirm), with a success toast after a 2xx. Add toasts to
   `ActionButton` and the recommendation form's success path.
 
@@ -240,13 +240,13 @@ it:
   Tests:
   - `U1: run decision asks first` (no fetch until confirm)
   - `U1: cancelling run decision changes nothing` (no fetch)
-- [ ] 5.4 Replace the case page's thrown errors with `LoadFailed`. Add
+- [x] 5.4 Replace the case page's thrown errors with `LoadFailed`. Add
   `loading.tsx` and `error.tsx` under `src/app/cases/`. Neither logs
   anything.
 
   Verify: a test `U2: an unexpected error shows a plain message` (500 with a
   request ID → message, ID and a link to the queue; no internal text).
-- [ ] 5.5 Scenario tests in `src/app/cases/[id]/case-page.test.tsx`,
+- [x] 5.5 Scenario tests in `src/app/cases/[id]/case-page.test.tsx`,
   rendering the real `CasePage`, all passing:
   - `D7: a referred case shows its outcome, grade and reasons`
   - `D7: an auto-declined case shows its reasons with the negative tone`
@@ -260,7 +260,7 @@ it:
   - `R5: the booking's maker sees no approval on the case page`
   - `R4: a viewer without an action sees none`
   - `B6: the history reads in plain language`
-- [ ] 5.6 Visual check: Maria auto-approved (Paolo), Joel referred (Paolo,
+- [x] 5.6 Visual check: Maria auto-approved (Paolo), Joel referred (Paolo,
   then Rina), a booking maker and checker (Marco, Ella), a failed booking
   and its retry; at 1440px and 390px.
 

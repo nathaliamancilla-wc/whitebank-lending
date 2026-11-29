@@ -1,9 +1,12 @@
+import { Signature } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Callout } from '@/components/ui/callout';
+import { Facts } from '@/components/ui/format';
 import { type CaseView, formatMonthlyRate, SIMULATED_BORROWER_LABEL } from '@/lib/cases';
+import { formatDateTime } from '@/lib/format';
 import { formatPesos } from '@/lib/money';
 import type { StaffUser } from '@/lib/session';
 import { ActionButton } from './action-button';
-import { formatDateTime } from '@/lib/format';
-
 
 /**
  * The offer of an approved case and, for its creating officer while Approved,
@@ -17,36 +20,36 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
   const canAnswer = c.status === 'APPROVED' && viewer.role === 'LOAN_OFFICER' && viewer.id === c.createdBy.id;
 
   return (
-    <section>
-      <h2 className="text-lg font-semibold">Offer</h2>
-      <div className="mt-2 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm" data-testid="offer">
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[max-content_1fr]">
-          <dt className="text-slate-500">Amount</dt>
-          <dd className="font-medium tabular-nums">{formatPesos(o.amountCentavos)}</dd>
-          <dt className="text-slate-500">Tenor</dt>
-          <dd className="font-medium">{o.tenorMonths} months</dd>
-          <dt className="text-slate-500">Rate</dt>
-          <dd className="font-medium">
-            {formatMonthlyRate(o.monthlyRateBp)} add-on (grade {o.grade})
-          </dd>
-          <dt className="text-slate-500">Interest</dt>
-          <dd className="font-medium tabular-nums">{formatPesos(o.interestCentavos)}</dd>
-          <dt className="text-slate-500">Total repayable</dt>
-          <dd className="font-medium tabular-nums">{formatPesos(o.totalRepayableCentavos)}</dd>
-        </dl>
+    <Card id="offer" title="Offer" tag="Terms offered to the borrower">
+      <div className="flex flex-col gap-4 text-[13.5px]" data-testid="offer">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            ['Amount', formatPesos(o.amountCentavos)],
+            ['Tenor', `${o.tenorMonths} months`],
+            ['Interest', formatPesos(o.interestCentavos)],
+            ['Total repayable', formatPesos(o.totalRepayableCentavos)],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-field bg-slate-050 px-3 py-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
+              <p className="mt-0.5 font-display text-lg font-extrabold text-ink-800 tabular-nums">{value}</p>
+            </div>
+          ))}
+        </div>
+        <Facts rows={[['Rate', `${formatMonthlyRate(o.monthlyRateBp)} add-on (grade ${o.grade})`]]} />
         {o.acceptance && (
-          <p data-testid="offer-acceptance">
-            Accepted and e-signed by the borrower <span className="text-amber-800">(simulated)</span>: envelope{' '}
-            <span className="font-mono">{o.acceptance.envelopeId}</span>, {formatDateTime(o.acceptance.signedAt)}, recorded by {o.acceptance.recordedBy.displayName}.
-          </p>
+          <div data-testid="offer-acceptance">
+            <Callout tone="ok" icon={Signature} title="Accepted and e-signed by the borrower (simulated).">
+              Envelope <span className="font-mono text-ink-800">{o.acceptance.envelopeId}</span>, {formatDateTime(o.acceptance.signedAt)}, recorded by {o.acceptance.recordedBy.displayName}.
+            </Callout>
+          </div>
         )}
-        {c.status === 'OFFER_DECLINED' && <p>The borrower declined this offer. The case is closed.</p>}
+        {c.status === 'OFFER_DECLINED' && <Callout tone="bad">The borrower declined this offer. The case is closed.</Callout>}
         {canAnswer && (
-          <div className="flex flex-col gap-3 rounded-lg border border-dashed border-amber-400 bg-amber-50 p-3" data-testid="borrower-panel">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800" data-testid="simulated-borrower-label">
+          <div className="flex flex-col gap-3 rounded-field border-[1.5px] border-dashed border-blue-100 bg-blue-050 p-4" data-testid="borrower-panel">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-blue-700" data-testid="simulated-borrower-label">
               {SIMULATED_BORROWER_LABEL}
             </p>
-            <p className="text-slate-700">Record the borrower’s answer to this offer. There is no borrower app in this demo.</p>
+            <p className="text-slate-600">Record the borrower’s answer to this offer. There is no borrower app in this demo.</p>
             <div className="flex flex-wrap gap-3">
               <ActionButton
                 caseId={c.id}
@@ -54,6 +57,7 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
                 label="Accept offer and e-sign"
                 title="Record acceptance and e-signature?"
                 description={<p>The simulated borrower accepts and e-signs: {terms}. The case moves to Signed.</p>}
+                success="Offer accepted and e-signed. The case is ready for booking."
               />
               <ActionButton
                 caseId={c.id}
@@ -62,11 +66,12 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
                 variant="secondary"
                 title="Record that the borrower declined?"
                 description={<p>The simulated borrower declines: {terms}. The case closes and cannot be reopened.</p>}
+                success="The borrower’s decline is recorded. The case is closed."
               />
             </div>
           </div>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

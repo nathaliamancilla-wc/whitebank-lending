@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { Callout } from '@/components/ui/callout';
+import { Field, Textarea } from '@/components/ui/field';
 import { type ApprovalBlock, approvalBlockNote } from '@/lib/cases';
 import { ActionButton } from './action-button';
 
@@ -22,11 +24,12 @@ export function ApprovalActions({
 }) {
   const [reason, setReason] = useState('');
   return (
-    <div className="flex flex-col gap-3 border-t border-slate-100 pt-3" data-testid="approval-actions">
+    <div className="flex flex-col gap-4 border-t border-ink-800/8 pt-4" data-testid="approval-actions">
+      <h3 className="text-[15px] font-bold text-ink-800">Your decision</h3>
       {block ? (
-        <p className="rounded-lg bg-slate-50 p-3 text-slate-700" data-testid="approval-blocked">
-          {approvalBlockNote(block, authorityCentavos)}
-        </p>
+        <div data-testid="approval-blocked">
+          <Callout tone="bad">{approvalBlockNote(block, authorityCentavos)}</Callout>
+        </div>
       ) : (
         <ActionButton
           caseId={caseId}
@@ -34,21 +37,22 @@ export function ApprovalActions({
           label="Approve"
           title="Approve this loan?"
           description={<p>{terms}. The case moves to Approved and becomes an offer for the borrower.</p>}
+          success="Loan approved. It is now an offer for the borrower."
         />
       )}
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Reason for declining</span>
-        <textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} className="rounded-lg border border-slate-300 p-2" rows={2} />
-      </label>
+      <Field label="Reason for declining">
+        <Textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} rows={2} />
+      </Field>
       <ActionButton
         caseId={caseId}
         action="referral/decline"
         label="Decline"
-        variant="secondary"
+        variant="danger"
         disabled={reason.trim() === ''}
         body={{ reason }}
         title="Decline this loan?"
         description={<p>The case is declined and closed, with your reason. This cannot be undone.</p>}
+        success="Loan declined."
       />
     </div>
   );

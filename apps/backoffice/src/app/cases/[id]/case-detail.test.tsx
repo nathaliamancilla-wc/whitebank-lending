@@ -166,6 +166,8 @@ describe('case detail page', () => {
     expect(document.body.textContent).toContain('Not decided yet.');
     fetchMock.mockImplementation(async () => json(200, CASE));
     fireEvent.click(screen.getByRole('button', { name: 'Run decision' }));
+    // U1: it asks first; confirming sends the request.
+    fireEvent.click(screen.getByRole('dialog').querySelectorAll('button')[1]);
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     const [url, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];
     expect(url).toBe(`/api/cases/${CASE.id}/decision`);
