@@ -11,7 +11,8 @@ async function bootstrap(): Promise<void> {
   // No CORS: the console calls the API through its own origin (design D7).
   setupApiDocs(app);
 
-  const port = Number(process.env.API_PORT ?? 4000);
+  // API_PORT wins locally; hosts such as Railway set PORT (add-deployment design D3).
+  const port = Number(process.env.API_PORT ?? process.env.PORT ?? 4000);
   await app.listen(port);
   new Logger('Bootstrap').log(`API listening on http://localhost:${port}`);
 }
