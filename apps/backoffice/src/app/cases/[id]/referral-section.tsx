@@ -4,6 +4,7 @@ import { approvalBlockFor, type CaseView, recommendationTerms } from '@/lib/case
 import { formatDateTime } from '@/lib/format';
 import { formatPesos } from '@/lib/money';
 import type { StaffUser } from '@/lib/session';
+import { ActionButton } from './action-button';
 import { ApprovalActions } from './approval-actions';
 import { RecommendationForm } from './recommendation-form';
 
@@ -20,6 +21,7 @@ export function ReferralSection({ loanCase: c, viewer }: { loanCase: CaseView; v
   const auto = r.automatedRecommendation;
   const canRecommend = c.status === 'REFERRED' && viewer.role === 'LOAN_OFFICER' && viewer.id === c.createdBy.id;
   const canDecide = c.status === 'PENDING_APPROVAL' && viewer.role === 'APPROVER' && r.recommendation !== null;
+  const canDecideAgain = canRecommend && r.canDecideAgain;
 
   return (
     <Card id="referral" title="Referral review" tag="Human review of the automated decision">
@@ -38,6 +40,27 @@ export function ReferralSection({ loanCase: c, viewer }: { loanCase: CaseView; v
         <p className="text-slate-600" data-testid="automated-recommendation">
           <span className="font-semibold text-ink-800">Automated recommendation:</span> Approve as requested: {formatPesos(auto.amountCentavos)} for {auto.tenorMonths} months
         </p>
+        {canDecideAgain && (
+          <div className="flex flex-col gap-3" data-testid="decide-again">
+            <Callout tone="warn">
+              A provider was unavailable when this case was decided. Once it is back, decide the case again: a new decision is stored and the first
+              one is kept. You can also recommend decline.
+            </Callout>
+            <ActionButton
+              caseId={c.id}
+              action="decision/rerun"
+              label="Decide again"
+              title="Decide this case again?"
+              description={
+                <p>
+                  The rules and the scorecard decide this application again from new bureau, KYC/AML and core banking answers. The first decision stays
+                  on record. If a provider is still unavailable, the case stays referred.
+                </p>
+              }
+              success="Decided again. The case shows its new decision."
+            />
+          </div>
+        )}
         {!r.approvableGrade && (
           <div data-testid="decline-only">
             <Callout tone="warn">This case has no approvable grade (A–C), so it can only be declined.</Callout>

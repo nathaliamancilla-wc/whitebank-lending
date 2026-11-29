@@ -74,6 +74,8 @@ export interface CaseView {
     requestId: string;
   }[];
   decision: DecisionView | null;
+  /** Decisions superseded by deciding the case again (X3), oldest first. */
+  earlierDecisions: EarlierDecisionView[];
   referral: ReferralView | null;
   offer: OfferView | null;
   bookingChecklist: ChecklistItem[] | null;
@@ -184,7 +186,18 @@ export interface DecisionView {
   rulesetVersion: string;
   scorecardVersion: string;
   decidedAt: string;
+  /** Whether re-running the stored inputs through the stored versions gives the identical result (D8). */
+  replay: { identical: boolean };
   simulated: true;
+}
+
+/** A decision superseded by deciding the case again after an outage (X3). */
+export interface EarlierDecisionView {
+  outcome: DecisionOutcome;
+  reasons: { code: string; label: string }[];
+  rulesetVersion: string;
+  scorecardVersion: string;
+  decidedAt: string;
 }
 
 export interface ProviderData {
@@ -293,6 +306,8 @@ export type DeclineReasonCode = (typeof DECLINE_REASON_OPTIONS)[number]['code'];
 export interface ReferralView {
   automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED'; amountCentavos: number; tenorMonths: number };
   approvableGrade: boolean;
+  /** An outage referral the creating officer can decide again (X3, A-79). The API checks it again. */
+  canDecideAgain: boolean;
   recommendation: {
     kind: RecommendationKind;
     amountCentavos: number | null;

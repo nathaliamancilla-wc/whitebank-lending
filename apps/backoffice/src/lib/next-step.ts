@@ -36,6 +36,12 @@ export function nextStepFor(c: CaseView, viewer: StaffUser): NextStep | null {
       return creator && !c.decision ? { text: 'Run the automated decision on this application.', sectionId: 'decision' } : null;
 
     case 'REFERRED':
+      if (creator && c.referral?.canDecideAgain) {
+        return {
+          text: 'A provider was unavailable when this case was decided. Decide the case again once it is back, or recommend decline.',
+          sectionId: 'referral',
+        };
+      }
       return creator && c.referral
         ? { text: 'Review why it was referred and recommend a decision: approve as requested, counter-offer or decline.', sectionId: 'referral' }
         : null;

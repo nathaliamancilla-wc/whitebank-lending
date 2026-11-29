@@ -59,6 +59,7 @@ const CASE = {
     rulesetVersion: 'ruleset-v1',
     scorecardVersion: 'scorecard-v1',
     decidedAt: '2026-11-28T07:00:01.000Z',
+    replay: { identical: true },
     simulated: true,
   },
   offer: {

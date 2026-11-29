@@ -11,6 +11,7 @@ const JOSE: StaffUser = { ...RINA, id: 'u-jose', displayName: 'Jose Santos', aut
 const REFERRAL: ReferralView = {
   automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED', amountCentavos: 40_000_000, tenorMonths: 24 },
   approvableGrade: true,
+  canDecideAgain: false,
   recommendation: null,
   decision: null,
 };
@@ -83,5 +84,14 @@ describe('next step (Next action pointer)', () => {
       expect(step({ ...APPROVED_CASE, status: 'AUTO_DECLINED' }, v)).toBeNull();
       expect(step({ ...APPROVED_CASE, status: 'OFFER_DECLINED' }, v)).toBeNull();
     }
+  });
+
+  it('X3: the next action points to deciding again', () => {
+    const outage: CaseView = { ...REFERRED, referral: { ...REFERRAL, approvableGrade: false, canDecideAgain: true } };
+    const step = nextStepFor(outage, PAOLO);
+    expect(step?.sectionId).toBe('referral');
+    expect(step?.text).toContain('A provider was unavailable');
+    expect(step?.text).toContain('Decide the case again once it is back, or recommend decline.');
+    expect(nextStepFor(REFERRED, PAOLO)?.text).not.toContain('provider');
   });
 });

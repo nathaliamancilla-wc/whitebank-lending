@@ -40,6 +40,7 @@ export const APPROVED_CASE: CaseView = {
   updatedAt: '2026-11-28T07:00:00.000Z',
   history: [],
   decision: null,
+  earlierDecisions: [],
   referral: null,
   offer: { amountCentavos: 15_000_000, tenorMonths: 24, grade: 'A', monthlyRateBp: 120, interestCentavos: 4_320_000, totalRepayableCentavos: 19_320_000, acceptance: null },
   bookingChecklist: CHECKLIST(false),
