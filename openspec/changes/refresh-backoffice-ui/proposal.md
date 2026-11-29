@@ -161,7 +161,8 @@ Requested by Nathalia after apply, before `/spec-review`:
   unknown queue name such as `/queues/foo`) shows a page in the console's
   style with a way back to the user's work, instead of the framework's
   default 404 (staff-console, new requirement; U2).
-- **No global "Synthetic data only" footer** in the sidebar. U3 stays met
+- **No global synthetic-data note**: neither the sidebar's "Synthetic data
+  only" footer nor the top bar's "Demo · synthetic data" tag. U3 stays met
   by the labels where simulated data appears: the applicant picker, the
   simulated borrower panel, the loan account and disbursement, and the
   simulator controls (A-64).

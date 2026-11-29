@@ -352,7 +352,7 @@ it:
   called, and the API is never asked for a queue named `foo`). Manual check of `/foo` and `/queues/foo` in the
   browser.
 - [x] 9.2 Remove the sidebar footer "Synthetic data only. External services
-  are simulated." (design D12).
+  are simulated." and the top bar's "Demo · synthetic data" tag (design D12).
 
   Verify: `grep -rn "Synthetic data only" apps/backoffice/src` finds
   nothing, and every U3 test passes unchanged.

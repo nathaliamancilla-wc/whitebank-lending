@@ -399,10 +399,10 @@ Alternative rejected: a not-found page inside the shell for every segment.
 It would need the session in each, and a missing page would trigger a
 `/auth/me` call.
 
-### D12. No global synthetic-data footer
+### D12. No global synthetic-data note
 
-The sidebar line "Synthetic data only. External services are simulated." is
-removed (Nathalia). No spec or test names it. U3 (ADR-005 R5) is met where
+The sidebar line "Synthetic data only. External services are simulated." and
+the top bar's "Demo · synthetic data" tag are removed (Nathalia). No spec or test names it. U3 (ADR-005 R5) is met where
 simulated data appears, each with its own tested label: the applicant picker
 and case header ("Synthetic data: demo applicants only"), the "Simulated
 borrower action" panel, the loan account and disbursement, and the Simulator

@@ -1,11 +1,10 @@
-import { FlaskConical, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { ROLE_LABEL, type StaffUser } from '@/lib/session';
 import { SignOutButton } from '../sign-out-button';
 import { Avatar } from '../ui/avatar';
 
 /**
- * The top bar: the menu button on narrow screens, the demo-data label, and who
- * is signed in, in which role, with a way out. Name, role and Sign out are
+ * The top bar: the menu button on narrow screens, and who is signed in, in which role, with a way out. Name, role and Sign out are
  * always visible, never behind a menu (staff-auth R1).
  */
 export function Topbar({ user, onMenu }: { user: Pick<StaffUser, 'displayName' | 'role'>; onMenu?: () => void }) {
@@ -16,10 +15,6 @@ export function Topbar({ user, onMenu }: { user: Pick<StaffUser, 'displayName' |
           <Menu aria-hidden="true" size={20} />
         </button>
       )}
-      <span className="hidden items-center gap-1.5 rounded-full bg-gold-050 px-3 py-1 text-xs font-semibold text-gold-700 ring-1 ring-inset ring-gold-200 sm:inline-flex">
-        <FlaskConical aria-hidden="true" size={13} />
-        Demo · synthetic data
-      </span>
       <div className="ml-auto flex items-center gap-3">
         <Avatar name={user.displayName} size="md" />
         <p className="flex flex-col text-right leading-tight sm:text-left">

@@ -103,7 +103,10 @@ and "none before Approved", citation fixed).
   or framework text.
 - **Footer removed (9.2).** The sidebar ends after the menu;
   `grep -rn "Synthetic data only" apps/backoffice/src` finds nothing; every
-  U3 test passes unchanged. The top bar's "Demo · synthetic data" tag stays.
+  U3 test passes unchanged. Nathalia then asked to remove the top bar's
+  "Demo · synthetic data" tag as well (A-64); no test named it. The sign-in
+  page's demo accounts dialog keeps "Demo only · synthetic data"
+  (staff-auth).
 - **Log level (9.3).** New tests: filter spec `P3: a deliberate 503 is
   logged as a warning without a stack`, `P3: an unexpected error is still
   logged as an error` (name and stack lines, no message), `a 500 raised on
