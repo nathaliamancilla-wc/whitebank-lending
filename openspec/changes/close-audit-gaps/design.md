@@ -158,7 +158,7 @@ shows the button only for the creating officer. The API still decides
   one record per decision run; a case decided again keeps every record and
   shows the latest"), not a silent rewrite. R4 already says "A re-decision
   creates a new record".
-- A-79 is marked as Claude's, to be confirmed by Nathalia before archive.
+- A-79 is marked as Claude's until Nathalia confirms it before archive (confirmed: "ok continue", 30 Nov 2026).
 
 ## Risks
 

@@ -226,8 +226,8 @@ simulated e-signature service. A declined offer closes the case.
 ```
 SUBMITTED ──decision──▶ AUTO_DECLINED                       (end)
           ├────────────▶ REFERRED ──recommend──▶ PENDING_APPROVAL ──approve──▶ APPROVED
-          │              └──decide again (outage referral only, X3)──▶ APPROVED / AUTO_DECLINED / REFERRED
           │                                                   └──decline──▶ DECLINED (end)
+          │   REFERRED ──decide again (outage referral only, X3)──▶ APPROVED / AUTO_DECLINED / REFERRED
           └────────────▶ APPROVED (auto)
 APPROVED ──borrower accepts and signs──▶ SIGNED
          └──borrower declines offer──▶ OFFER_DECLINED (end)

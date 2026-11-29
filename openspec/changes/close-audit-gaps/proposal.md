@@ -106,7 +106,7 @@ No migration: decision records were never unique per case (index
 - Re-running after a recommendation exists. The officer has already acted;
   the approver decides.
 - Automatic re-runs when a provider recovers (no background jobs in this MVP).
-- A-79 (Claude, under Nathalia's "do the gaps", 29 Nov 2026; to be confirmed by Nathalia before archive):
+- A-79 (Claude, under Nathalia's "do the gaps", 29 Nov 2026; confirmed by Nathalia, "ok continue", 30 Nov 2026):
   - the rerun keeps the original as-of date, so age is judged on the
     application date;
   - each rerun appends a record, even while the provider is still down;

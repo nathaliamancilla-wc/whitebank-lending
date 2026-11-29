@@ -39,6 +39,14 @@
 
 ## 5. Docs and verification
 
-- [x] 5.1 docs/assumptions.md A-79 (and A-45 note), marked Claude's until Nathalia confirms; docs/domain.md §5.5, §6; ADR-004 dated amendment line for R3 (design D10)
+- [x] 5.1 docs/assumptions.md A-79 (and A-45 note), confirmed by Nathalia ("ok continue", 30 Nov 2026); docs/domain.md §5.5, §6; ADR-004 dated amendment line for R3 (design D10)
 - [x] 5.2 docs/VERIFICATION.md: gaps 1 and 2 re-verified live (outage → rerun → approved; replay identical in `GET /cases/:id`), status updated
 - [x] 5.3 `pnpm build && pnpm test` green; browser walk (F1, F2, outage → decide again) recorded in `verification.md`; evidence-log row
+
+## 6. Review fixes (fresh-session spec and code review, nothing blocking)
+
+- [x] 6.1 Replay check compares rule results as (rule, result) pairs, not jsonb key order, and logs a warn line with IDs only when it cannot run or does not match (spec review N1, N4; code review 2)
+- [x] 6.2 e2e `B7: two attempts to decide again while the provider is still down apply once` covers the latest-record guard (spec review N3)
+- [x] 6.3 Every latest-decision reader orders by `decided_at DESC, id DESC` like the trigger (code review 1); earlier-decision list keys are unique (code review 3)
+- [x] 6.4 A-79 confirmation recorded in proposal, design and tasks; domain §9 diagram line moved below the decline branch (spec review N5, N6)
+
