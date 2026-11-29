@@ -3,8 +3,9 @@
 ## Purpose
 
 Gives each staff role one work queue where its cases appear: referrals for
-loan officers, approvals for approvers, bookings for loan operations. Later
-changes add the cases that fill each queue.
+loan officers (their own referred cases), approvals for approvers (cases
+awaiting approval), bookings for loan operations (approved cases to book,
+and booking exceptions).
 
 ## Requirements
 

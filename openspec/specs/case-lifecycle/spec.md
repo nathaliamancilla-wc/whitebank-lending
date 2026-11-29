@@ -82,13 +82,13 @@ the case table.
 
 ### Requirement: View a case with its history
 
-A user allowed to see a case SHALL be able to read it: its ID, reference,
+A user allowed to see a case SHALL be able to read it: ID, reference,
 status, product and configuration version, applicant (ID, name, birth date),
-amount, tenor and declared monthly income in centavos, creator, creation and
-last-change times, its history oldest first, its latest decision (or none),
-its offer and pre-booking checklist (or none before Approved), its booking
-(maker, checker, outcome), loan account with schedule, disbursement (each or
-none) and its booking attempts oldest first.
+amount, tenor and declared monthly income in centavos, creator, creation
+and change times, history oldest first, and each of these or none: latest
+decision, referral part, offer and pre-booking checklist (none before
+Approved), booking (maker, checker, outcome), loan account with schedule,
+disbursement, and booking attempts oldest first.
 
 #### Scenario: A3 data and status are unchanged after a refresh
 

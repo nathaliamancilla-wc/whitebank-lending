@@ -180,7 +180,7 @@ and loan operations SHALL get 403.
 ### Requirement: Console application form
 
 The console SHALL give loan officers a "New application" form and a "My
-applications" list, linked from the header. The form SHALL take the applicant
+applications" list, linked from the navigation menu. The form SHALL take the applicant
 from the seeded list and amounts in pesos, show each field error next to its
 field in plain language (the API's message when the API rejects it), and SHALL
 NOT submit twice while a submission is in flight. Applicant data SHALL be
@@ -226,5 +226,5 @@ labelled as synthetic.
 #### Scenario: R4 only loan officers see the application links
 
 - **GIVEN** a loan officer, an approver and a loan operations user each signed in
-- **WHEN** each looks at the console header
+- **WHEN** each looks at the console navigation menu
 - **THEN** only the loan officer sees "My applications" and "New application"

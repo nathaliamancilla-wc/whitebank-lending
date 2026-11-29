@@ -5,6 +5,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'o
 vi.mock('next/navigation', () => ({ redirect: vi.fn(), notFound: vi.fn() }));
 
 const { default: MyApplicationsPage } = await import('./page');
+const { redirect } = await import('next/navigation');
 
 function apiAnswers(status: number, body: unknown) {
   const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
@@ -45,10 +46,11 @@ describe('My applications page', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('a 403 from the API shows the role message', async () => {
+  it('a 403 from the API sends the user home to their own queue', async () => {
+    // Changed in refresh-backoffice-ui at Nathalia's request: a refused role is redirected, not shown a message.
     apiAnswers(403, { status: 403, detail: 'Your role does not allow this action.' });
-    render(await MyApplicationsPage());
-    expect(screen.getByRole('alert').textContent).toBe('Your role does not allow this action.');
+    render((await MyApplicationsPage()) ?? <></>);
+    expect(vi.mocked(redirect)).toHaveBeenCalledWith('/');
     expect(screen.queryByRole('table')).toBeNull();
   });
 });

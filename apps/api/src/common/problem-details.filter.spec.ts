@@ -4,8 +4,10 @@ import {
   ConflictException,
   ForbiddenException,
   HttpException,
+  InternalServerErrorException,
   Logger,
   PayloadTooLargeException,
+  ServiceUnavailableException,
   UnauthorizedException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
@@ -117,6 +119,57 @@ describe('ProblemDetailsFilter logging', () => {
       expect(line).toContain(user ? `user=${user.id}` : 'user=-');
       for (const text of forbidden) expect(line).not.toContain(text);
     }
+  });
+
+  it('P3: a deliberate 503 is logged as a warning without a stack', () => {
+    filter.catch(new ServiceUnavailableException('The e-signature service is unavailable. Try again.'), hostFor({ id: 'user-1234' }));
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    const args = warn.mock.calls[0].map(String);
+    expect(args).toHaveLength(1);
+    const line = args[0];
+    expect(line).toContain('req-abcdef12');
+    expect(line).toContain('POST');
+    expect(line).toContain('/queues/:name');
+    expect(line).toContain(' 503 ');
+    expect(line).toContain('user=user-1234');
+    expect(line).not.toContain('e-signature');
+    expect(line).not.toContain('    at ');
+    for (const text of forbidden) expect(line).not.toContain(text);
+  });
+
+  it('P3: an unexpected error is still logged as an error', () => {
+    const err = new TypeError('invalid input syntax for type uuid: "Paolo Tan 1990-01-01"');
+    filter.catch(err, hostFor({ id: 'user-1234' }));
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+    const [line, stack] = error.mock.calls[0].map(String);
+    expect(line).toContain('req-abcdef12');
+    expect(line).toContain('/queues/:name');
+    expect(line).toContain('TypeError');
+    expect(stack).toContain('    at ');
+    const all = `${line} ${stack}`;
+    expect(all).not.toContain('invalid input syntax');
+    for (const text of forbidden) expect(all).not.toContain(text);
+  });
+
+  it('P3: an error message over several lines is not logged', () => {
+    const err = new Error('duplicate key value violates unique constraint\nDETAIL: Key (applicant_id)=(Paolo Tan 1990-01-01) already exists.');
+    filter.catch(err, hostFor({ id: 'user-1234' }));
+    expect(error).toHaveBeenCalledTimes(1);
+    const [line, stack] = error.mock.calls[0].map(String);
+    expect(stack).toContain('    at ');
+    const all = `${line}\n${stack}`;
+    expect(all).not.toContain('duplicate key');
+    expect(all).not.toContain('DETAIL');
+    for (const text of forbidden) expect(all).not.toContain(text);
+  });
+
+  it('a 500 raised on purpose still logs at error with its stack', () => {
+    filter.catch(new InternalServerErrorException('fault'), hostFor());
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(String(error.mock.calls[0][1])).toContain('    at ');
   });
 
   it('does not log 400 or 415', () => {

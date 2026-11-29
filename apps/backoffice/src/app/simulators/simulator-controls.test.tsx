@@ -10,6 +10,12 @@ const ITEMS = [
   { name: 'disbursement', label: 'Disbursement', fault: 'outage', simulated: true },
 ] as const;
 
+/** Picks a mode in a simulator's mode combobox: open the list, click that option. */
+function chooseMode(combobox: HTMLElement, label: string) {
+  fireEvent.click(combobox);
+  fireEvent.click(screen.getByRole('option', { name: new RegExp(`^${label.replace(/[()]/g, '\\$&')}`) }));
+}
+
 describe('simulator controls page', () => {
   afterEach(() => {
     cleanup();
@@ -36,7 +42,7 @@ describe('simulator controls page', () => {
     expect((screen.getByLabelText('Disbursement mode') as HTMLSelectElement).value).toBe('outage');
     expect(screen.getAllByRole('combobox')).toHaveLength(5);
 
-    fireEvent.change(bureau, { target: { value: 'outage' } });
+    chooseMode(bureau, 'Outage (fails at once)');
     await waitFor(() => expect((screen.getByLabelText('Credit bureau mode') as HTMLSelectElement).value).toBe('outage'));
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/simulators/bureau');
@@ -51,7 +57,7 @@ describe('simulator controls page', () => {
       vi.fn(async () => new Response(JSON.stringify({ status: 400, detail: 'Choose one of: none, outage, timeout, malformed.' }), { status: 400, headers: { 'content-type': 'application/problem+json' } })),
     );
     render(<SimulatorControls initial={[...ITEMS]} />);
-    fireEvent.change(screen.getByLabelText('Credit bureau mode'), { target: { value: 'malformed' } });
+    chooseMode(screen.getByLabelText('Credit bureau mode'), 'Malformed reply');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Choose one of: none, outage, timeout, malformed.'));
   });
 });

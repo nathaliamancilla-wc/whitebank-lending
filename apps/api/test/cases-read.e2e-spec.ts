@@ -2,6 +2,7 @@ import { type INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
 import type { DataSource } from 'typeorm';
 import { SEED_APPLICANTS } from '../src/database/seed/applicants';
+import { CasesService } from '../src/cases/cases.service';
 import { approve, signedCase } from './booking';
 import { insertCaseInStatus, MARIA_ID, staffUser } from './cases';
 import { openTestDataSource, resetTestDatabase } from './db';
@@ -231,5 +232,25 @@ describe('reading a case', () => {
     const missing = await getCase(andrea, '0f0e0d0c-0b0a-4908-8706-050403020100');
     expectProblem(missing, 404);
     expect(logs.warnings().filter((l) => l.includes(missing.body.requestId))).toEqual([]);
+  });
+
+  it('P3: an unexpected error is logged without its message', async () => {
+    const created = await createCase(paolo);
+    const service = app.get(CasesService);
+    const failure = new Error('duplicate key value violates unique constraint\nDETAIL: Key (applicant_id)=(Maria Santos 1992-05-14) already exists.');
+    const spy = jest.spyOn(service, 'getVisible').mockRejectedValueOnce(failure);
+    let res: request.Response;
+    try {
+      res = await getCase(paolo, created.id);
+    } finally {
+      spy.mockRestore();
+    }
+    expectProblem(res, 500);
+    expect(res.body.detail).toBe('An unexpected error occurred. Quote the request ID if you report it.');
+    const lines = logs.errors().filter((l) => l.includes(res.body.requestId));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('/cases/:id');
+    expect(lines[0]).toContain('Error');
+    for (const text of ['duplicate key', 'DETAIL', 'Maria Santos', '1992-05-14']) expect(lines[0]).not.toContain(text);
   });
 });

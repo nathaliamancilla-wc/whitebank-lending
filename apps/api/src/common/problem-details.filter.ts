@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logge
 import type { Response } from 'express';
 import type { AuthenticatedRequest } from './auth/authenticated-user';
 import type { RequestWithId } from './request-id.middleware';
+import { stackWithoutMessage } from './stack';
 
 /** RFC 9457 problem details body, plus a request ID and optional field errors. */
 export interface ProblemDetails {
@@ -59,13 +60,21 @@ export class ProblemDetailsFilter implements ExceptionFilter {
    * One line per 5xx (error) and per 401/403/429 (warn): request ID, method,
    * route pattern, status and user ID if known. Never bodies, cookies, headers
    * or the query string (design D8, AGENTS.md non-negotiable 13).
+   *
+   * A 503 the code raises on purpose (an `HttpException`, e.g. the e-signature
+   * service unavailable) is expected, so it is one warn line with no stack.
+   * Every other 5xx is an error line with the error's name and stack lines,
+   * never its message, which could quote input values (api-errors,
+   * "Deliberate service failures are logged as warnings").
    */
   private log(problem: ProblemDetails, exception: unknown, req: AuthenticatedRequest): void {
     const client = req.clientRequestId ? ` client=${req.clientRequestId}` : '';
     const line = `[${problem.requestId ?? '-'}] ${req.method} ${routePattern(req)} ${problem.status} user=${req.user?.id ?? '-'}${client}`;
-    if (problem.status >= 500) {
+    if (exception instanceof HttpException && problem.status === HttpStatus.SERVICE_UNAVAILABLE) {
+      this.logger.warn(line);
+    } else if (problem.status >= 500) {
       const err = exception instanceof Error ? exception : new Error(String(exception));
-      this.logger.error(`${line}: ${err.message}`, err.stack);
+      this.logger.error(`${line}: ${err.name}`, stackWithoutMessage(err));
     } else if (LOGGED_REFUSALS.has(problem.status)) {
       this.logger.warn(line);
     }

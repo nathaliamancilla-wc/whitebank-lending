@@ -18,3 +18,23 @@ export async function errorMessageFrom(res: Response): Promise<string> {
   }
   return SERVICE_UNAVAILABLE;
 }
+
+const SAFE_REQUEST_ID = /^[A-Za-z0-9-]{1,64}$/;
+
+/**
+ * The request ID of a failed API answer, to show staff so support can find it
+ * (non-negotiable 15): the `x-request-id` header, or the problem's
+ * `requestId`. Only a plain ID is returned; nothing else from the body is read
+ * or shown, and nothing is logged.
+ */
+export async function requestIdFrom(res: Response): Promise<string | null> {
+  const header = res.headers.get('x-request-id');
+  if (header && SAFE_REQUEST_ID.test(header)) return header;
+  try {
+    const body = (await res.clone().json()) as { requestId?: unknown };
+    if (typeof body.requestId === 'string' && SAFE_REQUEST_ID.test(body.requestId)) return body.requestId;
+  } catch {
+    // not JSON: no ID to show
+  }
+  return null;
+}

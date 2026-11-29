@@ -6,6 +6,7 @@ import type { AuthenticatedUser } from '../common/auth/authenticated-user';
 import { fieldError } from '../common/field-error';
 import { routePattern } from '../common/problem-details.filter';
 import type { RequestWithId } from '../common/request-id.middleware';
+import { stackWithoutMessage } from '../common/stack';
 import { DecisionRecord } from '../decision/decision-record.entity';
 import { ReferralDecision } from '../referrals/referral-decision.entity';
 import { CaseDecisionService } from './case-decision.service';
@@ -61,8 +62,8 @@ export class CasesService {
           // A concurrent "Run decision" decided it first: expected, not an error.
           this.logger.warn(`[${requestId}] decision skipped case=${id}: already decided`);
         } else {
-          // IDs and the error's name only; the stack without its first line, which
-          // repeats the message, so no value echoed into a message reaches the log.
+          // IDs and the error's name only, plus the stack's frame lines (design D16),
+          // so no value echoed into a message reaches the log.
           this.logger.error(`[${requestId}] decision failed case=${id}: ${e.name}`, stackWithoutMessage(e));
         }
       }
@@ -191,11 +192,6 @@ export class CasesService {
     const decision = await m.findOne(DecisionRecord, { where: { caseId: id }, order: { decidedAt: 'DESC' } });
     return toCaseView(c, history, decision, await loadReferralPart(m, c, decision), await loadBookingParts(m, c, decision));
   }
-}
-
-/** The stack trace lines only (the first line of `stack` is "Name: message"). */
-export function stackWithoutMessage(e: Error): string {
-  return (e.stack ?? '').split('\n').slice(1).join('\n');
 }
 
 export function toCaseView(

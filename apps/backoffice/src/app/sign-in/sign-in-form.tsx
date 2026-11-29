@@ -2,7 +2,9 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/field';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { errorMessageFrom, SERVICE_UNAVAILABLE } from '@/lib/problem';
@@ -17,14 +19,29 @@ type SignInValues = z.infer<typeof schema>;
 export const EXPIRED_MESSAGE = 'Your session has expired. Please sign in again.';
 
 /** Username and password form. Posts JSON to the console's /api proxy; the API decides. */
-export function SignInForm({ disabled, expired }: { disabled: boolean; expired: boolean }) {
+export function SignInForm({
+  disabled,
+  expired,
+  prefill,
+}: {
+  disabled: boolean;
+  expired: boolean;
+  /** A demo username to put in the form (a new `nonce` puts it again). */
+  prefill?: { username: string; nonce: number };
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(disabled ? SERVICE_UNAVAILABLE : null);
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<SignInValues>({ resolver: zodResolver(schema), defaultValues: { username: '', password: '' } });
+
+  useEffect(() => {
+    if (!prefill) return;
+    setValue('username', prefill.username, { shouldValidate: false });
+  }, [prefill, setValue]);
 
   async function onSubmit(values: SignInValues) {
     setError(null);
@@ -51,39 +68,23 @@ export function SignInForm({ disabled, expired }: { disabled: boolean; expired: 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
       {notice && (
-        <p role="alert" className={`rounded-lg px-3 py-2 text-sm ${error ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}`}>
+        <p
+          role="alert"
+          className={`rounded-field border px-3 py-2 text-[13px] font-medium ${error ? 'border-red-100 bg-red-050 text-red-700' : 'border-gold-200 bg-gold-050 text-gold-700'}`}
+        >
           {notice}
         </p>
       )}
       <fieldset disabled={disabled || isSubmitting} className="flex flex-col gap-4 disabled:opacity-60">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Username
-          <input
-            {...register('username')}
-            autoComplete="username"
-            autoCapitalize="none"
-            className="rounded-lg border border-slate-300 px-3 py-2 font-normal"
-            aria-invalid={errors.username ? true : undefined}
-          />
-          {errors.username && <span className="text-xs font-normal text-red-700">{errors.username.message}</span>}
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Password
-          <input
-            {...register('password')}
-            type="password"
-            autoComplete="current-password"
-            className="rounded-lg border border-slate-300 px-3 py-2 font-normal"
-            aria-invalid={errors.password ? true : undefined}
-          />
-          {errors.password && <span className="text-xs font-normal text-red-700">{errors.password.message}</span>}
-        </label>
-        <button
-          type="submit"
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed"
-        >
+        <Field label="Username" error={errors.username?.message}>
+          <Input {...register('username')} autoComplete="username" autoCapitalize="none" aria-invalid={errors.username ? true : undefined} />
+        </Field>
+        <Field label="Password" error={errors.password?.message}>
+          <Input {...register('password')} type="password" autoComplete="current-password" aria-invalid={errors.password ? true : undefined} />
+        </Field>
+        <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
           {isSubmitting ? 'Signing in…' : 'Sign in'}
-        </button>
+        </Button>
       </fieldset>
     </form>
   );

@@ -61,10 +61,14 @@ describe('ProviderGateway', () => {
     // A port that never settles and never looks at its signal.
     const stuck = new ProviderGateway({ getReport: () => new Promise<never>(() => undefined) }, new KycAmlSimulator(faults), new CoreSimulator(faults), 200);
     const started = Date.now();
+    let fallback: NodeJS.Timeout | undefined;
     const result = await Promise.race([
       stuck.gather(MARIA).then((g) => g.bureau),
-      new Promise((resolve) => setTimeout(() => resolve('still waiting after 1500 ms'), 1500)),
+      new Promise((resolve) => {
+        fallback = setTimeout(() => resolve('still waiting after 1500 ms'), 1500);
+      }),
     ]);
+    clearTimeout(fallback);
     expect(result).toEqual({ status: 'unavailable', reason: 'timeout' });
     expect(Date.now() - started).toBeLessThan(1000);
   });

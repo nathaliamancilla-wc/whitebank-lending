@@ -7,6 +7,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 't
 
 const { ApplicationForm } = await import('./application-form');
 const { default: NewApplicationPage } = await import('./page');
+const { redirect } = await import('next/navigation');
 
 const MARIA = { id: '6c1e4f2a-8b3d-4e5f-9a01-2b3c4d5e6f01', fullName: 'Maria Santos', birthDate: '1992-05-14' };
 const AMOUNT_MESSAGE = 'Amount must be between ₱20,000 and ₱500,000, in whole pesos.';
@@ -15,8 +16,16 @@ function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' } });
 }
 
+/** Picks an applicant in the Applicant combobox by its ID: open the list, click that option. */
+function chooseApplicant(id: string) {
+  fireEvent.click(screen.getByLabelText(/^Applicant/));
+  const option = screen.getAllByRole('option').find((o) => o.getAttribute('data-value') === id);
+  if (!option) throw new Error(`No applicant option ${id}`);
+  fireEvent.click(option);
+}
+
 function fill(values: { applicant?: string; amount?: string; tenor?: string; income?: string }) {
-  if (values.applicant !== undefined) fireEvent.change(screen.getByLabelText(/^Applicant/), { target: { value: values.applicant } });
+  if (values.applicant !== undefined) chooseApplicant(values.applicant);
   if (values.amount !== undefined) fireEvent.input(screen.getByLabelText('Amount (₱)'), { target: { value: values.amount } });
   if (values.tenor !== undefined) fireEvent.input(screen.getByLabelText('Tenor (months)'), { target: { value: values.tenor } });
   if (values.income !== undefined) fireEvent.input(screen.getByLabelText('Declared monthly income (₱)'), { target: { value: values.income } });
@@ -131,10 +140,11 @@ describe('new application form', () => {
     expect(fieldMessage(/^Applicant/)).toContain('Synthetic data: demo applicants only');
   });
 
-  it('R4: new application page refuses other roles', async () => {
+  it('R4: the New application page is refused for other roles', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(403, { status: 403, detail: 'Your role does not allow this action.' })));
-    render(await NewApplicationPage());
-    expect(screen.getByRole('alert').textContent).toBe('Your role does not allow this action.');
+    render((await NewApplicationPage()) ?? <></>);
+    // Changed in refresh-backoffice-ui at Nathalia's request: a refused role is sent home, not shown a message.
+    expect(vi.mocked(redirect)).toHaveBeenCalledWith('/');
     expect(screen.queryByRole('form')).toBeNull();
     expect(screen.queryByLabelText('Amount (₱)')).toBeNull();
   });

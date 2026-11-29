@@ -3,13 +3,23 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
+import type { CaseStatus } from '@/lib/cases';
 import { postCaseAction } from './case-action';
+
+/** An accepted action whose case is not in the promised outcome, with no specific message. */
+export const NOT_REACHED = 'The action was recorded, but the case did not reach the expected outcome. Check its status.';
 
 /**
  * A consequential case action: the button opens a confirm dialog (U1), and
  * only confirming sends the request. The button is disabled while the request
  * is in flight (ADR-003 R7, a convenience only), then the page re-reads the
- * case from the API.
+ * case from the API and a short confirmation is shown. The API can accept an
+ * action whose case ends in a failure status (booking: X2). With
+ * `succeedsWith`, success shows only when the returned case is in one of those
+ * statuses; anything else shows its `failures` message or a generic error
+ * (staff-console, "Action confirmations match the outcome"; design D15).
  */
 export function ActionButton({
   caseId,
@@ -20,6 +30,9 @@ export function ActionButton({
   body,
   disabled,
   variant = 'primary',
+  success,
+  succeedsWith,
+  failures,
 }: {
   caseId: string;
   action: string;
@@ -28,9 +41,16 @@ export function ActionButton({
   description: React.ReactNode;
   body?: object;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
+  /** The confirmation shown after the API accepts the action. */
+  success?: string;
+  /** The statuses that mean the action reached its outcome (an allow-list). Omitted: any accepted answer is success. */
+  succeedsWith?: readonly CaseStatus[];
+  /** The error to show for each known status that is not success. */
+  failures?: Partial<Record<CaseStatus, string>>;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,29 +58,31 @@ export function ActionButton({
   async function confirm() {
     setBusy(true);
     setError(null);
-    const message = await postCaseAction(caseId, action, body);
+    const result = await postCaseAction(caseId, action, body);
     setBusy(false);
     setOpen(false);
-    if (message) setError(message);
-    else router.refresh();
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    const reached = !succeedsWith || (result.status !== null && succeedsWith.includes(result.status));
+    if (reached) toast.success(success ?? `${label}: done.`);
+    else toast.error((result.status && failures?.[result.status]) || NOT_REACHED);
+    router.refresh();
   }
 
-  const style =
-    variant === 'primary'
-      ? 'bg-slate-900 text-white hover:bg-slate-700'
-      : 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50';
   return (
-    <div className="flex flex-col gap-2">
-      <button type="button" onClick={() => setOpen(true)} disabled={disabled || busy} className={`self-start rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-60 ${style}`}>
+    <div className="flex flex-col items-start gap-2">
+      <Button variant={variant} onClick={() => setOpen(true)} disabled={disabled || busy} loading={busy}>
         {label}
-      </button>
+      </Button>
       {open && (
-        <ConfirmDialog title={title} confirmLabel={label} busy={busy} onConfirm={confirm} onCancel={() => setOpen(false)}>
+        <ConfirmDialog title={title} confirmLabel={label} busy={busy} danger={variant === 'danger'} onConfirm={confirm} onCancel={() => setOpen(false)}>
           {description}
         </ConfirmDialog>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="rounded-field border border-red-100 bg-red-050 px-3 py-2 text-[13px] font-medium text-red-700">
           {error}
         </p>
       )}

@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { E_SIGNATURE_PORT } from '@whitebank/contracts';
 import request from 'supertest';
 import type { DataSource } from 'typeorm';
@@ -136,6 +136,40 @@ describe('offer and simulated borrower action', () => {
     expect(await caseStatus(db, c.id)).toBe('APPROVED');
     expect(await historyActions(db, c.id)).toEqual(['APPLICATION_SUBMITTED', 'DECISION_AUTO_APPROVED']);
     expect(ok(await readCase(app, paolo, c.id)).offer.acceptance).toBeNull();
+  });
+
+  it('P3: an e-signature outage is logged as a warning', async () => {
+    const c = await submitMaria(app, paolo);
+    const { id: paoloId } = await staffUser(db, 'paolo.tan');
+    await setFault(app, paolo, 'e-signature', 'outage');
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    let res: request.Response;
+    let warnCalls: unknown[][];
+    let errorCalls: unknown[][];
+    try {
+      res = await accept(app, paolo, c.id);
+    } finally {
+      // Copy the calls first: mockRestore clears them.
+      warnCalls = [...warn.mock.calls];
+      errorCalls = [...error.mock.calls];
+      warn.mockRestore();
+      error.mockRestore();
+      await setFault(app, paolo, 'e-signature', 'none');
+    }
+    expectProblem(res, 503);
+    expect(errorCalls).toEqual([]);
+    const requestId = String(res.headers['x-request-id']);
+    // The error handler's line (OffersService also writes its own warn line with the case ID and reason).
+    const handlerLines = warnCalls.filter((call) => String(call[0]).includes('/cases/:id/offer/acceptance'));
+    expect(handlerLines).toHaveLength(1);
+    expect(handlerLines[0]).toHaveLength(1);
+    const line = String(handlerLines[0][0]);
+    expect(line).toContain(requestId);
+    expect(line).toContain(' 503 ');
+    expect(line).toContain(`user=${paoloId}`);
+    expect(line).not.toContain('    at ');
+    for (const personal of ['Maria Santos', '1992-05-14', '8500000', '15000000']) expect(line).not.toContain(personal);
   });
 
   it('U2: a retry after a lost e-signature reply returns the original envelope', async () => {
