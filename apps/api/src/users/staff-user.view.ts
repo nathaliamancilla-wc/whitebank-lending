@@ -11,5 +11,6 @@ export interface StaffUserView {
   role: StaffRole;
   authorityCentavos: number | null;
   allowedGrades: string[] | null;
-  landingQueue: LandingQueue;
+  /** The role's work queue, or null for the testing account, which has none (A-68). */
+  landingQueue: LandingQueue | null;
 }

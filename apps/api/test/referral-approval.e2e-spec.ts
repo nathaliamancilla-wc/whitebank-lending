@@ -41,9 +41,11 @@ describe('referral review and recommendation', () => {
   withTimeout('200');
   let app: INestApplication;
   let paolo: string;
+  let admin: string;
   beforeAll(async () => {
     app = await createTestApp();
     paolo = await cookieFor(app, 'paolo.tan');
+    admin = await cookieFor(app, 'test.admin'); // Faults are set by the testing account (A-65); staff roles get 403 from /simulators.
   });
   afterAll(async () => {
     await app.close();
@@ -236,9 +238,9 @@ describe('referral review and recommendation', () => {
   });
 
   it('V2: an outage referral without a score can only be recommended for decline', async () => {
-    await setFault(app, paolo, 'bureau', 'outage');
+    await setFault(app, admin, 'bureau', 'outage');
     const c = await submitMaria(app, paolo);
-    await setFault(app, paolo, 'bureau', 'none');
+    await setFault(app, admin, 'bureau', 'none');
     expect(c.status).toBe('REFERRED');
     expect(c.decision).toEqual(expect.objectContaining({ score: null }));
     const before = await snapshot(c.id);
@@ -250,9 +252,9 @@ describe('referral review and recommendation', () => {
   });
 
   it('V2: a grade E referral can only be recommended for decline', async () => {
-    await setFault(app, paolo, 'kyc-aml', 'outage');
+    await setFault(app, admin, 'kyc-aml', 'outage');
     const c = await submitCase(app, paolo, 'Bea Flores', 50_000, 12, 30_000);
-    await setFault(app, paolo, 'kyc-aml', 'none');
+    await setFault(app, admin, 'kyc-aml', 'none');
     expect(c.status).toBe('REFERRED');
     expect(c.decision).toEqual(expect.objectContaining({ score: 530, grade: 'E' }));
     expect((c.referral as { approvableGrade: boolean }).approvableGrade).toBe(false);
@@ -278,11 +280,12 @@ describe('approval and decline', () => {
   let rina: string;
   let jose: string;
   let marco: string;
+  let admin: string;
   const warnings = captureWarnings();
   beforeAll(async () => {
     await resetTestDatabase();
     app = await createTestApp();
-    [paolo, rina, jose, marco] = await Promise.all(['paolo.tan', 'rina.aquino', 'jose.santos', 'marco.bautista'].map((u) => cookieFor(app, u)));
+    [paolo, rina, jose, marco, admin] = await Promise.all(['paolo.tan', 'rina.aquino', 'jose.santos', 'marco.bautista', 'test.admin'].map((u) => cookieFor(app, u)));
   });
   afterAll(async () => {
     await app.close();
@@ -378,9 +381,9 @@ describe('approval and decline', () => {
   });
 
   it('V3: an ungraded case cannot be approved', async () => {
-    await setFault(app, paolo, 'bureau', 'outage');
+    await setFault(app, admin, 'bureau', 'outage');
     const c = await submitMaria(app, paolo);
-    await setFault(app, paolo, 'bureau', 'none');
+    await setFault(app, admin, 'bureau', 'none');
     expect(c.status).toBe('REFERRED');
     await forceRecommendation(db, c.id, (await staffUser(db, 'paolo.tan')).id);
     const res = await approveReferral(app, rina, c.id);

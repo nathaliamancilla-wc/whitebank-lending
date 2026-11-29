@@ -64,6 +64,7 @@ describe('seeded users', () => {
       ['jose.santos', 'APPROVER', 20000000, ['A', 'B', 'C']],
       ['marco.bautista', 'LOAN_OPERATIONS', null, null],
       ['ella.reyes', 'LOAN_OPERATIONS', null, null],
+      ['test.admin', 'TEST_ADMIN', null, null],
     ] as const;
     for (const [username, role, authorityCentavos, allowedGrades] of expected) {
       const res = await signIn(app(), username).expect(200);
@@ -141,6 +142,12 @@ describe('sign-in', () => {
     });
     expect(res.body.authorityCentavos).toBe(100000000);
     expect(typeof res.body.authorityCentavos).toBe('number');
+  });
+
+  it('R1: the testing account has no landing queue', async () => {
+    const cookie = sessionCookie(await signIn(app(), 'test.admin').expect(200)) as string;
+    const res = await request(app().getHttpServer()).get('/auth/me').set('Cookie', cookie).expect(200);
+    expect(res.body).toMatchObject({ username: 'test.admin', displayName: 'Test Admin', role: 'TEST_ADMIN', authorityCentavos: null, landingQueue: null });
   });
 
   it('R1: passwords are never stored or returned in plain text', async () => {

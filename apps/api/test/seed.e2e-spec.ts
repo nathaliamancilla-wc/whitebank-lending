@@ -28,7 +28,7 @@ describe('seed (e2e)', () => {
     await seedStaffUsers(ds, process.env.DEMO_PASSWORD);
 
     const users = await repo.find({ order: { username: 'ASC' } });
-    expect(users).toHaveLength(6);
+    expect(users).toHaveLength(7); // six staff users and the testing account (A-65)
     expect(users.map((u) => [u.username, u.id])).toEqual(expect.arrayContaining(idsBefore));
     expect(users.map(({ username, displayName, role, authorityCentavos, allowedGrades }) => ({
       username,
@@ -43,6 +43,7 @@ describe('seed (e2e)', () => {
       { username: 'marco.bautista', displayName: 'Marco Bautista', role: 'LOAN_OPERATIONS', authorityCentavos: null, allowedGrades: null },
       { username: 'paolo.tan', displayName: 'Paolo Tan', role: 'LOAN_OFFICER', authorityCentavos: null, allowedGrades: null },
       { username: 'rina.aquino', displayName: 'Rina Aquino', role: 'APPROVER', authorityCentavos: 100_000_000, allowedGrades: ['A', 'B', 'C'] },
+      { username: 'test.admin', displayName: 'Test Admin', role: 'TEST_ADMIN', authorityCentavos: null, allowedGrades: null },
     ]);
     // Authority comes back as a number, not the string pg returns for BIGINT.
     expect(typeof users.find((u) => u.username === 'rina.aquino')?.authorityCentavos).toBe('number');

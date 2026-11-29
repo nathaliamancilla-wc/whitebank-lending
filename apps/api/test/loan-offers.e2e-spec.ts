@@ -26,9 +26,11 @@ describe('offer and simulated borrower action', () => {
   withTimeout('200');
   let app: INestApplication;
   let paolo: string;
+  let admin: string;
   beforeAll(async () => {
     app = await createTestApp();
     paolo = await cookieFor(app, 'paolo.tan');
+    admin = await cookieFor(app, 'test.admin'); // Faults are set by the testing account (A-65); staff roles get 403 from /simulators.
   });
   afterAll(async () => {
     await app.close();
@@ -125,13 +127,13 @@ describe('offer and simulated borrower action', () => {
 
   it('U2: e-signature outage keeps the case Approved', async () => {
     const c = await submitMaria(app, paolo);
-    await setFault(app, paolo, 'e-signature', 'outage');
+    await setFault(app, admin, 'e-signature', 'outage');
     try {
       const res = await accept(app, paolo, c.id);
       expectProblem(res, 503);
       expect(res.body.detail).toBe('The e-signature service is unavailable. Try again.');
     } finally {
-      await setFault(app, paolo, 'e-signature', 'none');
+      await setFault(app, admin, 'e-signature', 'none');
     }
     expect(await caseStatus(db, c.id)).toBe('APPROVED');
     expect(await historyActions(db, c.id)).toEqual(['APPLICATION_SUBMITTED', 'DECISION_AUTO_APPROVED']);
@@ -141,7 +143,7 @@ describe('offer and simulated borrower action', () => {
   it('P3: an e-signature outage is logged as a warning', async () => {
     const c = await submitMaria(app, paolo);
     const { id: paoloId } = await staffUser(db, 'paolo.tan');
-    await setFault(app, paolo, 'e-signature', 'outage');
+    await setFault(app, admin, 'e-signature', 'outage');
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     let res: request.Response;
@@ -155,7 +157,7 @@ describe('offer and simulated borrower action', () => {
       errorCalls = [...error.mock.calls];
       warn.mockRestore();
       error.mockRestore();
-      await setFault(app, paolo, 'e-signature', 'none');
+      await setFault(app, admin, 'e-signature', 'none');
     }
     expectProblem(res, 503);
     expect(errorCalls).toEqual([]);
@@ -175,11 +177,11 @@ describe('offer and simulated borrower action', () => {
   it('U2: a retry after a lost e-signature reply returns the original envelope', async () => {
     const c = await submitMaria(app, paolo);
     const esign = app.get<ESignatureSimulator>(E_SIGNATURE_PORT);
-    await setFault(app, paolo, 'e-signature', 'timeout');
+    await setFault(app, admin, 'e-signature', 'timeout');
     try {
       expectProblem(await accept(app, paolo, c.id), 503);
     } finally {
-      await setFault(app, paolo, 'e-signature', 'none');
+      await setFault(app, admin, 'e-signature', 'none');
     }
     const heldDuringTimeout = esign.recordFor(`esign-${c.id}`);
     expect(heldDuringTimeout).toBeDefined();

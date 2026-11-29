@@ -15,15 +15,15 @@
 
 ## 1. Role, migration and seed
 
-- [ ] 1.1 Add `'TEST_ADMIN'` to `STAFF_ROLES` and make `LANDING_QUEUE`
+- [x] 1.1 Add `'TEST_ADMIN'` to `STAFF_ROLES` and make `LANDING_QUEUE`
   `LandingQueue | null` (`TEST_ADMIN: null`); type `landingQueue` as nullable
   in the user view (design D1, D4).
-- [ ] 1.2 Add migration `AddTestAdminRole` with a timestamp after
+- [x] 1.2 Add migration `AddTestAdminRole` with a timestamp after
   `1796274000000` (`ALTER TYPE … ADD VALUE IF NOT EXISTS`; a `down` that
   refuses while any of the three `staff_role` columns holds `TEST_ADMIN`,
   then re-creates the type and casts all three) and register it in the
   migration list. No existing migration is touched.
-- [ ] 1.3 Seed `test.admin` / "Test Admin" / `TEST_ADMIN` (no authority, no
+- [x] 1.3 Seed `test.admin` / "Test Admin" / `TEST_ADMIN` (no authority, no
   grades).
 
   Verify: `R1: every seeded user can sign in with their role` (seven users,
@@ -32,12 +32,12 @@
 
 ## 2. API access
 
-- [ ] 2.1 `simulators.controller.ts` `@Roles('TEST_ADMIN')`; `auth.controller.ts`
+- [x] 2.1 `simulators.controller.ts` `@Roles('TEST_ADMIN')`; `auth.controller.ts`
   `/auth/me` adds `TEST_ADMIN` (design D2).
-- [ ] 2.2 `canViewCase` lets `TEST_ADMIN` see every case; `GET /cases` and
+- [x] 2.2 `canViewCase` lets `TEST_ADMIN` see every case; `GET /cases` and
   `GET /cases/:id` add `TEST_ADMIN`; the case list returns every case for it,
   newest first (design D2, D3).
-- [ ] 2.3 Switch the e2e `setFault` callers (the `booking.ts` helper and
+- [x] 2.3 Switch the e2e `setFault` callers (the `booking.ts` helper and
   the local one in `credit-decision.e2e-spec.ts`) to a Test Admin cookie;
   `simulators.e2e-spec.ts` runs as Test Admin (its X1 log and fresh-API
   assertions follow the actor, design D8; the name check becomes
