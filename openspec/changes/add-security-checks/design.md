@@ -28,7 +28,7 @@ for no gain.
 
 ### D3. Secret scan
 
-- The gitleaks CLI in the pinned `zricethezav/gitleaks:v8.30.1` container
+- The gitleaks CLI in the version-tagged `zricethezav/gitleaks:v8.30.1` container
   runs `gitleaks git --redact --verbose --config /repo/.gitleaks.toml /repo`
   on a `fetch-depth: 0` checkout. That scans every commit in the history,
   needs no API token or licence, and stays within `contents: read`.
@@ -42,7 +42,7 @@ for no gain.
   - It lists PR commits and posts comments, which need `pull-requests`
     permissions this workflow does not grant.
 - `.gitleaks.toml` uses `[extend] useDefault = true` and adds an
-  `[allowlist]` of exact regexes for the known test-only values:
+  `[[allowlists]]` entry of anchored (`^…$`) regexes for the known test-only values:
   `test-only-session-secret-0123456789abcdef`, `demo-password-for-tests`,
   `demo-password-change-me`, and the fake tokens in tests, for example
   `eyJtoken.payload.sig`. Each value has a comment saying why.
@@ -51,18 +51,24 @@ for no gain.
 ### D4. Static analysis
 
 - A job step runs `semgrep scan` in the `semgrep/semgrep:1.185.0` container
-  (pinned; released 2026-11-10):
+  (version-tagged, not digest-pinned; released 2026-11-10):
   - rule sets: `--config p/typescript --config p/javascript
     --config p/nodejsscan --config p/react`. `p/secrets` is left out: its
     output prints the matched line, and gitleaks already covers secrets with
-    redaction;
+    redaction. For the same reason the two `p/nodejsscan` hardcoded-secret
+    rules (`…hardcoded_secrets.node_secret`, `…node_password`) are excluded
+    (review round; their first-run findings were test-only values);
+  - Semgrep's default `.semgrepignore` skips test directories, so
+    `apps/api/test/` (e2e tests) is not scanned. That is accepted: it is test
+    code;
   - `--metrics=off --severity ERROR --error`;
   - scope: `apps packages`, excluding build output and `node_modules`.
 - Only ERROR-severity rules fail the job.
 - WARNING findings are not shown in this run. They can be reviewed later by
   running without `--severity`.
 - A false positive gets a `// nosemgrep: <rule-id>` comment with the reason
-  on the line, never a blanket exclusion.
+  on the line. The one rule-level exclusion is the hardcoded-secret pair
+  above, for the redaction reason.
 
 ### D5. Docs
 

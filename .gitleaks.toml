@@ -1,5 +1,6 @@
 # Secret scan rules (add-security-checks design D3): gitleaks' default rules,
-# plus an allowlist of exact test-only values. Never allowlist a whole path.
+# plus an allowlist of exact test-only values (anchored, so a real secret that
+# merely contains one is still reported). Never allowlist a whole path.
 title = "WhiteBank Lending"
 
 [extend]
@@ -9,10 +10,10 @@ useDefault = true
 description = "Known test-only values; none is a real secret"
 regexes = [
   # CI's session secret for the test run (.github/workflows/ci.yml); test-only by name.
-  '''test-only-session-secret-0123456789abcdef''',
+  '''^test-only-session-secret-0123456789abcdef$''',
   # The demo password placeholder in .env.example and CI's test password (A-16; synthetic data only).
-  '''demo-password-change-me''',
-  '''demo-password-for-tests''',
+  '''^demo-password-change-me$''',
+  '''^demo-password-for-tests$''',
   # Fake session tokens in the log-redaction unit test (problem-details.filter.spec.ts).
-  '''eyJtoken\.payload\.sig''',
+  '''^eyJtoken\.payload\.sig$''',
 ]

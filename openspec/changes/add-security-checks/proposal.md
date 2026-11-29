@@ -26,7 +26,8 @@ reviewer happened to look. Nathalia chose to add free automated checks
   3. **Static analysis**: Semgrep open-source rules (TypeScript, JavaScript,
      Node.js, React) with metrics off. Error-level findings fail the job.
      Secrets are left to gitleaks, which redacts; Semgrep would print the
-     matched line.
+     matched line, so its secret rule set and its two hardcoded-secret rules
+     are left out.
 - Docs:
   - README "Checks" section;
   - AGENTS.md "Where to edit" (CI and the gitleaks allowlist);
@@ -47,8 +48,10 @@ None: no product behaviour changes (`skip_specs: true`).
 - **Files**: `.github/workflows/ci.yml` and a new `.gitleaks.toml`. If a scan
   finds something real, the code is fixed; a false positive gets a
   `nosemgrep` comment or a gitleaks allowlist entry, each with its reason.
-- **No change** to `apps/`, `packages/`, migrations or tests, unless a scan
-  finds a real problem.
+- **No change** to `apps/`, `packages/`, migrations or tests. The first run's
+  three findings were test-only values, matched by Semgrep's hardcoded-secret
+  rules. Those rules are excluded, since gitleaks covers secrets with
+  redaction.
 - **Branch protection** cannot make the job required: the repository is
   private on a free plan, so GitHub refuses it. Checks stay advisory, and a
   red check is a "do not merge" by convention.

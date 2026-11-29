@@ -29,3 +29,17 @@ all of their code and history.
 
 `security` and `verify` both pass. `pnpm build && pnpm test` green locally
 (API 111 unit and 242 e2e, console 174).
+
+## Review round (fresh subagent)
+
+No blocking findings. Four non-blocking items, all applied:
+
+- Semgrep's two `p/nodejsscan` hardcoded-secret rules are excluded. Semgrep
+  prints matched lines, and gitleaks covers secrets with redaction. The three
+  `nosemgrep` comments were removed, so the test files are unchanged from
+  `main`.
+- The gitleaks allowlist regexes are anchored (`^…$`).
+- "Pinned" is reworded to "version-tagged" in the design, the README and the
+  workflow comment.
+- Doc fixes: `[[allowlists]]` in D3; the proposal's "no change to tests";
+  D4 notes that `.semgrepignore` skips `apps/api/test/`.

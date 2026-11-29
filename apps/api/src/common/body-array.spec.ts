@@ -5,8 +5,7 @@ import { ARRAY_BODY_DETAIL, rejectArrayBodies } from './body-array';
 /** Runs the middleware on a fake request and returns what it passed to `next`. */
 function run(body: unknown, json = true): unknown {
   const req = { body, is: (type: string) => (json && type === 'application/json' ? type : false) } as unknown as Request;
-  // Not a password: what `next` was called with (the rule matches the name "passed").
-  let passed: unknown = 'not called'; // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password
+  let passed: unknown = 'not called';
   rejectArrayBodies(req, {} as Response, (err?: unknown) => {
     passed = err;
   });

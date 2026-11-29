@@ -91,7 +91,8 @@ to `main`:
   gitleaks scan of every commit in the history for committed secrets, with
   matches redacted (allowlist of test-only values in `.gitleaks.toml`); and
   Semgrep's open-source TypeScript, JavaScript, Node.js and React rules, where
-  error-level findings fail.
+  error-level findings fail (secrets are left to gitleaks, which redacts).
+  Tools are version-tagged, not digest-pinned.
 
 The repository is private on a free plan, so GitHub cannot make these checks
 required: a red check means "do not merge" by convention. Turn on Dependabot
