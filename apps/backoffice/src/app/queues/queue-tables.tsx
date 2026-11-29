@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Inbox } from 'lucide-react';
+import { Person } from '@/components/ui/avatar';
 import { Ref } from '@/components/ui/format';
 import { DataTable, type FilterChip } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -70,7 +71,7 @@ export function ReferralTable({ items, waiting }: { items: ReferralQueueItem[]; 
       empty={emptyQueue}
       columns={[
         { key: 'ref', header: 'Reference', cell: (r) => <RefLink id={r.id} reference={r.reference} />, sortValue: (r) => r.reference },
-        { key: 'applicant', header: 'Applicant', cell: (r) => <span className="font-medium text-ink-800">{r.applicantName}</span>, sortValue: (r) => r.applicantName },
+        { key: 'applicant', header: 'Applicant', cell: (r) => <Person name={r.applicantName} />, sortValue: (r) => r.applicantName },
         { key: 'amount', header: 'Amount', align: 'right', cell: (r) => <Amount centavos={r.amountCentavos} tenor={r.tenorMonths} />, sortValue: (r) => r.amountCentavos },
         {
           key: 'reasons',
@@ -109,7 +110,7 @@ export function ApprovalTable({ items, waiting }: { items: ApprovalQueueItem[]; 
       empty={emptyQueue}
       columns={[
         { key: 'ref', header: 'Reference', cell: (r) => <RefLink id={r.id} reference={r.reference} />, sortValue: (r) => r.reference },
-        { key: 'applicant', header: 'Applicant', cell: (r) => <span className="font-medium text-ink-800">{r.applicantName}</span>, sortValue: (r) => r.applicantName },
+        { key: 'applicant', header: 'Applicant', cell: (r) => <Person name={r.applicantName} />, sortValue: (r) => r.applicantName },
         {
           key: 'amount',
           header: 'Amount',
@@ -177,12 +178,7 @@ export function BookingStageTable({ items, waiting, title }: { items: BookingQue
         {
           key: 'applicant',
           header: 'Applicant',
-          cell: (r) => (
-            <span className="flex flex-col">
-              <span className="font-medium text-ink-800">{r.applicantName}</span>
-              {r.preparedBy && <span className="text-xs text-slate-500">Prepared by {r.preparedBy.displayName}</span>}
-            </span>
-          ),
+          cell: (r) => <Person name={r.applicantName} sub={r.preparedBy ? `Prepared by ${r.preparedBy.displayName}` : undefined} />,
           sortValue: (r) => r.applicantName,
         },
         { key: 'amount', header: 'Amount', align: 'right', cell: (r) => <Amount centavos={r.amountCentavos} tenor={r.tenorMonths} />, sortValue: (r) => r.amountCentavos },

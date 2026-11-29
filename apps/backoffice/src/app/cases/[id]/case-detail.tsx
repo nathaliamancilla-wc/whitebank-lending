@@ -1,3 +1,4 @@
+import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { Facts } from '@/components/ui/format';
 import { Pill, StatusPill } from '@/components/ui/pill';
@@ -94,9 +95,12 @@ export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer
                 key: String(i),
                 title: historyActionLabel(h.action),
                 meta: (
-                  <>
-                    {h.actor.displayName} ({ROLE_LABEL[h.actor.role]}) · {formatDateTime(h.occurredAt)}
-                  </>
+                  <span className="mt-0.5 flex items-center gap-1.5">
+                    <Avatar name={h.actor.displayName} size="xs" />
+                    <span>
+                      {h.actor.displayName} ({ROLE_LABEL[h.actor.role]}) · {formatDateTime(h.occurredAt)}
+                    </span>
+                  </span>
                 ),
                 detail: (
                   <span className="flex flex-wrap items-center gap-1.5">

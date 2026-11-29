@@ -1,7 +1,7 @@
 import { FlaskConical, Menu } from 'lucide-react';
-import { initials } from '@/lib/format';
 import { ROLE_LABEL, type StaffUser } from '@/lib/session';
 import { SignOutButton } from '../sign-out-button';
+import { Avatar } from '../ui/avatar';
 
 /**
  * The top bar: the menu button on narrow screens, the demo-data label, and who
@@ -21,9 +21,7 @@ export function Topbar({ user, onMenu }: { user: Pick<StaffUser, 'displayName' |
         Demo · synthetic data
       </span>
       <div className="ml-auto flex items-center gap-3">
-        <span aria-hidden="true" className="hidden h-9 w-9 place-items-center rounded-full bg-lav text-xs font-extrabold text-ink-800 sm:grid">
-          {initials(user.displayName)}
-        </span>
+        <Avatar name={user.displayName} size="md" />
         <p className="flex flex-col text-right leading-tight sm:text-left">
           <span className="text-[13px] font-semibold text-ink-800" data-testid="display-name">
             {user.displayName}

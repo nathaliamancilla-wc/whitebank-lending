@@ -1,6 +1,6 @@
-import { FileText } from 'lucide-react';
 import { queueTrail } from '@/components/shell/nav-config';
 import { Breadcrumbs } from '@/components/shell/page-header';
+import { Avatar } from '@/components/ui/avatar';
 import { Ref } from '@/components/ui/format';
 import { GradeBadge } from '@/components/ui/grade-badge';
 import { Pill, StatusPill } from '@/components/ui/pill';
@@ -23,9 +23,7 @@ export function CaseHeader({ loanCase: c, viewer }: { loanCase: CaseView; viewer
       <Breadcrumbs trail={queueTrail(viewer.role, c.reference)} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-4">
-          <span aria-hidden="true" className="hidden h-12 w-12 shrink-0 place-items-center rounded-2xl border border-ink-800/10 bg-paper text-ink-800 shadow-card sm:grid">
-            <FileText size={22} />
-          </span>
+          <Avatar name={c.applicant.fullName} size="lg" className="mt-1 shadow-card" />
           <div className="min-w-0">
             <p className="text-[13px] font-semibold text-slate-500">
               Loan file <Ref className="ml-1 text-ink-800">{<span data-testid="case-reference">{c.reference}</span>}</Ref>
