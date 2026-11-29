@@ -1,8 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Button } from '@/components/ui/button';
+import { Field, MoneyInput, Input, RadioCard, Textarea } from '@/components/ui/field';
+import { Select } from '@/components/ui/select';
+import { useToast } from '@/components/ui/toast';
 import { OVERRIDE_REASON_OPTIONS, RECOMMENDATION_KIND_LABEL, type RecommendationKind } from '@/lib/cases';
 import { formatPesos, parsePesos } from '@/lib/money';
 import { errorMessageFrom, SERVICE_UNAVAILABLE } from '@/lib/problem';
@@ -29,6 +33,8 @@ export function RecommendationForm({
   approvableGrade: boolean;
 }) {
   const router = useRouter();
+  const toast = useToast();
+  const reasonLabelId = useId();
   const [kind, setKind] = useState<RecommendationKind>(approvableGrade ? 'APPROVE_AS_REQUESTED' : 'DECLINE');
   const [amount, setAmount] = useState('');
   const [tenor, setTenor] = useState('');
@@ -77,6 +83,7 @@ export function RecommendationForm({
       });
       if (res.ok) {
         setPending(null);
+        toast.success('Recommendation sent. The case is now pending approval.');
         router.refresh();
         return;
       }
@@ -93,71 +100,69 @@ export function RecommendationForm({
     }
   }
 
-  const error = (f: Field) =>
-    errors[f] ? (
-      <span className="text-red-700" role="alert" data-testid={`error-${f}`}>
-        {errors[f]}
-      </span>
-    ) : null;
-  const fieldClass = 'rounded-lg border border-slate-300 p-2';
+  const KIND_HINT: Record<RecommendationKind, string> = {
+    APPROVE_AS_REQUESTED: 'Follow the automated recommendation.',
+    COUNTER_OFFER: 'A lower amount or another tenor. Needs a reason.',
+    DECLINE: 'Recommend declining. Needs a reason.',
+  };
 
   return (
-    <form onSubmit={prepare} noValidate className="flex flex-col gap-3 border-t border-slate-100 pt-3" data-testid="recommendation-form" aria-label="Recommendation">
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">Your recommendation</legend>
-        {(['APPROVE_AS_REQUESTED', 'COUNTER_OFFER', 'DECLINE'] as const).map((k) => (
-          <label key={k} className="flex items-center gap-2">
-            <input type="radio" name="kind" value={k} checked={kind === k} disabled={!approvableGrade && k !== 'DECLINE'} onChange={() => setKind(k)} />
-            {RECOMMENDATION_KIND_LABEL[k]}
-          </label>
-        ))}
-        {error('kind')}
+    <form onSubmit={prepare} noValidate className="flex flex-col gap-4 border-t border-ink-800/8 pt-4" data-testid="recommendation-form" aria-label="Recommendation">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-[15px] font-bold text-ink-800">Your recommendation</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {(['APPROVE_AS_REQUESTED', 'COUNTER_OFFER', 'DECLINE'] as const).map((k) => (
+            <div key={k} className="flex flex-col gap-1">
+              <RadioCard name="kind" value={k} label={RECOMMENDATION_KIND_LABEL[k]} checked={kind === k} disabled={!approvableGrade && k !== 'DECLINE'} onChange={() => setKind(k)} />
+              <p className="px-1 text-xs text-slate-500">{KIND_HINT[k]}</p>
+            </div>
+          ))}
+        </div>
+        {errors.kind && (
+          <span className="text-xs font-medium text-red-700" role="alert" data-testid="error-kind">
+            {errors.kind}
+          </span>
+        )}
       </fieldset>
       {kind === 'COUNTER_OFFER' && (
-        <div className="flex flex-wrap gap-4">
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">Counter-offer amount (₱)</span>
-            <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" placeholder="120,000" className={fieldClass} />
-            {error('amount')}
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">Tenor (months)</span>
-            <input value={tenor} onChange={(e) => setTenor(e.target.value)} inputMode="numeric" placeholder="36" className={fieldClass} />
-            {error('tenor')}
-          </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Counter-offer amount (₱)" error={errors.amount} errorTestId="error-amount" errorRole="alert">
+            <MoneyInput value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="120,000" aria-invalid={errors.amount ? true : undefined} />
+          </Field>
+          <Field label="Tenor (months)" error={errors.tenor} errorTestId="error-tenor" errorRole="alert">
+            <Input value={tenor} onChange={(e) => setTenor(e.target.value)} inputMode="numeric" placeholder="36" aria-invalid={errors.tenor ? true : undefined} />
+          </Field>
         </div>
       )}
       {override && (
         <>
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">Override reason</span>
-            <select value={reason} onChange={(e) => setReason(e.target.value)} className={fieldClass}>
-              <option value="">Choose a reason</option>
-              {OVERRIDE_REASON_OPTIONS.map((o) => (
-                <option key={o.code} value={o.code}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            {error('reason')}
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">Rationale</span>
-            <textarea value={rationale} maxLength={500} onChange={(e) => setRationale(e.target.value)} className={fieldClass} rows={3} />
-            {error('rationale')}
-          </label>
+          <Field label="Override reason" labelId={reasonLabelId} error={errors.reason} errorTestId="error-reason" errorRole="alert">
+            <Select
+              labelledBy={reasonLabelId}
+              placeholder="Choose a reason"
+              value={reason}
+              onChange={setReason}
+              options={OVERRIDE_REASON_OPTIONS.map((o) => ({ value: o.code, label: o.label }))}
+              invalid={errors.reason ? true : undefined}
+            />
+          </Field>
+          <Field label="Rationale" error={errors.rationale} errorTestId="error-rationale" errorRole="alert">
+            <Textarea value={rationale} maxLength={500} onChange={(e) => setRationale(e.target.value)} rows={3} aria-invalid={errors.rationale ? true : undefined} />
+          </Field>
         </>
       )}
       {message && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="rounded-field border border-red-100 bg-red-050 px-3 py-2 text-[13px] font-medium text-red-700">
           {message}
         </p>
       )}
-      <button type="submit" disabled={busy} className="self-start rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
-        Submit recommendation
-      </button>
+      <div>
+        <Button type="submit" loading={busy}>
+          Submit recommendation
+        </Button>
+      </div>
       {pending && (
-        <ConfirmDialog title="Send this recommendation?" confirmLabel="Submit recommendation" busy={busy} onConfirm={confirm} onCancel={() => setPending(null)}>
+        <ConfirmDialog title="Send this recommendation?" confirmLabel="Submit recommendation" busy={busy} danger={kind === 'DECLINE'} onConfirm={confirm} onCancel={() => setPending(null)}>
           <p>{pending.summary}. The case moves to Pending approval for an approver.</p>
         </ConfirmDialog>
       )}

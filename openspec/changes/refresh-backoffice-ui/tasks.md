@@ -266,7 +266,7 @@ it:
 
 ## 6. Forms with the custom Select
 
-- [ ] 6.1 New application: card layout, Applicant on `Select` through
+- [x] 6.1 New application: card layout, Applicant on `Select` through
   `Controller` (nested in its `<label>`), Amount and income on
   `MoneyInput`, and the product-limits `Callout`. The labels, the synthetic
   label and the error inside the applicant `<label>` stay as they are.
@@ -276,21 +276,21 @@ it:
 
   Add `A1: the officer picks an applicant by keyboard` (Arrow, Enter,
   submit → the POST body has that applicant).
-- [ ] 6.2 Recommendation form: Override reason on `Select`, decision radios
+- [x] 6.2 Recommendation form: Override reason on `Select`, decision radios
   as styled radio cards, and `Field` errors.
 
   Declared test edit 2: `referral-section.test.tsx` picks the override
   reason the same way, with assertions unchanged.
 
   Verify: the existing U1 and V2 form tests pass.
-- [ ] 6.3 Simulator controls: one card per provider, mode on `Select`
+- [x] 6.3 Simulator controls: one card per provider, mode on `Select`
   (trigger `value` = mode), a fault mode pill, and the simulated label kept.
 
   Declared test edit 1: `simulator-controls.test.tsx` changes modes through
   the combobox, with assertions unchanged (5 comboboxes, `.value` reads).
 
   Add `X1: escape leaves a simulator mode unchanged` (no PUT sent).
-- [ ] 6.4 Verify: `grep -rn "<select" apps/backoffice/src` returns nothing,
+- [x] 6.4 Verify: `grep -rn "<select" apps/backoffice/src` returns nothing,
   and the visual and keyboard check of all three forms passes.
 
 ## 7. My applications and sign-in

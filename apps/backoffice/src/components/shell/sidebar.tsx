@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { StaffRole } from '@/lib/session';
+import { APP_NAME, APP_OWNER, BrandMark } from './brand-mark';
 import { currentHref, NAV } from './nav-config';
 
 /**
@@ -21,15 +22,11 @@ export function Sidebar({
   const current = currentHref(user.role, currentPath);
   return (
     <div className="bg-sidebar flex h-full flex-col text-paper">
-      <Link href="/" onClick={onNavigate} className="flex items-center gap-3 px-5 pb-4 pt-5" aria-label="WhiteBank Lending, my work">
-        <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-xl bg-gold-500 text-ink-900">
-          <svg viewBox="0 0 24 16" width="20" height="14" fill="currentColor">
-            <path d="M0 0h4.2l2.6 10.2L9.6 0h4.8l2.8 10.2L19.8 0H24l-4.6 16h-4.4L12 5.6 9 16H4.6z" />
-          </svg>
-        </span>
+      <Link href="/" onClick={onNavigate} className="flex items-center gap-3 px-5 pb-4 pt-6" aria-label={`${APP_NAME}, ${APP_OWNER}: my work`}>
+        <BrandMark className="h-[18px] w-8 shrink-0 text-paper" />
         <span className="flex flex-col leading-tight">
-          <span className="font-display text-[17px] font-extrabold tracking-tight text-paper">WhiteBank</span>
-          <span className="text-xs text-paper/60">Lending console</span>
+          <span className="text-[16px] font-extrabold tracking-tight text-paper">{APP_NAME}</span>
+          <span className="text-xs font-medium text-paper/60">{APP_OWNER}</span>
         </span>
       </Link>
 

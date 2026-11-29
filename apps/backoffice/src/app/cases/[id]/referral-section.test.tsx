@@ -74,6 +74,11 @@ const MARIA_PENDING: CaseView = {
 };
 
 const okFetch = () => vi.fn(async () => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }));
+/** Picks an override reason in the Override reason combobox: open the list, click that option. */
+const chooseReason = (label: string) => {
+  fireEvent.click(screen.getByLabelText('Override reason'));
+  fireEvent.click(screen.getByRole('option', { name: label }));
+};
 const confirmIn = () => fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button')[1]);
 
 describe('referral review section', () => {
@@ -93,7 +98,7 @@ describe('referral review section', () => {
     fireEvent.click(screen.getByLabelText('Counter-offer'));
     fireEvent.change(screen.getByLabelText('Counter-offer amount (₱)'), { target: { value: '120,000' } });
     fireEvent.change(screen.getByLabelText('Tenor (months)'), { target: { value: '36' } });
-    fireEvent.change(screen.getByLabelText('Override reason'), { target: { value: 'THIN_FILE_REDUCE_EXPOSURE' } });
+    chooseReason('Thin file: reduce exposure');
     fireEvent.change(screen.getByLabelText('Rationale'), { target: { value: 'Thin file: start with a smaller loan' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit recommendation' }));
@@ -144,7 +149,7 @@ describe('referral review section', () => {
     fireEvent.click(screen.getByLabelText('Counter-offer'));
     fireEvent.change(screen.getByLabelText('Counter-offer amount (₱)'), { target: { value: '250,000' } });
     fireEvent.change(screen.getByLabelText('Tenor (months)'), { target: { value: '36' } });
-    fireEvent.change(screen.getByLabelText('Override reason'), { target: { value: 'OTHER' } });
+    chooseReason('Other (see rationale)');
     fireEvent.change(screen.getByLabelText('Rationale'), { target: { value: 'x' } });
     fireEvent.click(screen.getByRole('button', { name: 'Submit recommendation' }));
     confirmIn();

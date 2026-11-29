@@ -30,11 +30,9 @@ const FUNCTIONAL = /\b(?:rgba?|hsla?|oklch|oklab|color-mix)\(/g;
  * deletes it.
  */
 const NOT_YET_MIGRATED = new Set([
-  'app/cases/[id]/recommendation-form.tsx',
   'app/cases/my-applications.tsx',
   'app/sign-in/sign-in-form.tsx',
   'app/sign-in/sign-in-view.tsx',
-  'app/simulators/simulator-controls.tsx',
   'components/role-not-allowed.tsx',
 ]);
 

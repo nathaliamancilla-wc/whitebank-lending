@@ -6,7 +6,7 @@ import '@fontsource-variable/jetbrains-mono';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'WhiteBank Lending',
+  title: 'Lending Ops · Whitebank Lending',
   description: 'Staff console for loan origination, decisioning and booking (MVP).',
 };
 
