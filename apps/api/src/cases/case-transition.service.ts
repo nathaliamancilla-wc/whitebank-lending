@@ -34,7 +34,7 @@ export class CaseTransitionService {
    */
   async apply(manager: EntityManager, req: TransitionRequest): Promise<CaseStatus> {
     const current = await this.lock(manager, req.caseId);
-    if (!isAllowedTransition(current.status, req.to)) {
+    if (!isAllowedTransition(current.status, req.to, req.action)) {
       throw new ConflictException(`This case is ${current.status} and cannot move to ${req.to}.`);
     }
 

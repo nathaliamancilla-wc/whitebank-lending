@@ -64,6 +64,31 @@ describe('case lifecycle (e2e)', () => {
     }
   });
 
+  it('B7: a referred case moves to a decision only by deciding again', async () => {
+    const id = await insertCaseInStatus(ds, 'REFERRED', actor.id);
+    for (const to of ['APPROVED', 'AUTO_DECLINED', 'REFERRED', 'SIGNED', 'BOOKED'] as const) {
+      const attempt = apply(id, to);
+      await expect(attempt).rejects.toBeInstanceOf(ConflictException);
+      await expect(attempt).rejects.toThrow(`This case is REFERRED and cannot move to ${to}.`);
+    }
+    expect(await caseStatus(ds, id)).toBe('REFERRED');
+    expect(await caseHistory(ds, id)).toHaveLength(0);
+  });
+
+  it('B7: deciding again moves a referred case along its own transitions', async () => {
+    const moves = [
+      ['DECISION_RERUN_AUTO_APPROVED', 'APPROVED'],
+      ['DECISION_RERUN_AUTO_DECLINED', 'AUTO_DECLINED'],
+      ['DECISION_RERUN_REFERRED', 'REFERRED'],
+    ] as const;
+    for (const [action, to] of moves) {
+      const id = await insertCaseInStatus(ds, 'REFERRED', actor.id);
+      await expect(ds.transaction((m) => transitions.apply(m, { caseId: id, to, action, actor, requestId: 'trace-rerun-edge' }))).resolves.toBe(to);
+      expect(await caseStatus(ds, id)).toBe(to);
+      expect(await caseHistory(ds, id)).toEqual([expect.objectContaining({ action, from_status: 'REFERRED', to_status: to })]);
+    }
+  });
+
   it('B7: an end status accepts no transition', async () => {
     for (const end of ['AUTO_DECLINED', 'DECLINED', 'OFFER_DECLINED', 'DISBURSED'] as const) {
       const id = await insertCaseInStatus(ds, end, actor.id);

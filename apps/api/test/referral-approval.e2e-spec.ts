@@ -64,6 +64,7 @@ describe('referral review and recommendation', () => {
     expect(c.referral).toEqual({
       automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED', amountCentavos: 20_000_000, tenorMonths: 36 },
       approvableGrade: true,
+      canDecideAgain: false,
       recommendation: null,
       decision: null,
     });

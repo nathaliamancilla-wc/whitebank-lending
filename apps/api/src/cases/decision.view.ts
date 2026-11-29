@@ -1,7 +1,8 @@
 import type { BureauFileDepth } from '@whitebank/contracts';
 import { formatPercentOneDecimal } from '../common/money';
 import type { DecisionRecord } from '../decision/decision-record.entity';
-import type { DecisionOutcome, KnockoutRule, RuleOutcome } from '../decision/engine';
+import type { DecisionOutcome, DecisionResult, KnockoutRule, RuleOutcome } from '../decision/engine';
+import { replay } from '../decision/replay';
 import { REASON_LABELS, type ReasonCode, RULE_LABELS } from '../decision/reason-codes';
 import type { Grade } from '../decision/scorecard-v1';
 
@@ -29,7 +30,55 @@ export interface DecisionView {
   rulesetVersion: string;
   scorecardVersion: string;
   decidedAt: string;
+  /**
+   * Whether re-running the stored inputs through the stored versions gives the
+   * identical outcome, score, grade, DTI, rule results and reason codes (D8,
+   * close-audit-gaps design D6). Worked out on every read.
+   */
+  replay: { identical: boolean };
   simulated: true;
+}
+
+/** A decision the case has superseded by deciding again (X3, design D7). */
+export interface EarlierDecisionView {
+  outcome: DecisionOutcome;
+  reasons: { code: ReasonCode; label: string }[];
+  rulesetVersion: string;
+  scorecardVersion: string;
+  decidedAt: string;
+}
+
+/**
+ * Replays a stored record and compares it field by field with what was stored
+ * (ADR-004 R5). An unregistered version cannot be replayed, so it reports
+ * `false`; the case read never fails because of it.
+ */
+export function replayMatches(r: DecisionRecord): boolean {
+  let again: DecisionResult;
+  try {
+    again = replay({ inputs: r.inputs, rulesetVersion: r.rulesetVersion, scorecardVersion: r.scorecardVersion });
+  } catch {
+    return false;
+  }
+  const storedDti = r.dtiNumerator === null || r.dtiDenominator === null ? null : { numerator: String(r.dtiNumerator), denominator: String(r.dtiDenominator) };
+  return (
+    again.outcome === r.outcome &&
+    again.score === r.score &&
+    again.grade === r.grade &&
+    JSON.stringify(again.dti) === JSON.stringify(storedDti) &&
+    JSON.stringify(again.ruleResults) === JSON.stringify(r.ruleResults) &&
+    JSON.stringify(again.reasonCodes) === JSON.stringify(r.reasonCodes)
+  );
+}
+
+export function toEarlierDecisionView(r: DecisionRecord): EarlierDecisionView {
+  return {
+    outcome: r.outcome,
+    reasons: r.reasonCodes.map((code) => ({ code, label: REASON_LABELS[code] })),
+    rulesetVersion: r.rulesetVersion,
+    scorecardVersion: r.scorecardVersion,
+    decidedAt: r.decidedAt.toISOString(),
+  };
 }
 
 export function toDecisionView(r: DecisionRecord): DecisionView {
@@ -48,6 +97,7 @@ export function toDecisionView(r: DecisionRecord): DecisionView {
     rulesetVersion: r.rulesetVersion,
     scorecardVersion: r.scorecardVersion,
     decidedAt: r.decidedAt.toISOString(),
+    replay: { identical: replayMatches(r) },
     simulated: true,
   };
 }
