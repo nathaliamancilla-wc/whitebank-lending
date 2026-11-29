@@ -321,18 +321,18 @@ it:
   covers all of `src/`.
 
   Verify: it passes, and `grep` finds no hex literal in any `.tsx`.
-- [ ] 8.2 Check that `AGENTS.md`'s "Where to edit" rows (added in 2.2 and
+- [x] 8.2 Check that `AGENTS.md`'s "Where to edit" rows (added in 2.2 and
   3.1) match the final layout, including the new `src/lib/` helpers.
 
   Verify: the table reads correctly.
-- [ ] 8.3 Run `pnpm build && pnpm test` at the root, all green (the API
+- [x] 8.3 Run `pnpm build && pnpm test` at the root, all green (the API
   tests prove no business change), and check that
   `git diff --stat main -- apps/api packages` is empty.
-- [ ] 8.4 Manual end-to-end walk of F1 (Maria) and F2 (Joel) through the new
+- [x] 8.4 Manual end-to-end walk of F1 (Maria) and F2 (Joel) through the new
   console, recorded in `verification.md`. Include screenshots at 1440px and
   390px of the queue, case and forms per role, and the keyboard-only path
   through one recommendation.
-- [ ] 8.5 Add one line to `docs/ai-evidence-log.md` (task, AI output, how it
+- [x] 8.5 Add one line to `docs/ai-evidence-log.md` (task, AI output, how it
   was verified).
 
 ## Workflow follow-up

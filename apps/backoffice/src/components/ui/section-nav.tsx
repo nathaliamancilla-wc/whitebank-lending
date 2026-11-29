@@ -39,6 +39,7 @@ export function SectionNav({ sections, label = 'Sections' }: { sections: { id: s
       if (!frame) frame = requestAnimationFrame(update);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    frame = requestAnimationFrame(update); // also on load, e.g. when the page opens at #referral
     return () => {
       window.removeEventListener('scroll', onScroll);
       if (frame) cancelAnimationFrame(frame);
