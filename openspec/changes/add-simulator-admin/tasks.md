@@ -86,7 +86,7 @@
 - [x] 4.1 ADR-005 R4, ADR-002 context, domain.md §2, A-26 superseded,
   A-16 (seven users), README (design D9). A-65 to A-68 are already
   recorded.
-- [ ] 4.2 `pnpm build && pnpm test` at the root, all green; `pnpm db:migrate`
+- [x] 4.2 `pnpm build && pnpm test` at the root, all green; `pnpm db:migrate`
   and the seed on the dev database; a manual walk in Chrome recorded in
   `verification.md`:
   - a staff user sees no Simulator controls, and the direct address
@@ -94,7 +94,7 @@
   - Test Admin sets the bureau to outage;
   - an officer's new case is referred with `BUREAU_UNAVAILABLE` (X1);
   - Test Admin opens it read-only.
-- [ ] 4.3 One line in `docs/ai-evidence-log.md`.
+- [x] 4.3 One line in `docs/ai-evidence-log.md`.
 
 ## Workflow follow-up
 
