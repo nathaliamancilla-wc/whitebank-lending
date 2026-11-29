@@ -77,8 +77,9 @@ The `changes` job's filter was tried locally on two file lists:
   so `code=false` and `verify` is skipped.
 - `apps/api/src/x.ts` and `.github/workflows/ci.yml` are kept, so `code=true`.
 
-This PR changes code, so `verify` must run on it. The PR's own run confirms
-this.
+This PR changes code, so `verify` must run on it. It did: on PR #9, run
+46231252540, `changes` passed in 5 s, `verify` ran and passed in 3 min 34 s,
+and `security` passed in 56 s.
 
 ## Not verified
 
