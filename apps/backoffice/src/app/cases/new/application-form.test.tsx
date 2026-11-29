@@ -15,8 +15,16 @@ function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' } });
 }
 
+/** Picks an applicant in the Applicant combobox by its ID: open the list, click that option. */
+function chooseApplicant(id: string) {
+  fireEvent.click(screen.getByLabelText(/^Applicant/));
+  const option = screen.getAllByRole('option').find((o) => o.getAttribute('data-value') === id);
+  if (!option) throw new Error(`No applicant option ${id}`);
+  fireEvent.click(option);
+}
+
 function fill(values: { applicant?: string; amount?: string; tenor?: string; income?: string }) {
-  if (values.applicant !== undefined) fireEvent.change(screen.getByLabelText(/^Applicant/), { target: { value: values.applicant } });
+  if (values.applicant !== undefined) chooseApplicant(values.applicant);
   if (values.amount !== undefined) fireEvent.input(screen.getByLabelText('Amount (₱)'), { target: { value: values.amount } });
   if (values.tenor !== undefined) fireEvent.input(screen.getByLabelText('Tenor (months)'), { target: { value: values.tenor } });
   if (values.income !== undefined) fireEvent.input(screen.getByLabelText('Declared monthly income (₱)'), { target: { value: values.income } });

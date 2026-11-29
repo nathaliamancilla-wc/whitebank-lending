@@ -2,9 +2,13 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useId, useRef, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Field, Input, MoneyInput } from '@/components/ui/field';
+import { Pill } from '@/components/ui/pill';
+import { Select } from '@/components/ui/select';
 import { type Applicant, type CaseView, fieldForApiError, LIMITS, SYNTHETIC_LABEL } from '@/lib/cases';
 import { parsePesos } from '@/lib/money';
 import { errorMessageFrom, SERVICE_UNAVAILABLE } from '@/lib/problem';
@@ -49,8 +53,10 @@ export function ApplicationForm({ applicants }: { applicants: Applicant[] }) {
   const [idempotencyKey] = useState(newIdempotencyKey);
   const inFlight = useRef(false);
   const [alert, setAlert] = useState<string | null>(null);
+  const applicantLabelId = useId();
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
@@ -102,53 +108,61 @@ export function ApplicationForm({ applicants }: { applicants: Applicant[] }) {
     }
   }
 
-  const fieldClass = 'rounded-lg border border-slate-300 px-3 py-2 font-normal';
-  const errorText = (message?: string) => message && <span className="text-xs font-normal text-red-700">{message}</span>;
+  const applicantOptions = applicants.map((a) => ({ value: a.id, label: `${a.fullName} (born ${a.birthDate})` }));
 
   return (
-    <form onSubmit={(event) => handleSubmit(onSubmit)(event)} noValidate className="flex max-w-lg flex-col gap-4">
+    <form onSubmit={(event) => handleSubmit(onSubmit)(event)} noValidate className="flex flex-col gap-5">
       {alert && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-field border border-red-100 bg-red-050 px-3 py-2 text-[13px] font-medium text-red-700">
           {alert}
         </p>
       )}
-      <fieldset disabled={isSubmitting} className="flex flex-col gap-4 disabled:opacity-60">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Applicant
-          <select {...register('applicant')} className={fieldClass} aria-invalid={errors.applicant ? true : undefined}>
-            <option value="">Choose an applicant</option>
-            {applicants.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.fullName} (born {a.birthDate})
-              </option>
-            ))}
-          </select>
-          <span className="text-xs font-normal text-amber-800" data-testid="synthetic-label">
-            {SYNTHETIC_LABEL}
-          </span>
-          {errorText(errors.applicant?.message)}
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Amount (₱)
-          <input {...register('amount')} inputMode="numeric" placeholder="150,000" className={fieldClass} aria-invalid={errors.amount ? true : undefined} />
-          {errorText(errors.amount?.message)}
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Tenor (months)
-          <input {...register('tenor')} inputMode="numeric" placeholder="24" className={fieldClass} aria-invalid={errors.tenor ? true : undefined} />
-          {errorText(errors.tenor?.message)}
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Declared monthly income (₱)
-          <input {...register('income')} inputMode="numeric" placeholder="85,000" className={fieldClass} aria-invalid={errors.income ? true : undefined} />
-          {errorText(errors.income?.message)}
-        </label>
-        <button
-          type="submit"
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed"
+      <fieldset disabled={isSubmitting} className="flex flex-col gap-5 disabled:opacity-60">
+        <Field
+          label="Applicant"
+          labelId={applicantLabelId}
+          hint={
+            <span className="w-fit" data-testid="synthetic-label">
+              <Pill tone="warn">{SYNTHETIC_LABEL}</Pill>
+            </span>
+          }
+          error={errors.applicant?.message}
         >
-          {isSubmitting ? 'Submitting…' : 'Submit application'}
-        </button>
+          <Controller
+            control={control}
+            name="applicant"
+            render={({ field }) => (
+              <Select
+                ref={field.ref}
+                labelledBy={applicantLabelId}
+                placeholder="Choose an applicant"
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                options={applicantOptions}
+                invalid={errors.applicant ? true : undefined}
+                disabled={isSubmitting}
+              />
+            )}
+          />
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Amount (₱)" error={errors.amount?.message}>
+            <MoneyInput {...register('amount')} placeholder="150,000" aria-invalid={errors.amount ? true : undefined} />
+          </Field>
+          <Field label="Tenor (months)" error={errors.tenor?.message}>
+            <Input {...register('tenor')} inputMode="numeric" placeholder="24" aria-invalid={errors.tenor ? true : undefined} />
+          </Field>
+        </div>
+        <Field label="Declared monthly income (₱)" error={errors.income?.message}>
+          <MoneyInput {...register('income')} placeholder="85,000" aria-invalid={errors.income ? true : undefined} />
+        </Field>
+        <div className="flex items-center gap-3 border-t border-ink-800/8 pt-5">
+          <Button type="submit" size="lg" loading={isSubmitting}>
+            {isSubmitting ? 'Submitting…' : 'Submit application'}
+          </Button>
+          <p className="text-xs text-slate-500">The automated decision runs as soon as you submit.</p>
+        </div>
       </fieldset>
     </form>
   );

@@ -44,7 +44,7 @@ export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer
     <article>
       <CaseHeader loanCase={c} viewer={viewer} />
 
-      <div className="sticky top-16 z-20 -mx-4 mb-5 flex flex-wrap items-center gap-3 border-b border-ink-800/8 bg-cloud/95 px-4 py-2.5 backdrop-blur sm:-mx-8 sm:px-8">
+      <div className="sticky top-16 z-20 -mx-4 mb-5 flex flex-wrap items-center gap-3 border-b border-ink-800/8 bg-cloud/95 px-4 py-2.5 backdrop-blur sm:-mx-8 sm:px-8 2xl:-mx-10 2xl:px-10">
         <SectionNav sections={sections} label="Loan file sections" />
         <p aria-hidden="true" className="ml-auto hidden items-center gap-2 text-[13px] lg:flex">
           <span className="font-mono text-ink-800">{c.reference}</span>
@@ -53,7 +53,7 @@ export function CaseDetail({ loanCase: c, viewer }: { loanCase: CaseView; viewer
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-5">
           <Card id="overview" title="Overview" tag="Application as submitted">
             <Facts

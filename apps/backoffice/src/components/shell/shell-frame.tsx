@@ -29,7 +29,7 @@ export function ShellFrame({ user, queueCount, children }: { user: Pick<StaffUse
         </Drawer>
         <div className="flex min-h-screen min-w-0 flex-col">
           <Topbar user={user} onMenu={() => setMenuOpen(true)} />
-          <main id="main" className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-16 pt-6 sm:px-8">
+          <main id="main" className="w-full min-w-0 flex-1 px-4 pb-16 pt-6 sm:px-8 2xl:px-10">
             {children}
           </main>
         </div>
