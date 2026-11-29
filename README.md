@@ -182,12 +182,16 @@ URL: _to be added._
 
 ## Checks
 
-CI (`.github/workflows/ci.yml`) runs two jobs on every pull request and push
-to `main`:
+CI (`.github/workflows/ci.yml`) runs on every pull request and push to
+`main`:
 
+- `changes`: on a pull request, lists the changed files (renames as both
+  sides). If every one is under `docs/`, `openspec/` or `.claude/`, or is
+  Markdown, `verify` is skipped (A-77, ADR-006 R5). Pushes to `main` always
+  run `verify`.
 - `verify`: install, build, typecheck, lint and every test (unit and e2e
   against Postgres 16).
-- `security`: a dependency audit that fails on high or critical advisories in
+- `security` (always runs, even on docs-only pull requests): a dependency audit that fails on high or critical advisories in
   shipped dependencies (development tooling is reported only, A-70); a
   gitleaks scan of every commit in the history for committed secrets, with
   matches redacted (allowlist of test-only values in `.gitleaks.toml`); and

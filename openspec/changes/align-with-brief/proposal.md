@@ -101,8 +101,8 @@ approved the ADR edits (ADR-001 R6/R8, ADR-005 R2, ADR-006).
 
 ## Acceptance criteria
 
-D8 and V1 (provider data), V3, U1 and B5 (decline code, console decline, the database check), B3
-(offer rates by version, unit tests), U3
+D8 and V1 (provider data), V3, U1 and B5 (decline code, console decline, the database check), B5
+(offer rates by version), U3
 (history labels), X1 (unavailable provider shows no data). R1 and R6
 scenarios get their GIVEN steps only.
 
@@ -123,6 +123,9 @@ None.
   - "The database ties an approval to its recommendation" (a new B5
     scenario: a decline without a code is refused).
 - `staff-console`: ADDED "History names the simulated services".
+- `loan-offers`: MODIFIED "An approved case shows its offer" (rates come
+  from the case's product configuration version; a B5 scenario), added after
+  the spec review.
 - `staff-auth`, `platform-health`, `access-control`: MODIFIED for GIVEN steps
   only.
 

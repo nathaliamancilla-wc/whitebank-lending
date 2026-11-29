@@ -1,6 +1,6 @@
 # ADR-003: Idempotent booking and disbursement
 
-Status: Accepted (2026-11-28). Corrected 2026-11-29 (change align-with-brief): names now match the schema (`case_id`, `<caseId>`), approved by Nathalia; no rule changed.
+Status: Accepted (2026-11-28). Corrected 2026-11-29 (change align-with-brief): names now match the schema (`case_id`, `<caseId>`); no rule changed.
 
 ## Context
 

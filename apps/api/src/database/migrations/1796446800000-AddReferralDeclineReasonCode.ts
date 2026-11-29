@@ -5,7 +5,9 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * nullable column with no default, so no existing row is rewritten and the
  * append-only row triggers (UPDATE/DELETE) never fire. The check is NOT VALID:
  * declines stored before this change keep no code, and every new row must
- * carry a code exactly when it is a decline.
+ * carry a code exactly when it is a decline. `down` refuses while any row holds
+ * a code: dropping the column would erase approvers' codes from an append-only
+ * table (corrected before merge under A-69, after code review).
  */
 export class AddReferralDeclineReasonCode1796446800000 implements MigrationInterface {
   name = 'AddReferralDeclineReasonCode1796446800000';
@@ -19,6 +21,8 @@ export class AddReferralDeclineReasonCode1796446800000 implements MigrationInter
   }
 
   async down(q: QueryRunner): Promise<void> {
+    const [{ n }] = (await q.query(`SELECT count(*)::int AS n FROM referral_decision WHERE reason_code IS NOT NULL`)) as { n: number }[];
+    if (n > 0) throw new Error(`Cannot remove decline reason codes: ${n} referral_decision row(s) hold one.`);
     await q.query(`ALTER TABLE referral_decision DROP CONSTRAINT ck_referral_decision_reason_code`);
     await q.query(`ALTER TABLE referral_decision DROP COLUMN reason_code`);
     await q.query(`DROP TYPE decline_reason`);

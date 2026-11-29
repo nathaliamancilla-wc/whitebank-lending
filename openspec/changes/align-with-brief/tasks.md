@@ -85,8 +85,8 @@
 
 ## 5. Docs (D7)
 
-Each edited or new ADR gets the line "Amended/accepted with Nathalia's approval
-(2026-11-29)" (D7).
+ADR-001, ADR-005 and ADR-006 get the line "approved by Nathalia (2026-11-29)"
+(D7). The ADR-003 naming fix is not attributed to her (6.5).
 
 - [x] 5.1 ADR-001:
   - R6 says the stored schedule is a read-only snapshot taken at booking;
@@ -123,3 +123,35 @@ Each edited or new ADR gets the line "Amended/accepted with Nathalia's approval
   scopes (module names plus `docs`, `openspec`, `ci`, `workflow`).
 - [x] 5.9 verification.md with a Chrome walk (decision provider data, an
   approver's decline with a code, history labels), plus an evidence-log line.
+
+## 6. Review round fixes
+
+Nothing in the two fresh reviews (spec review, code review) was blocking.
+Nathalia asked for every finding to be fixed.
+
+- [x] 6.1 `AddReferralDeclineReasonCode.down` refuses while any
+  `referral_decision.reason_code` is set (design D2). The migration is not
+  merged yet, so its `down` is corrected in place under A-69; `up` is
+  unchanged. e2e:
+  `B5: the decline reason code migration refuses to undo while codes are stored`.
+  It inserts its coded decline inside the rolled-back query-runner
+  transaction, because the append-only triggers make cleanup impossible.
+  The existing `B5: … undoes and redoes cleanly` test stays as it is.
+- [x] 6.2 CI `changes` job: `git diff --name-only --no-renames` (D6).
+- [x] 6.3 `approval-actions.tsx`: drop the unused `zodResolver` (D5).
+- [x] 6.4 Offer rates by version in the loan-offers delta (B5 scenario).
+  - Unit tests in `offers/offer-terms.spec.ts`:
+    `B5: the offer uses the rates of the case's product version`.
+  - Rename the two version tests in `product.spec.ts` (`v1 offer rates are
+    unchanged`, `an unknown product version …`) from B3 to B5. B3 is the
+    schedule total. The by-grade rates test stays B3.
+- [x] 6.5 Docs:
+  - README "Checks": three jobs, and `verify` skipped on docs-only PRs;
+  - verification.md: say the recommendation and booking tests are unchanged;
+    the V3 decline test changed as allowed;
+  - ADR-003 status line: the naming fix is not attributed to Nathalia;
+  - A-69: now used twice (`AddTestAdminRole` and
+    `AddReferralDeclineReasonCode`).
+
+  Keep `@hookform/resolvers`: the sign-in and application forms still use
+  it.

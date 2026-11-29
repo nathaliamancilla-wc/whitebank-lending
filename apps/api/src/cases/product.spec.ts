@@ -35,11 +35,11 @@ describe('product PL v1', () => {
     expect(MONTHLY_RATE_BP_BY_GRADE).toEqual({ A: 120, B: 140, C: 160 });
   });
 
-  it('B3: v1 offer rates are unchanged', () => {
+  it('B5: v1 offer rates are unchanged', () => {
     expect([monthlyRateBp('v1', 'A'), monthlyRateBp('v1', 'B'), monthlyRateBp('v1', 'C')]).toEqual([120, 140, 160]);
   });
 
-  it('B3: an unknown product version (including "constructor") throws', () => {
+  it('B5: an unknown product version (including "constructor") throws', () => {
     for (const version of ['v2', 'constructor', '__proto__', 'toString']) {
       expect(() => monthlyRateBp(version, 'A')).toThrow(`Unknown product configuration version ${version}.`);
     }

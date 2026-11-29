@@ -80,4 +80,39 @@ describe('AddReferralDeclineReasonCode', () => {
     }
     expect(await column(db)).toEqual(['decline_reason']);
   });
+
+  it('B5: the decline reason code migration refuses to undo while codes are stored', async () => {
+    const migration = new AddReferralDeclineReasonCode1796446800000();
+    const qr = db.createQueryRunner();
+    await qr.connect();
+    await qr.startTransaction();
+    try {
+      // Setup inside the rolled-back transaction: the append-only triggers forbid deleting it afterwards.
+      const [paolo] = (await qr.query(`SELECT id FROM staff_user WHERE username = 'paolo.tan'`)) as { id: string }[];
+      const [rina] = (await qr.query(`SELECT id FROM staff_user WHERE username = 'rina.aquino'`)) as { id: string }[];
+      const [applicant] = (await qr.query(`SELECT id FROM applicant LIMIT 1`)) as { id: string }[];
+      const [c] = (await qr.query(
+        `INSERT INTO loan_case (status, product_code, product_config_version, applicant_id, amount_centavos, tenor_months,
+           declared_monthly_income_centavos, created_by, idempotency_key)
+         VALUES ('PENDING_APPROVAL', 'PL', 'v1', $1, 15000000, 24, 8500000, $2, 'mig-b5-0001') RETURNING id`,
+        [applicant.id, paolo.id],
+      )) as { id: string }[];
+      const [rec] = (await qr.query(
+        `INSERT INTO recommendation (case_id, kind, override_reason, rationale, recommended_by, request_id)
+         VALUES ($1, 'DECLINE', 'OTHER', 'x', $2, 'req-mig') RETURNING id`,
+        [c.id, paolo.id],
+      )) as { id: string }[];
+      await qr.query(
+        `INSERT INTO referral_decision (recommendation_id, case_id, recommended_by, decided_by, outcome, reason, reason_code, request_id)
+         VALUES ($1, $2, $3, $4, 'DECLINED', 'No', 'CREDIT_HISTORY', 'req-mig')`,
+        [rec.id, c.id, paolo.id, rina.id],
+      );
+      await expect(migration.down(qr)).rejects.toThrow('Cannot remove decline reason codes: 1 referral_decision row(s) hold one.');
+      expect(await column(qr)).toEqual(['decline_reason']);
+    } finally {
+      await qr.rollbackTransaction();
+      await qr.release();
+    }
+    expect(await column(db)).toEqual(['decline_reason']);
+  });
 });

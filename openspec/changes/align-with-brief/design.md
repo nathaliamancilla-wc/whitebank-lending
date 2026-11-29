@@ -66,14 +66,20 @@ ALTER TABLE referral_decision ADD CONSTRAINT ck_referral_decision_reason_code
 - The table's append-only triggers refuse `UPDATE`, but adding a column is
   DDL, which the triggers don't fire on. No existing row is rewritten (a
   nullable column with no default).
-- `down` drops the constraint, then the column, then the type.
+- `down` refuses while any row holds a reason code (as `AddTestAdminRole`'s
+  `down` does), because dropping the column would erase approvers' codes from
+  an append-only table and a re-run `up` (NOT VALID) would accept the rows
+  without them. On a database with no codes, it drops the constraint, then the
+  column, then the type. Corrected in place before merge under A-69 (code
+  review).
 - No applied migration is edited.
 
 **Console:** the approver's panel holds a "Decline reason" Select and the
 reason Textarea, both in one react-hook-form form with a Zod schema. "Decline"
 (an `ActionButton`) stays disabled until the schema passes. The confirm
 dialog then sends `{ reasonCode, reason }`. The decided case's referral part
-shows the code's label above the reason.
+shows the code's label in parentheses before the quoted reason ("Declined by
+Rina Aquino, <time> (Income does not support the repayments): “…”").
 
 ## D3. History labels
 
@@ -101,8 +107,13 @@ and that an unknown version throws.
 
 The recommendation form keeps the same fields, messages, test IDs, confirm
 dialog and API error mapping:
-- `useForm` with a `zodResolver` schema whose `superRefine` adds the
-  counter-offer and override rules;
+- `useForm` holds the field state, and a Zod schema whose `superRefine` adds
+  the counter-offer and override rules is checked with `safeParse` on submit,
+  synchronously, so the dialog or the errors show in the same event (the
+  existing tests expect that). No `zodResolver`, because `handleSubmit`
+  validates asynchronously. The decline form and the booking checklist use
+  the same pattern: `useWatch` values checked with `safeParse` enable their
+  buttons;
 - API field errors go through `setError`;
 - the custom `Select` and the `RadioCard`s are driven by `Controller` or
   `watch` and `setValue`.
@@ -116,7 +127,9 @@ The booking checklist and reject reason use `useForm` too, with
 ## D6. CI skips `verify` for docs-only pull requests
 
 A `changes` job runs on every event. For `pull_request` it checks out with
-`fetch-depth: 0` and runs `git diff --name-only origin/$BASE...HEAD`. It
+`fetch-depth: 0` and runs `git diff --name-only --no-renames origin/$BASE...HEAD`.
+`--no-renames` lists both sides of a move, so moving code into `docs/` still
+counts as a code change (code review). It
 outputs `code=true` when any path falls outside:
 - `docs/**`
 - `openspec/**`

@@ -25,9 +25,18 @@ New tests:
   - `U3: booking history entries say simulated`.
 
 The recommendation form and the booking checklist and reject reason moved to
-react-hook-form with Zod. Their existing tests pass unchanged:
-`referral-section.test.tsx` and `booking-section.test.tsx` have no
-assertion changes in this change.
+react-hook-form with Zod. Their existing tests pass unchanged: the
+recommendation tests in `referral-section.test.tsx` and every test in
+`booking-section.test.tsx` have no assertion changes. In the same file, the V3
+console decline test changed as tasks.md allows: it picks a code first and
+asserts the code in the body.
+
+Review round (group 6) adds:
+- e2e `B5: the decline reason code migration refuses to undo while codes are
+  stored`;
+- unit `B5: the offer uses the rates of the case's product version`.
+
+The two version tests in `product.spec.ts` were renamed from B3 to B5.
 
 ## Manual walk (Chrome, dev servers :3000 and :4000, dev DB migrated)
 

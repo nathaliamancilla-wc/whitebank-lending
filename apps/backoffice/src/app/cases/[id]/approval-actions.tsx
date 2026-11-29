@@ -1,6 +1,5 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useId } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -37,7 +36,7 @@ export function ApprovalActions({
   authorityCentavos: number | null;
 }) {
   const codeLabelId = useId();
-  const { control, register } = useForm<DeclineValues>({ resolver: zodResolver(declineSchema), defaultValues: { reasonCode: '', reason: '' } });
+  const { control, register } = useForm<DeclineValues>({ defaultValues: { reasonCode: '', reason: '' } });
   const values = useWatch({ control }) as DeclineValues;
   const ready = declineSchema.safeParse(values).success;
   return (
