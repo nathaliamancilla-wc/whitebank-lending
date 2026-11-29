@@ -42,7 +42,6 @@ const NOT_YET_MIGRATED = new Set([
   'app/cases/[id]/run-decision-button.tsx',
   'app/cases/my-applications.tsx',
   'app/cases/new/application-form.tsx',
-  'app/queues/queue-view.tsx',
   'app/sign-in/sign-in-form.tsx',
   'app/sign-in/sign-in-view.tsx',
   'app/simulators/simulator-controls.tsx',

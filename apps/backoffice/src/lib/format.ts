@@ -39,3 +39,8 @@ export function initials(name: string): string {
     .map((part) => part[0]!.toUpperCase())
     .join('');
 }
+
+/** The server's clock, read once per render of a queue page for its "waiting" times. */
+export function serverNow(): number {
+  return Date.now();
+}

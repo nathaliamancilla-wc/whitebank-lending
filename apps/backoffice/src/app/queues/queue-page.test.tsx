@@ -1,0 +1,43 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/navigation', () => ({ notFound: vi.fn(), redirect: vi.fn(), usePathname: () => '/queues/approvals', useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'approver-token' }) }) }));
+
+const { default: QueuePage } = await import('./[queue]/page');
+const { RouteError } = await import('@/components/route-states');
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('queue page failures', () => {
+  it('U2: a queue that cannot load shows a plain message', async () => {
+    const problem = { type: 'about:blank', title: 'Internal Server Error', status: 500, detail: 'TypeORM QueryFailedError at QueuesService.approvals', requestId: 'req-7f3a9c21' };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(problem), { status: 500, headers: { 'content-type': 'application/problem+json' } })));
+    const log = vi.spyOn(console, 'error');
+    render(await QueuePage({ params: Promise.resolve({ queue: 'approvals' }) }));
+    expect(screen.getByRole('heading').textContent).toBe('This queue could not be loaded');
+    expect(screen.getByTestId('request-id').textContent).toBe('req-7f3a9c21');
+    expect(screen.getByRole('link', { name: 'Back to my work' }).getAttribute('href')).toBe('/');
+    const text = document.body.textContent ?? '';
+    for (const leaked of ['TypeORM', 'QueryFailedError', 'QueuesService', 'Internal Server Error']) expect(text).not.toContain(leaked);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('U2: a request ID that is not a plain ID is not shown', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ status: 500, requestId: '<script>x</script>' }), { status: 500, headers: { 'content-type': 'application/problem+json' } })));
+    render(await QueuePage({ params: Promise.resolve({ queue: 'approvals' }) }));
+    expect(screen.queryByTestId('request-id')).toBeNull();
+    expect(document.body.textContent).not.toContain('script');
+  });
+
+  it('U2: the last-resort error screen shows the digest, never the message', () => {
+    const error = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:4000'), { digest: '2817394023' });
+    render(<RouteError error={error} retry={vi.fn()} what="This case" />);
+    expect(document.body.textContent).toContain('2817394023');
+    expect(document.body.textContent).not.toContain('ECONNREFUSED');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+});

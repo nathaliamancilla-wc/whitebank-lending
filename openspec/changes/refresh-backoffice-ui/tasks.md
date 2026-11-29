@@ -176,7 +176,7 @@ it:
 
 ## 4. Work queues
 
-- [ ] 4.1 Restyle `queue-view.tsx` (design D8):
+- [x] 4.1 Restyle `queue-view.tsx` (design D8):
   - `PageHeader`, `GettingStarted`, and KPI tiles from `queue-kpis.ts`.
   - Per-queue `QueueTable` columns and chips: referral reason chips;
     approval chips All / Approvable / Not approvable / Decline recommended.
@@ -190,13 +190,13 @@ it:
   Record A-59 (waiting time, not SLA) in `docs/assumptions.md`.
 
   Verify: `queue-view.test.tsx` passes unchanged (D4, X2, V4, R1 copy).
-- [ ] 4.2 Replace the queue page's thrown error with `LoadFailed` (D9). Add
+- [x] 4.2 Replace the queue page's thrown error with `LoadFailed` (D9). Add
   `loading.tsx` and `error.tsx` under `src/app/queues/`. Neither logs
   anything.
 
   Verify: a test `U2: a queue that cannot load shows a plain message` (500
   with a request ID → message and ID; no internal text).
-- [ ] 4.3 Visual check: referrals (Paolo, with Joel referred), approvals
+- [x] 4.3 Visual check: referrals (Paolo, with Joel referred), approvals
   (Rina and Jose, with Maria ₱400,000 above Jose's authority), bookings
   (Marco, with one failed booking via Simulator controls).
 
