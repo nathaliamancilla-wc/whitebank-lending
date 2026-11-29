@@ -177,7 +177,14 @@ Decided for this MVP (docs/assumptions.md):
 - Every approver sees every case awaiting approval; one they cannot approve is
   flagged and has no Approve button, and the API refuses it (A-48).
 - Any approver may decline, whatever the amount (A-51), always with a reason
-  (A-52).
+  (A-52) and a decline reason code (A-72): `CAPACITY_TO_REPAY` (income does
+  not support the repayments), `CREDIT_HISTORY` (credit history does not meet
+  policy), `INSUFFICIENT_INFORMATION` (not enough verified information to
+  approve), `OUTSIDE_POLICY` (outside lending policy) or `OTHER` (see reason).
+  This applies even when confirming the officer's decline recommendation.
+- Only the officer counter-offers; the approver approves or declines. An
+  approval above authority is blocked, not escalated: an approver with enough
+  authority acts from the shared approvals queue (A-48, A-73).
 - An approved referral's offer uses the approved amount and tenor at the
   decision grade's rate; the case keeps the requested terms (A-56).
 
@@ -256,6 +263,29 @@ IT provisions them, with SSO), multi-tenancy,
 kill switch and shadow mode, Truth in Lending disclosure statement and
 effective interest rate, fees, business-day calendars, SLA timers, request for
 more information, overrides of auto-decided cases.
+
+Also deferred, found by the 2026-11-29 re-review against the PRD and the
+prototype (change align-with-brief):
+
+- Decision: the fraud check (F1 step 2) and the fraud or identity flag,
+  related-party or insider, and policy-exception referral triggers; the
+  blacklist knockout. The MVP's knockouts and triggers are §5.2 and §5.4.
+- Borrower consent capture and a consent record before the bureau pull. The
+  bureau is simulated and the data synthetic.
+- Borrower-safe decline wording. Reason labels are written for staff; there
+  is no borrower surface (A-75).
+- An approver's counter-offer, and escalation of an above-authority approval
+  (A-73).
+- A reconciliation report between lending and the core (the bookings queue's
+  Exceptions list is built).
+- A tenant ID on every record (multi-tenancy is deferred above).
+- Prototype actions and screens: withdraw an application, the approver's
+  "return to analyst", team queue (unassigned, pick, reassign), credit memo, a
+  disbursements list page (a disbursement shows on its case's Loan account
+  section), global search.
+- The compliance/audit, credit-risk manager and branch-officer roles and their
+  screens. Per-case history is the audit trail in this MVP, and the three
+  seeded roles are the ones the challenge requires.
 
 None of these are in the challenge's required capabilities; they are listed
 because the PRD includes them, so the design notes can show explicit deferrals.

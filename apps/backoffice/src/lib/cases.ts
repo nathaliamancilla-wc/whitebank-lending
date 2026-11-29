@@ -179,10 +179,37 @@ export interface DecisionView {
   reasons: { code: string; label: string }[];
   ruleResults: { rule: string; label: string; result: 'pass' | 'fail' | 'not_evaluated' }[];
   providers: { bureau: 'answered' | 'unavailable'; kycAml: 'answered' | 'unavailable'; core: 'answered' | 'unavailable' };
+  /** What each simulated provider returned, from the stored inputs; null when it was unavailable (align-with-brief D1). */
+  providerData: ProviderData;
   rulesetVersion: string;
   scorecardVersion: string;
   decidedAt: string;
   simulated: true;
+}
+
+export interface ProviderData {
+  bureau: { fileDepth: 'FULL' | 'THIN' | 'NONE'; monthlyObligationsCentavos: number; existingDefault: boolean; recentMissedPayment: boolean } | null;
+  kycAml: { sanctionsMatch: boolean } | null;
+  core: { yearsAsCustomer: number; stableSalaryInflow: boolean } | null;
+}
+
+const FILE_DEPTH_LABEL = { FULL: 'Full file', THIN: 'Thin file', NONE: 'No bureau file' } as const;
+
+/** The facts shown under each provider on the decision card (D1); empty when the provider was unavailable. */
+export function providerFacts(p: ProviderData): Record<keyof ProviderData, string[]> {
+  const years = (n: number) => `${n} ${n === 1 ? 'year' : 'years'} as a customer`;
+  return {
+    bureau: p.bureau
+      ? [
+          FILE_DEPTH_LABEL[p.bureau.fileDepth],
+          `${formatPesos(p.bureau.monthlyObligationsCentavos)} a month in obligations`,
+          p.bureau.existingDefault ? 'existing default' : 'no default',
+          p.bureau.recentMissedPayment ? 'recent missed payment' : 'no recent missed payment',
+        ]
+      : [],
+    kycAml: p.kycAml ? [p.kycAml.sanctionsMatch ? 'Sanctions or watchlist match' : 'No sanctions match'] : [],
+    core: p.core ? [p.core.yearsAsCustomer === 0 ? 'Not a customer' : years(p.core.yearsAsCustomer), p.core.stableSalaryInflow ? 'stable salary inflow' : 'no stable salary inflow'] : [],
+  };
 }
 
 /** A referred case in the referrals queue. */
@@ -252,6 +279,16 @@ export const OVERRIDE_REASON_OPTIONS = [
   { code: 'OTHER', label: 'Other (see rationale)' },
 ] as const;
 
+/** The approver's decline reason codes (docs/domain.md §6, A-72). The API returns the stored label with each decline. */
+export const DECLINE_REASON_OPTIONS = [
+  { code: 'CAPACITY_TO_REPAY', label: 'Income does not support the repayments' },
+  { code: 'CREDIT_HISTORY', label: 'Credit history does not meet policy' },
+  { code: 'INSUFFICIENT_INFORMATION', label: 'Not enough verified information to approve' },
+  { code: 'OUTSIDE_POLICY', label: 'Outside lending policy' },
+  { code: 'OTHER', label: 'Other (see reason)' },
+] as const;
+export type DeclineReasonCode = (typeof DECLINE_REASON_OPTIONS)[number]['code'];
+
 /** The referral part of a case (referral-approval spec). Money in integer centavos. */
 export interface ReferralView {
   automatedRecommendation: { kind: 'APPROVE_AS_REQUESTED'; amountCentavos: number; tenorMonths: number };
@@ -271,6 +308,9 @@ export interface ReferralView {
     tenorMonths: number | null;
     grade: string | null;
     reason: string | null;
+    /** A decline's reason code and label (A-72); null for approvals and older declines. */
+    reasonCode: string | null;
+    reasonLabel: string | null;
     decidedBy: Person;
     decidedAt: string;
   } | null;

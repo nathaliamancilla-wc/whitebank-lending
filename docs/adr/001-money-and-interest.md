@@ -1,6 +1,6 @@
 # ADR-001: Money as integer centavos; add-on interest with remainder in the last installment
 
-Status: Accepted (2026-11-28)
+Status: Accepted (2026-11-28). Amended 2026-11-29 (change align-with-brief): R6 reworded and R8 added, approved by Nathalia.
 
 ## Context
 
@@ -24,8 +24,17 @@ reconciles to principal plus interest, and a documented rounding rule. The PRD
   rows equals principal, interest and total exactly. This is tested (B3).
 - R5: All rounding goes through one module (`money.ts`); nothing else divides money.
 - R6: The schedule is calculated by the simulated core service, not by lending
-  code (PRD P2). Lending stores the schedule the core returns.
+  code (PRD P2). Lending stores the schedule the core returns as a read-only
+  snapshot taken at booking; the core stays the system of record, and the
+  stored rows are append-only.
 - R7: Pesos are formatted for display only, in the UI, from centavos.
+- R8: The offer's interest and total repayable are calculated by lending's
+  money module (R3), with the same formula the simulated core uses. This
+  stands in for the core's calculation (quote) API that the PRD describes
+  (A-71). The booking reply is checked against these figures
+  (`booking/core-reply.ts`), so a core that disagrees is a failed booking, not
+  a silent change. With a real core, `CoreBankingPort` gains a quote method,
+  offers read the quote, and the reply check compares against it.
 
 ## Alternatives considered
 
@@ -36,8 +45,9 @@ reconciles to principal plus interest, and a documented rounding rule. The PRD
   which invites accidental `Number()` conversions.
 - **Diminishing-balance (amortizing) interest:** what most banks quote today.
   Rejected for the MVP: per-row rounding is harder to explain and test in the
-  time available. The core owns this calculation, so switching later changes
-  only the simulator.
+  time available. The core owns the schedule calculation, so switching later
+  changes the simulator, the offer calculation that stands in for the core's
+  quote (R8) and the booking reply check.
 - **Remainder spread over the first rows / rounding every row:** either makes
   the total drift or makes rows uneven in a non-obvious way.
 

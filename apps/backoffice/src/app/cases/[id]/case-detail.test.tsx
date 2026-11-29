@@ -55,6 +55,7 @@ const CASE = {
       { rule: 'DTI_CAP', label: 'Debt-to-income is at most 60%', result: 'pass' },
     ],
     providers: { bureau: 'answered', kycAml: 'answered', core: 'answered' },
+    providerData: { bureau: { fileDepth: 'FULL', monthlyObligationsCentavos: 500_000, existingDefault: false, recentMissedPayment: false }, kycAml: { sanctionsMatch: false }, core: { yearsAsCustomer: 6, stableSalaryInflow: true } },
     rulesetVersion: 'ruleset-v1',
     scorecardVersion: 'scorecard-v1',
     decidedAt: '2026-11-28T07:00:01.000Z',

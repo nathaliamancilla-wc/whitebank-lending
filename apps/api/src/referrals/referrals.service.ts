@@ -10,6 +10,7 @@ import { fieldErrors } from '../common/field-error';
 import { DecisionRecord } from '../decision/decision-record.entity';
 import { StaffUser } from '../users/staff-user.entity';
 import { approvalBlock, isApprovableGrade, isConflictBlock } from './approval-rule';
+import type { DeclineReasonCode } from './decline-reasons';
 import {
   DECLINE_ONLY_DETAIL,
   NOT_AWAITING_APPROVAL_DETAIL,
@@ -137,8 +138,8 @@ export class ReferralsService {
     return this.cases.view(caseId);
   }
 
-  /** Any approver but the recommender declines, with a reason (A-51, A-52). */
-  async decline(caseId: string, reason: string, actor: Actor, trace: Trace): Promise<CaseView> {
+  /** Any approver but the recommender declines, with a reason code and a reason (A-51, A-52, A-72). */
+  async decline(caseId: string, input: { reasonCode: DeclineReasonCode; reason: string }, actor: Actor, trace: Trace): Promise<CaseView> {
     await this.ds.transaction(async (m) => {
       const { rec } = await this.lockPending(m, caseId, actor, trace);
       this.refuseRecommender(rec, actor, trace, caseId);
@@ -151,7 +152,8 @@ export class ReferralsService {
         amountCentavos: null,
         tenorMonths: null,
         grade: null,
-        reason: reason.trim(),
+        reason: input.reason.trim(),
+        reasonCode: input.reasonCode,
         requestId: trace.requestId,
       });
       await this.transitions.apply(m, {

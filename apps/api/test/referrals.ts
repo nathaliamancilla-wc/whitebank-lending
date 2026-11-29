@@ -7,8 +7,9 @@ import { ok, post, submitCase, submitMaria } from './booking';
 
 export const recommend = (app: INestApplication, cookie: string, id: string, body: object) => post(app, cookie, `/cases/${id}/referral/recommendation`, body);
 export const approveReferral = (app: INestApplication, cookie: string, id: string) => post(app, cookie, `/cases/${id}/referral/approval`);
-export const declineReferral = (app: INestApplication, cookie: string, id: string, reason?: unknown) =>
-  post(app, cookie, `/cases/${id}/referral/decline`, reason === undefined ? {} : { reason });
+/** Declines with a reason code (A-72; `OTHER` unless a test names one) and the given reason, or none when it is undefined. */
+export const declineReferral = (app: INestApplication, cookie: string, id: string, reason?: unknown, reasonCode: unknown = 'OTHER') =>
+  post(app, cookie, `/cases/${id}/referral/decline`, reason === undefined ? { reasonCode } : { reasonCode, reason });
 
 export const AS_REQUESTED = { kind: 'APPROVE_AS_REQUESTED' };
 /** F2: Paolo counter-offers Joel ₱120,000 for 36 months. */

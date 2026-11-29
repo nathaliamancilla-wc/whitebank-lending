@@ -251,6 +251,25 @@ describe('an approval follows its recommendation (add-referral-approval design D
     expect(await count('referral_decision', counterCase)).toBe(1);
   });
 
+  it('B5: the database refuses a decline without a reason code', async () => {
+    const paolo = await staffUser(db, 'paolo.tan');
+    const rina = await staffUser(db, 'rina.aquino');
+    const caseId = await insertCaseInStatus(db, 'PENDING_APPROVAL', paolo.id);
+    await addReferredDecision(caseId);
+    const recId = await addRecommendation(caseId, paolo.id, 'DECLINE');
+    const decline = (reasonCode: string | null) =>
+      db.query(
+        `INSERT INTO referral_decision (recommendation_id, case_id, recommended_by, decided_by, outcome, reason, reason_code, request_id)
+         VALUES ($1, $2, $3, $4, 'DECLINED', 'Income does not support the loan', $5, 'req-append-only')`,
+        [recId, caseId, paolo.id, rina.id, reasonCode],
+      );
+    await expect(decline(null)).rejects.toThrow(/ck_referral_decision_reason_code/);
+    expect(await count('referral_decision', caseId)).toBe(0);
+    // With a code it is stored: the check is what refused the first insert.
+    await decline('CAPACITY_TO_REPAY');
+    expect(await count('referral_decision', caseId)).toBe(1);
+  });
+
   it('B5: the database refuses odd amounts', async () => {
     const paolo = await staffUser(db, 'paolo.tan');
     const rina = await staffUser(db, 'rina.aquino');

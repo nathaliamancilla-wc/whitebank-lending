@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card';
 import { DateTime } from '@/components/ui/format';
 import { GradeBadge } from '@/components/ui/grade-badge';
 import { OutcomePill, Pill } from '@/components/ui/pill';
-import { type DecisionView, SIMULATED_PROVIDER_LABEL } from '@/lib/cases';
+import { type DecisionView, providerFacts, SIMULATED_PROVIDER_LABEL } from '@/lib/cases';
 import { bandsApplyTo, SCORE_BAND_SEGMENTS, SCORE_MAX, SCORE_MIN, scorePosition } from '@/lib/score-bands';
 import { OUTCOME_TONE } from '@/lib/status-tone';
 
@@ -98,8 +98,9 @@ function ScoreCard({ d }: { d: DecisionView }) {
   );
 }
 
-/** Outcome, score, reasons, rule results and provider status of the latest automated decision (D7, V1). */
+/** Outcome, score, reasons, rule results, provider status and provider data of the latest automated decision (D7, V1, D8). */
 export function DecisionSection({ decision: d }: { decision: DecisionView }) {
+  const facts = providerFacts(d.providerData);
   return (
     <div className="flex flex-col gap-4" data-testid="decision">
       <OutcomeCallout d={d} />
@@ -153,9 +154,16 @@ export function DecisionSection({ decision: d }: { decision: DecisionView }) {
           <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Providers</h3>
           <ul className="flex flex-col divide-y divide-ink-800/6 rounded-field border border-ink-800/8" aria-label="Providers">
             {PROVIDERS.map((p) => (
-              <li key={p.key} className="flex items-center justify-between gap-2 px-3 py-2 text-[13px]">
-                <span className="text-ink-800">{p.label}</span>
-                {d.providers[p.key] === 'answered' ? <Pill tone="ok">Answered</Pill> : <Pill tone="bad">Unavailable</Pill>}
+              <li key={p.key} className="flex flex-col gap-1 px-3 py-2 text-[13px]">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-ink-800">{p.label}</span>
+                  {d.providers[p.key] === 'answered' ? <Pill tone="ok">Answered</Pill> : <Pill tone="bad">Unavailable</Pill>}
+                </span>
+                {facts[p.key].length > 0 && (
+                  <span className="text-xs text-slate-500" data-testid={`provider-data-${p.key}`}>
+                    {facts[p.key].join(' · ')}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

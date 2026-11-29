@@ -98,6 +98,7 @@ refused with 401 anyway). Sign-in keeps its own per-username limit.
 
 #### Scenario: R6 health check and sign-out are never rate limited
 
+- **GIVEN** the general limit of 100 requests per minute is in force
 - **WHEN** a client without a session makes 150 health checks and 150 sign-outs within one minute
 - **THEN** every health check returns 200 and every sign-out returns 204
 

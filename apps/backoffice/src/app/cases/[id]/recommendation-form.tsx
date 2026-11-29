@@ -2,6 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Field, MoneyInput, Input, RadioCard, Textarea } from '@/components/ui/field';
@@ -15,13 +17,36 @@ type Field = 'kind' | 'amount' | 'tenor' | 'reason' | 'rationale';
 const API_FIELD: Record<string, Field> = { kind: 'kind', amountCentavos: 'amount', tenorMonths: 'tenor', overrideReasonCode: 'reason', rationale: 'rationale' };
 const REASON_REQUIRED = 'Choose a reason for this override.';
 const RATIONALE_REQUIRED = 'Explain this override.';
+const KINDS = ['APPROVE_AS_REQUESTED', 'COUNTER_OFFER', 'DECLINE'] as const;
+const TENOR_PATTERN = /^\d{1,2}$/;
+
+/**
+ * The form's convenience checks (align-with-brief D5): a counter-offer needs
+ * whole-peso amount and whole-month tenor; an override needs a reason and a
+ * rationale. The API decides; its field errors replace these.
+ */
+const schema = z
+  .object({ kind: z.enum(KINDS), amount: z.string(), tenor: z.string(), reason: z.string(), rationale: z.string() })
+  .superRefine((v, ctx) => {
+    if (v.kind === 'COUNTER_OFFER') {
+      if (parsePesos(v.amount) === null) ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Enter the counter-offer amount in whole pesos.' });
+      if (!TENOR_PATTERN.test(v.tenor.trim())) ctx.addIssue({ code: 'custom', path: ['tenor'], message: 'Enter the counter-offer tenor in whole months.' });
+    }
+    if (v.kind !== 'APPROVE_AS_REQUESTED') {
+      if (!v.reason) ctx.addIssue({ code: 'custom', path: ['reason'], message: REASON_REQUIRED });
+      if (v.rationale.trim() === '') ctx.addIssue({ code: 'custom', path: ['rationale'], message: RATIONALE_REQUIRED });
+    }
+  });
+type Values = z.infer<typeof schema>;
 
 /**
  * The creating officer's recommendation on a Referred case (referral-approval
  * spec, V2, U1): approve as requested, counter-offer or decline. An override
  * needs a reason and rationale; the form checks that first as a convenience,
  * the API decides, and its field errors are shown next to their fields.
- * Submitting opens a confirm dialog; only confirming sends the request.
+ * Submitting opens a confirm dialog; only confirming sends the request. Field
+ * state lives in react-hook-form; the Zod schema is checked synchronously on
+ * submit so the dialog or the errors show at once.
  */
 export function RecommendationForm({
   caseId,
@@ -35,41 +60,56 @@ export function RecommendationForm({
   const router = useRouter();
   const toast = useToast();
   const reasonLabelId = useId();
-  const [kind, setKind] = useState<RecommendationKind>(approvableGrade ? 'APPROVE_AS_REQUESTED' : 'DECLINE');
-  const [amount, setAmount] = useState('');
-  const [tenor, setTenor] = useState('');
-  const [reason, setReason] = useState('');
-  const [rationale, setRationale] = useState('');
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const {
+    control,
+    register,
+    setValue,
+    getValues,
+    setError,
+    clearErrors,
+    formState: { errors: formErrors },
+  } = useForm<Values>({
+    defaultValues: { kind: approvableGrade ? 'APPROVE_AS_REQUESTED' : 'DECLINE', amount: '', tenor: '', reason: '', rationale: '' },
+  });
+  const kind = useWatch({ control, name: 'kind' });
+  const errors: Partial<Record<Field, string>> = Object.fromEntries(
+    (Object.keys(formErrors) as Field[]).flatMap((k) => (formErrors[k]?.message ? [[k, formErrors[k].message]] : [])),
+  );
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<{ body: object; summary: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const override = kind !== 'APPROVE_AS_REQUESTED';
 
+  function showErrors(found: Partial<Record<Field, string>>) {
+    clearErrors();
+    for (const [field, msg] of Object.entries(found) as [Field, string][]) setError(field, { type: 'manual', message: msg });
+  }
+
   function prepare(e: React.FormEvent) {
     e.preventDefault();
+    const values = getValues();
+    const parsed = schema.safeParse(values);
     const found: Partial<Record<Field, string>> = {};
-    let summary = `${RECOMMENDATION_KIND_LABEL[kind]}: ${formatPesos(requested.amountCentavos)} for ${requested.tenorMonths} months`;
-    const body: Record<string, unknown> = { kind };
-    if (kind === 'COUNTER_OFFER') {
-      const centavos = parsePesos(amount);
-      const months = /^\d{1,2}$/.test(tenor.trim()) ? Number(tenor.trim()) : null;
-      if (centavos === null) found.amount = 'Enter the counter-offer amount in whole pesos.';
-      if (months === null) found.tenor = 'Enter the counter-offer tenor in whole months.';
+    if (!parsed.success) for (const issue of parsed.error.issues) found[issue.path[0] as Field] ??= issue.message;
+    showErrors(found);
+    setMessage(null);
+    if (Object.keys(found).length > 0) return;
+
+    let summary = `${RECOMMENDATION_KIND_LABEL[values.kind]}: ${formatPesos(requested.amountCentavos)} for ${requested.tenorMonths} months`;
+    const body: Record<string, unknown> = { kind: values.kind };
+    if (values.kind === 'COUNTER_OFFER') {
+      const centavos = parsePesos(values.amount);
+      const months = Number(values.tenor.trim());
       body.amountCentavos = centavos;
       body.tenorMonths = months;
-      if (centavos !== null && months !== null) summary = `Counter-offer: ${formatPesos(centavos)} for ${months} months`;
+      if (centavos !== null) summary = `Counter-offer: ${formatPesos(centavos)} for ${months} months`;
     }
-    if (kind === 'DECLINE') summary = 'Decline';
-    if (override) {
-      if (!reason) found.reason = REASON_REQUIRED;
-      if (rationale.trim() === '') found.rationale = RATIONALE_REQUIRED;
-      body.overrideReasonCode = reason;
-      body.rationale = rationale;
+    if (values.kind === 'DECLINE') summary = 'Decline';
+    if (values.kind !== 'APPROVE_AS_REQUESTED') {
+      body.overrideReasonCode = values.reason;
+      body.rationale = values.rationale;
     }
-    setErrors(found);
-    setMessage(null);
-    if (Object.keys(found).length === 0) setPending({ body, summary });
+    setPending({ body, summary });
   }
 
   async function confirm() {
@@ -90,7 +130,7 @@ export function RecommendationForm({
       const problem = (await res.clone().json().catch(() => ({}))) as { errors?: { field: string; messages: string[] }[] };
       const mapped: Partial<Record<Field, string>> = {};
       for (const e of problem.errors ?? []) if (Object.hasOwn(API_FIELD, e.field)) mapped[API_FIELD[e.field]] = e.messages[0];
-      setErrors(mapped);
+      showErrors(mapped);
       setMessage(Object.keys(mapped).length > 0 ? null : await errorMessageFrom(res));
     } catch {
       setMessage(SERVICE_UNAVAILABLE);
@@ -111,9 +151,9 @@ export function RecommendationForm({
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-[15px] font-bold text-ink-800">Your recommendation</legend>
         <div className="grid gap-2 sm:grid-cols-3">
-          {(['APPROVE_AS_REQUESTED', 'COUNTER_OFFER', 'DECLINE'] as const).map((k) => (
+          {KINDS.map((k) => (
             <div key={k} className="flex flex-col gap-1">
-              <RadioCard name="kind" value={k} label={RECOMMENDATION_KIND_LABEL[k]} checked={kind === k} disabled={!approvableGrade && k !== 'DECLINE'} onChange={() => setKind(k)} />
+              <RadioCard name="kind" value={k} label={RECOMMENDATION_KIND_LABEL[k]} checked={kind === k} disabled={!approvableGrade && k !== 'DECLINE'} onChange={() => setValue('kind', k)} />
               <p className="px-1 text-xs text-slate-500">{KIND_HINT[k]}</p>
             </div>
           ))}
@@ -127,27 +167,33 @@ export function RecommendationForm({
       {kind === 'COUNTER_OFFER' && (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Counter-offer amount (₱)" error={errors.amount} errorTestId="error-amount" errorRole="alert">
-            <MoneyInput value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="120,000" aria-invalid={errors.amount ? true : undefined} />
+            <MoneyInput {...register('amount')} placeholder="120,000" aria-invalid={errors.amount ? true : undefined} />
           </Field>
           <Field label="Tenor (months)" error={errors.tenor} errorTestId="error-tenor" errorRole="alert">
-            <Input value={tenor} onChange={(e) => setTenor(e.target.value)} inputMode="numeric" placeholder="36" aria-invalid={errors.tenor ? true : undefined} />
+            <Input {...register('tenor')} inputMode="numeric" placeholder="36" aria-invalid={errors.tenor ? true : undefined} />
           </Field>
         </div>
       )}
       {override && (
         <>
           <Field label="Override reason" labelId={reasonLabelId} error={errors.reason} errorTestId="error-reason" errorRole="alert">
-            <Select
-              labelledBy={reasonLabelId}
-              placeholder="Choose a reason"
-              value={reason}
-              onChange={setReason}
-              options={OVERRIDE_REASON_OPTIONS.map((o) => ({ value: o.code, label: o.label }))}
-              invalid={errors.reason ? true : undefined}
+            <Controller
+              control={control}
+              name="reason"
+              render={({ field }) => (
+                <Select
+                  labelledBy={reasonLabelId}
+                  placeholder="Choose a reason"
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={OVERRIDE_REASON_OPTIONS.map((o) => ({ value: o.code, label: o.label }))}
+                  invalid={errors.reason ? true : undefined}
+                />
+              )}
             />
           </Field>
           <Field label="Rationale" error={errors.rationale} errorTestId="error-rationale" errorRole="alert">
-            <Textarea value={rationale} maxLength={500} onChange={(e) => setRationale(e.target.value)} rows={3} aria-invalid={errors.rationale ? true : undefined} />
+            <Textarea {...register('rationale')} maxLength={500} rows={3} aria-invalid={errors.rationale ? true : undefined} />
           </Field>
         </>
       )}

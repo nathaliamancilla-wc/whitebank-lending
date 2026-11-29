@@ -64,11 +64,13 @@ whatever address they come from.
 
 #### Scenario: R1 incomplete sign-in request is rejected
 
+- **GIVEN** the seeded staff users exist and nobody is signed in
 - **WHEN** someone signs in with the password missing, the password empty, the password longer than 72 bytes, the username missing, or the username not a string
 - **THEN** each response is 400 problem details with a field-level error for that field, never a server error
 
 #### Scenario: R1 identity fields in the sign-in body are rejected
 
+- **GIVEN** the seeded staff users exist and nobody is signed in
 - **WHEN** someone signs in with an extra `role` field in the body
 - **THEN** the response is 400 problem details and no session is started
 
@@ -92,7 +94,7 @@ whatever address they come from.
 
 #### Scenario: R1 different users signing in from one browser are not throttled together
 
-- **GIVEN** all six seeded users sign in once each from the same browser within one minute
+- **GIVEN** all six seeded staff users (every account but Test Admin) sign in once each from the same browser within one minute
 - **WHEN** the sixth user signs in
 - **THEN** the sign-in succeeds
 
@@ -106,6 +108,7 @@ HTML form on another site cannot sign a user in or out.
 
 #### Scenario: R1 sign-in and sign-out reject non-JSON requests
 
+- **GIVEN** the seeded staff users exist
 - **WHEN** sign-in or sign-out is sent form-encoded, as plain text, as multipart, or with no content type
 - **THEN** each response is 415 problem details titled "Unsupported content type" and no session cookie is set or cleared
 
@@ -129,6 +132,7 @@ The testing role has no queue: its landing queue SHALL be `null` (A-68).
 
 #### Scenario: R1 no session means not signed in
 
+- **GIVEN** a client that has not signed in
 - **WHEN** a request for the current user carries no session cookie
 - **THEN** the response is 401 problem details
 
@@ -159,6 +163,7 @@ signed.
 
 #### Scenario: R1 session lasts one hour
 
+- **GIVEN** a seeded staff user who is not signed in
 - **WHEN** a user signs in
 - **THEN** the session cookie expires 3600 seconds after sign-in, and the session itself is valid for exactly 3600 seconds from issue
 
@@ -220,6 +225,7 @@ sign-out control.
 
 #### Scenario: R1 demo accounts are labelled
 
+- **GIVEN** the API is reachable and nobody is signed in
 - **WHEN** someone opens the sign-in page
 - **THEN** it lists the seeded demo accounts and states they are demo-only with synthetic data, with Test Admin listed apart from the staff as a testing account (A-67)
 

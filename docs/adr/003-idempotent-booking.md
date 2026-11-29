@@ -1,6 +1,6 @@
 # ADR-003: Idempotent booking and disbursement
 
-Status: Accepted (2026-11-28)
+Status: Accepted (2026-11-28). Corrected 2026-11-29 (change align-with-brief): names now match the schema (`case_id`, `<caseId>`); no rule changed.
 
 ## Context
 
@@ -13,14 +13,13 @@ create a second loan.
 ## Decision
 
 - R1: The core booking call carries an idempotency key derived on the server
-  from the application: `book-<applicationId>`. Disbursement uses
-  `disburse-<applicationId>`. Retries, from any user or device, reuse the same key.
+  from the case: `book-<caseId>`. Disbursement uses `disburse-<caseId>`. Retries, from any user or device, reuse the same key.
 - R2: The simulated core and disbursement services remember every key they have
   processed and return the original result for a repeated key, as a real core
   with idempotency support would.
-- R3: The database enforces uniqueness: `loan_account.application_id` and
-  `disbursement.application_id` are `UNIQUE`.
-- R4: The booking-approval and retry endpoints lock the application row
+- R3: The database enforces uniqueness: `loan_account.case_id` and
+  `disbursement.case_id` are `UNIQUE` (as are their idempotency keys).
+- R4: The booking-approval and retry endpoints lock the case row
   (`SELECT ... FOR UPDATE`) and check the state inside the transaction, so two
   concurrent requests serialize and the second sees the state already changed.
 - R5: A repeated request for a case that is already `BOOKED` or `DISBURSED`

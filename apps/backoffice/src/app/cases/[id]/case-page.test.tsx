@@ -39,6 +39,7 @@ const DECISION: DecisionView = {
     { rule: 'SANCTIONS', label: 'No sanctions or watchlist match', result: 'pass' },
   ],
   providers: { bureau: 'answered', kycAml: 'answered', core: 'answered' },
+  providerData: { bureau: { fileDepth: 'FULL', monthlyObligationsCentavos: 500_000, existingDefault: false, recentMissedPayment: false }, kycAml: { sanctionsMatch: false }, core: { yearsAsCustomer: 6, stableSalaryInflow: true } },
   rulesetVersion: 'ruleset-v1',
   scorecardVersion: 'scorecard-v1',
   decidedAt: '2026-11-28T07:00:01.000Z',
@@ -198,7 +199,7 @@ describe('case page: statuses, outcome and pipeline', () => {
     const declined: CaseView = {
       ...MARIA_PENDING,
       status: 'DECLINED',
-      referral: { ...MARIA_PENDING.referral!, decision: { outcome: 'DECLINED', amountCentavos: null, tenorMonths: null, grade: null, reason: 'Too large', decidedBy: { id: RINA.id, displayName: 'Rina Aquino' }, decidedAt: '2026-11-28T08:00:00.000Z' } },
+      referral: { ...MARIA_PENDING.referral!, decision: { outcome: 'DECLINED', amountCentavos: null, tenorMonths: null, grade: null, reason: 'Too large', reasonCode: 'OUTSIDE_POLICY', reasonLabel: 'Outside lending policy', decidedBy: { id: RINA.id, displayName: 'Rina Aquino' }, decidedAt: '2026-11-28T08:00:00.000Z' } },
     };
     await open(declined, APPROVER_RINA);
     expect(stage('Approval').getAttribute('data-state')).toBe('stopped');
@@ -241,7 +242,7 @@ describe('case page: next action', () => {
       status: 'APPROVED',
       offer: APPROVED_CASE.offer,
       bookingChecklist: APPROVED_CASE.bookingChecklist,
-      referral: { ...MARIA_PENDING.referral!, decision: { outcome: 'APPROVED', amountCentavos: 40_000_000, tenorMonths: 24, grade: 'B', reason: null, decidedBy: { id: RINA.id, displayName: 'Rina Aquino' }, decidedAt: '2026-11-28T08:00:00.000Z' } },
+      referral: { ...MARIA_PENDING.referral!, decision: { outcome: 'APPROVED', amountCentavos: 40_000_000, tenorMonths: 24, grade: 'B', reason: null, reasonCode: null, reasonLabel: null, decidedBy: { id: RINA.id, displayName: 'Rina Aquino' }, decidedAt: '2026-11-28T08:00:00.000Z' } },
     };
     await open(approvedByRina, APPROVER_RINA);
     expect(nextAction().textContent).toContain('No action for your role at this stage.');
@@ -298,6 +299,27 @@ describe('case page: history', () => {
     // When, in Manila time (07:00:01Z is 3:00 PM in Manila).
     expect(rows[1].textContent).toContain('Nov 28, 2026, 3:00 PM');
   });
+
+  it('U3: booking history entries say simulated', async () => {
+    const ella = { id: 'u-ella', displayName: 'Ella Reyes', role: 'LOAN_OPERATIONS' as const };
+    const entry = (action: string, fromStatus: string, toStatus: string) =>
+      ({ action, fromStatus, toStatus, actor: ella, occurredAt: '2026-11-28T09:00:00.000Z', requestId: 'r9' }) as CaseView['history'][number];
+    await open(
+      {
+        ...APPROVED_CASE,
+        status: 'DISBURSED',
+        history: [entry('BOOKING_FAILED', 'PENDING_BOOKING_APPROVAL', 'BOOKING_FAILED'), entry('LOAN_BOOKED', 'BOOKING_FAILED', 'BOOKED'), entry('LOAN_DISBURSED', 'BOOKED', 'DISBURSED')],
+      },
+      MARCO,
+    );
+    const rows = screen.getAllByTestId('history-row').map((r) => r.textContent ?? '');
+    expect(rows[0]).toContain('Booking failed at the simulated core');
+    expect(rows[0]).toContain('BOOKING_FAILED');
+    expect(rows[1]).toContain('Loan booked in the simulated core');
+    expect(rows[1]).toContain('LOAN_BOOKED');
+    expect(rows[2]).toContain('Loan disbursed (simulated)');
+    expect(rows[2]).toContain('LOAN_DISBURSED');
+  });
 });
 
 describe('case page: location and versions', () => {
@@ -315,5 +337,26 @@ describe('case page: location and versions', () => {
     expect(card.textContent).toContain('ruleset-v2');
     expect(card.textContent).toContain('scorecard-v2');
     expect(card.textContent).not.toMatch(/v1\b/);
+  });
+
+  it('V1: the console shows the provider data, labelled simulated', async () => {
+    const joelData: DecisionView['providerData'] = {
+      bureau: { fileDepth: 'THIN', monthlyObligationsCentavos: 350_000, existingDefault: false, recentMissedPayment: false },
+      kycAml: { sanctionsMatch: false },
+      core: { yearsAsCustomer: 2, stableSalaryInflow: false },
+    };
+    await open({ ...JOEL_REFERRED, decision: { ...JOEL_REFERRED.decision!, providerData: joelData } }, PAOLO);
+    expect(screen.getByTestId('provider-data-bureau').textContent).toBe('Thin file · ₱3,500.00 a month in obligations · no default · no recent missed payment');
+    expect(screen.getByTestId('provider-data-kycAml').textContent).toBe('No sanctions match');
+    expect(screen.getByTestId('provider-data-core').textContent).toBe('2 years as a customer · no stable salary inflow');
+    expect(screen.getByTestId('simulated-provider-label').textContent).toBe('Simulated provider data');
+  });
+
+  it('X1: an unavailable provider shows no data on the case page', async () => {
+    const decision = { ...JOEL_REFERRED.decision!, providers: { bureau: 'unavailable', kycAml: 'answered', core: 'answered' } as const };
+    await open({ ...JOEL_REFERRED, decision: { ...decision, providerData: { ...decision.providerData, bureau: null } } }, PAOLO);
+    expect(screen.queryByTestId('provider-data-bureau')).toBeNull();
+    expect(screen.getByTestId('provider-data-kycAml')).toBeTruthy();
+    expect(screen.getByTestId('provider-data-core')).toBeTruthy();
   });
 });

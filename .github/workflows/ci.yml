@@ -13,7 +13,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Path scoping (align-with-brief design D6, ADR-006 R5): on a pull request that
+  # changes only docs, specs, .claude/ or Markdown, `verify` is skipped. `security`
+  # always runs (a docs-only diff can still leak a secret), and every push to main
+  # runs everything. Keep openspec/** on the skip list only while `verify` runs no
+  # `openspec validate`.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # --no-renames lists both sides of a move, so moving code into docs/ still counts.
+          changed="$(git diff --name-only --no-renames "origin/$BASE_REF...HEAD")"
+          echo "Changed files:"; echo "$changed"
+          code="$(echo "$changed" | grep -Ev '^(docs/|openspec/|\.claude/)|\.md$' || true)"
+          if [ -n "$code" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; fi
+
   verify:
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
