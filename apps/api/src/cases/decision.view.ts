@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { BureauFileDepth } from '@whitebank/contracts';
 import { formatPercentOneDecimal } from '../common/money';
 import type { DecisionRecord } from '../decision/decision-record.entity';
@@ -53,22 +54,30 @@ export interface EarlierDecisionView {
  * (ADR-004 R5). An unregistered version cannot be replayed, so it reports
  * `false`; the case read never fails because of it.
  */
+const replayLogger = new Logger('ReplayCheck');
+
 export function replayMatches(r: DecisionRecord): boolean {
   let again: DecisionResult;
   try {
     again = replay({ inputs: r.inputs, rulesetVersion: r.rulesetVersion, scorecardVersion: r.scorecardVersion });
   } catch {
+    // IDs only (non-negotiable 13): never the inputs.
+    replayLogger.warn(`replay check could not run case=${r.caseId} record=${r.id} versions=${r.rulesetVersion}/${r.scorecardVersion}`);
     return false;
   }
   const storedDti = r.dtiNumerator === null || r.dtiDenominator === null ? null : { numerator: String(r.dtiNumerator), denominator: String(r.dtiDenominator) };
-  return (
+  // Rule results are compared as (rule, result) pairs, so jsonb key order never matters.
+  const pairs = (xs: { rule: string; result: string }[]) => xs.map((x) => `${x.rule}=${x.result}`).join(',');
+  const identical =
     again.outcome === r.outcome &&
     again.score === r.score &&
     again.grade === r.grade &&
-    JSON.stringify(again.dti) === JSON.stringify(storedDti) &&
-    JSON.stringify(again.ruleResults) === JSON.stringify(r.ruleResults) &&
-    JSON.stringify(again.reasonCodes) === JSON.stringify(r.reasonCodes)
-  );
+    (again.dti?.numerator ?? null) === (storedDti?.numerator ?? null) &&
+    (again.dti?.denominator ?? null) === (storedDti?.denominator ?? null) &&
+    pairs(again.ruleResults) === pairs(r.ruleResults) &&
+    again.reasonCodes.join(',') === r.reasonCodes.join(',');
+  if (!identical) replayLogger.warn(`replay check does not match case=${r.caseId} record=${r.id}`);
+  return identical;
 }
 
 export function toEarlierDecisionView(r: DecisionRecord): EarlierDecisionView {

@@ -157,6 +157,15 @@ describe('deciding an outage referral again', () => {
     expect((await caseHistory(db, first.id as string)).filter((h) => h.action === 'DECISION_RERUN_AUTO_APPROVED')).toHaveLength(1);
   });
 
+  it('B7: two attempts to decide again while the provider is still down apply once', async () => {
+    const first = await mariaOutage('outage');
+    const [a, b] = await Promise.all([rerun(paolo, first.id as string), rerun(paolo, first.id as string)]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    expect((a.status === 200 ? a : b).body.status).toBe('REFERRED');
+    expect(await records(first.id as string)).toHaveLength(2);
+    expect((await caseHistory(db, first.id as string)).filter((h) => h.action === 'DECISION_RERUN_REFERRED')).toHaveLength(1);
+  });
+
   it('B6: a rerun whose history entry fails changes nothing', async () => {
     const first = await mariaOutage();
     const paoloUser = await staffUser(db, 'paolo.tan');

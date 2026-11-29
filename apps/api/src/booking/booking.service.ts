@@ -62,7 +62,7 @@ export class BookingService {
     await this.ds.transaction(async (m) => {
       const c = await this.transitions.lock(m, caseId);
       if (c.status !== 'SIGNED') throw new ConflictException(NOT_SIGNED_DETAIL);
-      const decision = await m.findOne(DecisionRecord, { where: { caseId }, order: { decidedAt: 'DESC' } });
+      const decision = await m.findOne(DecisionRecord, { where: { caseId }, order: { decidedAt: 'DESC', id: 'DESC' } });
       const acceptance = await m.findOne(OfferAcceptance, { where: { caseId } });
       const referral = await m.findOne(ReferralDecision, { where: { caseId } });
       const checklist = computeChecklist(decision, referral, acceptance);

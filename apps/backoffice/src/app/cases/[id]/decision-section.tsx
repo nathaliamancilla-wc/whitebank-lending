@@ -118,8 +118,8 @@ function EarlierDecisions({ earlier }: { earlier: EarlierDecisionView[] }) {
     <div>
       <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Earlier decisions</h3>
       <ul className="flex flex-col divide-y divide-ink-800/6 rounded-field border border-ink-800/8" aria-label="Earlier decisions">
-        {earlier.map((e) => (
-          <li key={e.decidedAt} className="flex flex-wrap items-center gap-2 px-3 py-2 text-[13px] text-ink-800" data-testid="earlier-decision">
+        {earlier.map((e, i) => (
+          <li key={`${e.decidedAt}-${i}`} className="flex flex-wrap items-center gap-2 px-3 py-2 text-[13px] text-ink-800" data-testid="earlier-decision">
             <OutcomePill outcome={e.outcome} />
             <span className="flex-1">{e.reasons.map((r) => r.label).join(' · ') || 'No reasons'}</span>
             <span className="text-xs text-slate-500">

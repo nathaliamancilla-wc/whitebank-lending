@@ -38,7 +38,7 @@ export class QueuesService {
     });
     const items: ReferralQueueItem[] = [];
     for (const c of cases) {
-      const decision = await this.ds.getRepository(DecisionRecord).findOne({ where: { caseId: c.id }, order: { decidedAt: 'DESC' } });
+      const decision = await this.ds.getRepository(DecisionRecord).findOne({ where: { caseId: c.id }, order: { decidedAt: 'DESC', id: 'DESC' } });
       items.push({
         id: c.id,
         reference: formatCaseReference(c.caseNumber),
@@ -69,7 +69,7 @@ export class QueuesService {
         this.logger.warn(`approvals queue skipped case=${c.id}: pending approval without a recommendation`);
         continue;
       }
-      const decision = await this.ds.getRepository(DecisionRecord).findOne({ where: { caseId: c.id }, order: { decidedAt: 'DESC' } });
+      const decision = await this.ds.getRepository(DecisionRecord).findOne({ where: { caseId: c.id }, order: { decidedAt: 'DESC', id: 'DESC' } });
       const block = approvalBlock(approver, rec, decision?.grade ?? null);
       rows.push({
         caseNumber: c.caseNumber,

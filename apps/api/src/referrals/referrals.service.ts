@@ -192,6 +192,6 @@ export class ReferralsService {
 function latestDecision(m: EntityManager, caseId: string): Promise<DecisionRecord | null> {
   return m.findOne(DecisionRecord, {
     where: { caseId },
-    order: { decidedAt: 'DESC' },
+    order: { decidedAt: 'DESC', id: 'DESC' },
   });
 }
