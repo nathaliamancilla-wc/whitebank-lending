@@ -165,7 +165,7 @@ which the in-memory simulator state needs (Known limitations). The console's
 `/api/*` rewrite proxies to the API, so the browser only talks to the Vercel
 origin.
 
-- **API (Railway, `railway.json`):**
+- **API (Railway; settings on the service, mirrored in `railway.json`):**
   - build: `pnpm turbo run build --filter=@whitebank/api`;
   - before each release: `migrate`, then `seed` (an upsert, safe on every
     deploy; never `reset`);
@@ -187,13 +187,28 @@ origin.
   - `API_URL`, the API's public Railway URL, set before the build because the
     rewrite is fixed at build time;
   - the same `DEMO_PASSWORD`.
-- **Redeploys:** pushes to `main` redeploy both. During a Railway redeploy the
+- **Redeploys:** pushes to `main` redeploy the console. Redeploy the API with
+  `railway up --service api`. During a Railway redeploy the
   old and new API containers briefly overlap. The new one starts with
   simulator faults off and an empty key memory, so don't redeploy just before
   an outage or retry demo. Lending's unique constraints still stop a double
   booking.
 
-URL: _to be added._
+**Live (2026-11-29):**
+- Console: https://whitebank-lending.vercel.app. Sign in with any demo account
+  above; the password is shown on the sign-in page.
+- API (behind the console's proxy): https://api-production-392cb8e3.up.railway.app
+  (`/health` is public; Swagger is off).
+
+How it is deployed today:
+- **Railway API:**
+  - The service's build, start, pre-deploy, health check and replica
+    settings are stored on the service itself (Railway deprecates
+    `railway.json` from 2026-12-01; the file mirrors them).
+  - Code is uploaded with `railway up --service api` from a checkout, because
+    Railway's GitHub app has no access to this private repository. Installing
+    it would let pushes to `main` redeploy.
+- **Vercel console:** builds from `main` on every push.
 
 ## Checks
 

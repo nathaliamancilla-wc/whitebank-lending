@@ -91,3 +91,22 @@ On the live URL:
 - Vercel picks its Node version from `engines` (22 or later), not `.nvmrc`.
   That is fine under ADR-006 R4, and the README does not claim the console
   runs on 26.
+
+## D8. What changed during provisioning (2026-11-29)
+
+- **Railway skipped `railway.json`.** The Railpack build failed with "No
+  start command detected", and the CLI warns that config as code is
+  deprecated and read only until 2026-12-01, the deadline day. The same
+  settings were set on the service with Railway's API
+  (`serviceInstanceUpdate`): builder, build, start, pre-deploy, health check,
+  replicas and restart policy. They no longer depend on the file, which stays
+  as a mirror.
+- **Railway's GitHub app can't see the private repository** ("User does not
+  have access to the repo"). The API is deployed with `railway up` from a
+  clean checkout of `add-deployment`; `.env` and `node_modules` are excluded
+  through `.gitignore`. Task 2.3's branch switch becomes "install the GitHub
+  app if automatic API redeploys are wanted", which is optional.
+- **The Vercel project's default protection** is Vercel Authentication on
+  every URL except the production domain. `whitebank-lending.vercel.app` is
+  the production domain and answers publicly (200), so no protection change
+  was needed.
