@@ -94,7 +94,7 @@
 - [x] 5.1 `lib/notifications.ts`: `waitingWorkFor` from D5. Unit tests:
   - `R1: an operator's bell lists bookings to prepare and to check`
   - `R5: the maker is not asked to check their own booking`
-  - `R1: officers and approvers see their own waiting work` (including "Decline only…")
+  - `R1: officers and approvers see their own waiting work` (a blocked approval shows its reason, e.g. "Above your approval authority")
   - exceptions map to "Retry needed";
   - an `AWAITING_CHECK` item with `preparedBy` null is listed as "Check booking".
 - [x] 5.2 `components/staff-shell.tsx`: keep the queue items and pass `waitingWork` (`'unavailable'` when the queue could not be read, `null` for the testing account) through `shell-frame.tsx` to `topbar.tsx`.
@@ -111,7 +111,7 @@
 - [x] 6.1 Chrome walk against the local API:
   - Marco's and Ella's bells around a prepared booking;
   - Paolo's bell for a referral;
-  - Jose's bell with a "Decline only" entry;
+  - Jose's bell with an "Above your approval authority" entry;
   - Test Admin's audit log: filters, paging, and the case links;
   - Ana, Kyla and Paul decided;
   - the offer's monthly installment.
@@ -129,4 +129,5 @@
 - [x] 7.6 Code review 6 / spec review 4: shell tests `R1: the testing account has no bell` (its own test) and `R5: the shell does not ask the maker to check their own booking`.
 - [x] 7.7 Spec review 3: the B6 audit test checks the exact case reference and request ID against the case's history; new test `B6: a page holds at most 50 entries unless a limit is given`.
 - [x] 7.8 Spec review 5 and 6: the loan-offers delta keeps "SHALL be the terms stored when the borrower signed"; A-83 to A-86 in number order.
+- [x] 7.9 Round 2 nits (code review, verifier run 3, spec review): a case that cannot be approved never reads "Approve or decline", even with a missing or unknown reason; Shift+Tab from the bell closes the open list; the default-limit test's loop is capped; stale wording in tasks.md and the design's patterns brought in line with the code.
 

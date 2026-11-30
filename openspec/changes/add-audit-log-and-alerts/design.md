@@ -81,10 +81,10 @@ It is an **estimate**, a stand-in for the core's quote:
 - **Access.** `@Roles('TEST_ADMIN')`. The global guards give 401 and 403.
 - **Query DTO.** Every field is optional and a string:
   - `caseReference`: `^PL-\d{6,18}$` (the case number is BIGINT; capped for the same reason)
-  - `actor`: `^[a-z]+\.[a-z]+$`, up to 64 characters
+  - `actor`: `^[a-z]{1,31}\.[a-z]{1,32}$` (at most 64 characters)
   - `action`: `^[A-Z_]{1,64}$`
   - `before`: `^[1-9]\d{0,17}$` (at most 18 digits, below BIGINT's maximum, so Postgres never sees an out-of-range value)
-  - `limit`: `^\d{1,3}$`, then checked in the DTO to be 1–100
+  - `limit`: `^(100|[1-9]\d?)$` (1–100)
 
   They are kept as strings, so the result does not depend on whether `transform` is enabled; `app.setup.ts` is read
   first to confirm. An unknown parameter is refused by `forbidNonWhitelisted`, and a field error names it (P4, U2).

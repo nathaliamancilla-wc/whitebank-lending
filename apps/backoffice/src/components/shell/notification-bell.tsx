@@ -53,6 +53,11 @@ export function NotificationBell({ work }: { work: WaitingWork | 'unavailable' }
         aria-label={label}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
+        onBlur={(e) => {
+          // Shift+Tab (or Tab) away from the bell while the list is open closes it too.
+          const next = e.relatedTarget as Node | null;
+          if (open && next && !panel.current?.contains(next)) setOpen(false);
+        }}
         onClick={() => setOpen((o) => !o)}
         className="relative grid h-10 w-10 place-items-center rounded-xl text-ink-800 hover:bg-slate-100"
         data-testid="notification-bell"

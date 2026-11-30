@@ -46,6 +46,10 @@ describe('notification bell', () => {
     expect(bell.getAttribute('aria-controls')).toBe(panel.id);
     fireEvent.blur(within(panel).getAllByRole('link')[0], { relatedTarget: screen.getByRole('button', { name: 'elsewhere' }) });
     expect(screen.queryByRole('region', { name: 'Waiting for you' })).toBeNull();
+    // Shift+Tab from the bell itself closes it as well.
+    fireEvent.click(bell);
+    fireEvent.blur(bell, { relatedTarget: screen.getByRole('button', { name: 'elsewhere' }) });
+    expect(screen.queryByRole('region', { name: 'Waiting for you' })).toBeNull();
   });
 
   it('a click outside closes the list; nothing waiting shows no number', () => {

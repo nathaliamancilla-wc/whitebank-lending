@@ -43,7 +43,8 @@ export function waitingWorkFor(user: Pick<StaffUser, 'id'>, queue: LandingQueue,
       reference: i.reference,
       applicantName: i.applicantName,
       // Not approvable: the same reason the approvals queue flags (code review 1), never a blanket "decline only".
-      text: i.approvable || !i.notApprovableReason ? 'Approve or decline' : APPROVAL_BLOCK_FLAG[i.notApprovableReason],
+      // An unknown or missing reason on a case that cannot be approved still never reads "Approve or decline".
+      text: i.approvable ? 'Approve or decline' : ((i.notApprovableReason && APPROVAL_BLOCK_FLAG[i.notApprovableReason]) || 'Cannot approve: decline or leave it for another approver'),
       href: at(i.id, 'referral'),
     }));
   } else {

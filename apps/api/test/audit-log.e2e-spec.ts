@@ -142,7 +142,10 @@ describe('audit log', () => {
     const ds = await openTestDataSource();
     try {
       // Top the history up past 50 entries with real submissions, then read without a limit.
-      while ((await caseCounts(ds)).history <= 51) await submitCase(app, paolo, 'Maria Santos', 150_000, 24, 85_000);
+      for (let i = 0; (await caseCounts(ds)).history <= 51; i++) {
+        if (i > 40) throw new Error('Submissions stopped adding history entries.');
+        await submitCase(app, paolo, 'Maria Santos', 150_000, 24, 85_000);
+      }
     } finally {
       await ds.destroy();
     }

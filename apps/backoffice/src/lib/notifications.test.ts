@@ -76,6 +76,13 @@ describe('waiting work for the bell (A-84)', () => {
     ]);
   });
 
+  it('a case that cannot be approved never reads "Approve or decline", even with an unknown reason', () => {
+    const odd = (reason: unknown) => ({ id: 'x', reference: 'PL-000099', applicantName: 'Joel Reyes', approvable: false, notApprovableReason: reason }) as unknown as ApprovalQueueItem;
+    for (const reason of [null, 'SOME_NEW_REASON']) {
+      expect(waitingWorkFor({ id: 'u-jose' }, 'approvals', [odd(reason)]).items[0].text).toBe('Cannot approve: decline or leave it for another approver');
+    }
+  });
+
   it('exceptions ask for a retry, and a check with no recorded maker is still listed', () => {
     const work = waitingWorkFor(MARCO, 'bookings', [booking('4', 'EXCEPTION'), booking('5', 'AWAITING_CHECK', null)]);
     expect(work.items.map((i) => i.text)).toEqual(['Retry needed', 'Check booking']);

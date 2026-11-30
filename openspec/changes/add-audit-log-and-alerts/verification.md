@@ -58,6 +58,6 @@ checked again at 1280 px.
 |---|---|---|---|
 | API unit | 118 | 119 | B3 installments |
 | API e2e | 263 | 276 | D2, D3, B3, and ten audit-log tests (the default-limit test was added in review) |
-| Console | 204 | 229 | audit page, audit filters, notifications, bell, installment tile, shell (six added in review) |
+| Console | 204 | 230 | audit page, audit filters, notifications, bell, installment tile, shell (seven added in review) |
 
 Every changed assertion adds the new values; none is loosened (proposal Impact).
