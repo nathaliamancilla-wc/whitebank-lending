@@ -1,11 +1,21 @@
 'use client';
 
-import { Bell } from 'lucide-react';
+import { Bell, CircleSlash, ClipboardCheck, ClipboardList, Gavel, Inbox, type LucideIcon, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { WaitingWork } from '@/lib/notifications';
+import type { WaitingKind, WaitingWork } from '@/lib/notifications';
 
 const SHOWN = 5;
+
+/** A grey icon per kind of work (refine-bell-and-filters D2); the sentence carries the meaning. */
+const KIND_ICON: Record<WaitingKind, LucideIcon> = {
+  recommend: Inbox,
+  approve: Gavel,
+  'decline-only': CircleSlash,
+  prepare: ClipboardList,
+  check: ClipboardCheck,
+  retry: RotateCcw,
+};
 
 /**
  * The top bar's bell (staff-console spec, "The top bar shows the work waiting
@@ -78,7 +88,7 @@ export function NotificationBell({ work }: { work: WaitingWork | 'unavailable' }
             const next = e.relatedTarget as Node | null;
             if (next && !panel.current?.contains(next) && !button.current?.contains(next)) setOpen(false);
           }}
-          role="region" aria-label="Waiting for you" className="absolute right-3 top-full z-40 mt-1 w-80 max-w-[calc(100vw-1.5rem)] rounded-card border border-ink-800/10 bg-paper p-2 shadow-card">
+          role="region" aria-label="Waiting for you" className="absolute right-3 top-full z-40 mt-1 w-96 max-w-[calc(100vw-1.5rem)] rounded-card border border-ink-800/10 bg-paper p-2 shadow-card">
           <p className="px-2 pb-1.5 pt-1 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Waiting for you</p>
           {work === 'unavailable' ? (
             <p className="px-2 pb-2 text-[13px] text-slate-600">Your waiting work could not be loaded.</p>
@@ -87,16 +97,22 @@ export function NotificationBell({ work }: { work: WaitingWork | 'unavailable' }
           ) : (
             <>
               <ul className="flex flex-col">
-                {work.items.slice(0, SHOWN).map((i) => (
-                  <li key={i.caseId}>
-                    <Link href={i.href} onClick={() => setOpen(false)} className="flex flex-col rounded-lg px-2 py-2 hover:bg-slate-050">
-                      <span className="text-[13px] font-semibold text-ink-800">
-                        <span className="font-mono">{i.reference}</span> · {i.applicantName}
-                      </span>
-                      <span className="text-xs text-slate-500">{i.text}</span>
-                    </Link>
-                  </li>
-                ))}
+                {work.items.slice(0, SHOWN).map((i) => {
+                  const Icon = KIND_ICON[i.kind];
+                  return (
+                    <li key={i.caseId}>
+                      <Link href={i.href} onClick={() => setOpen(false)} className="flex items-start gap-3 rounded-lg px-2 py-2.5 hover:bg-slate-050" data-testid="bell-entry">
+                        <span aria-hidden="true" className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500">
+                          <Icon size={16} />
+                        </span>
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="text-[13px] leading-snug text-ink-800">{i.text}</span>
+                          <span className="font-mono text-[11px] text-slate-500">{i.reference}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
               <Link href={work.queueHref} onClick={() => setOpen(false)} className="mt-1 block rounded-lg border-t border-ink-800/6 px-2 pb-1 pt-2 text-[13px] font-semibold text-ink-800 hover:underline">
                 View all in {work.queueLabel}

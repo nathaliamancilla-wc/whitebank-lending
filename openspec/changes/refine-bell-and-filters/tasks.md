@@ -7,9 +7,9 @@ are never loosened. Docs go in the same group as the behaviour.
 
 ## 1. Bell sentences and icons (D1, D2)
 
-- [ ] 1.1 `lib/notifications.ts`: `kind` and the sentences from D1, including the amount and the maker's name.
-- [ ] 1.2 `components/shell/notification-bell.tsx`: the icon by kind, the sentence, the reference under it, and a `w-96` panel.
-- [ ] 1.3 Tests:
+- [x] 1.1 `lib/notifications.ts`: `kind` and the sentences from D1, including the amount and the maker's name.
+- [x] 1.2 `components/shell/notification-bell.tsx`: the icon by kind, the sentence, the reference under it, and a `w-96` panel.
+- [x] 1.3 Tests:
   - `notifications.test.ts`:
     - `R1: an operator's bell lists bookings to prepare and to check` uses the exact sentences;
     - `R5: the maker is not asked to check their own booking` is unchanged in its counts, and Ella's entry names Marco as the maker;
@@ -19,7 +19,7 @@ are never loosened. Docs go in the same group as the behaviour.
 
     Every sentence is checked with exact `toEqual`, never `toContain`. The `blocked()` and `odd()` fixtures gain `requested` and `recommendation`, rather than the code guarding against missing data.
   - `notification-bell.test.tsx`: the fixture gains `kind`, and the old `'PL-000000 · Maria Santos'` assertion becomes the exact sentence plus the reference. The link count, hrefs, "View all" and Escape checks are unchanged. An `svg` icon is present and `aria-hidden`.
-- [ ] 1.4 Docs: `docs/assumptions.md` A-87, and amend A-84's wording of what the bell lists.
+- [x] 1.4 Docs: `docs/assumptions.md` A-87, and amend A-84's wording of what the bell lists.
 
 ## 2. Audit log filters on the console's Select (D3)
 

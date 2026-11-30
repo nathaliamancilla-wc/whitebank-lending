@@ -7,7 +7,14 @@ afterEach(cleanup);
 
 const work = (n: number): WaitingWork => ({
   count: n,
-  items: Array.from({ length: n }, (_, k) => ({ caseId: `c${k}`, reference: `PL-00000${k}`, applicantName: 'Maria Santos', text: 'Approve or decline', href: `/cases/c${k}#referral` })),
+  items: Array.from({ length: n }, (_, k) => ({
+    caseId: `c${k}`,
+    reference: `PL-00000${k}`,
+    applicantName: 'Maria Santos',
+    kind: 'approve' as const,
+    text: "Maria Santos's ₱400,000.00 loan is waiting for your approval or decline.",
+    href: `/cases/c${k}#referral`,
+  })),
   queueHref: '/queues/approvals',
   queueLabel: 'Approvals',
 });
@@ -24,7 +31,13 @@ describe('notification bell', () => {
     const links = within(panel).getAllByRole('link');
     expect(links).toHaveLength(6); // five cases and "View all"
     expect(links[0].getAttribute('href')).toBe('/cases/c0#referral');
-    expect(links[0].textContent).toContain('PL-000000 · Maria Santos');
+    // Each entry: a grey icon (decorative), the plain sentence, and the reference under it (A-87).
+    const entry = within(panel).getAllByTestId('bell-entry')[0];
+    expect(entry.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect([...entry.querySelectorAll('span.text-\\[13px\\], span.font-mono')].map((e) => e.textContent)).toEqual([
+      "Maria Santos's ₱400,000.00 loan is waiting for your approval or decline.",
+      'PL-000000',
+    ]);
     expect(links[5].textContent).toBe('View all in Approvals');
     expect(links[5].getAttribute('href')).toBe('/queues/approvals');
     fireEvent.keyDown(window, { key: 'Escape' });
