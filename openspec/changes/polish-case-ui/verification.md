@@ -65,8 +65,10 @@ Method: a script listed every status pill and stat-tile value whose right edge p
 
 After the spec review (task 8.1), the remaining pages were walked with the same script: the referrals queue, My
 applications and New application as Paolo Tan, and Simulator controls and All cases as Test Admin. Simulator
-controls and All cases were also checked at 590 px. No overflow was found on any of them, and no page overflowed
-sideways.
+controls and All cases were also checked at 590 px. After spec review round 2 the rest were walked too: the approvals
+queue as Rina Aquino at 1,087 and 590 px (its empty state; its only case had been approved in this walk), and the
+referrals queue (2 rows), My applications (10 rows) and New application as Paolo Tan at 590 px. No overflow was found
+on any of them, and no page overflowed sideways. Every page in task 7.1 is now checked at both widths.
 
 Widths: a 1,024 px Chrome window gives a 1,087 px page, and Chrome would not make the window narrower than 590 px.
 A 390 px viewport was therefore not checked. At 590 px the stepper's seven steps fit without scrolling.
@@ -77,6 +79,6 @@ A 390 px viewport was therefore not checked. At 590 px the stepper's seven steps
   tests and the review-fix tests, minus the SectionNav test, which was deleted with the component.
 - Typecheck: clean. Lint: 0 errors, and the same 3 warnings that `main` already has (unused variables in
   `case-page.test.tsx`).
-- `pnpm build && pnpm test` from the root: green. The API has 118 unit and 263 e2e tests, all unchanged. Re-run after
-  the review fixes, below.
+- `pnpm build && pnpm test` from the root: green after the review fixes (commit 17d01e4). The API has 118 unit and 263
+  e2e tests, all unchanged; the console has 204.
 - `git diff --stat origin/main -- apps/api packages` is empty.

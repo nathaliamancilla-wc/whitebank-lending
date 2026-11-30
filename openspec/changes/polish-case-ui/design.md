@@ -144,8 +144,8 @@ States, all tokens:
 |---|---|
 | done | `bg-ink-800 text-paper` with a Lucide `Check` |
 | current | `bg-paper ring-2 ring-gold-500 text-ink-800`, the step number, a bold label |
-| upcoming | `bg-paper ring-1 ring-slate-300 text-slate-400`, the number |
-| skipped | `border border-dashed border-slate-300 text-slate-400` with `Minus`, a muted label |
+| upcoming | `bg-paper ring-1 ring-slate-300 text-slate-500`, the number |
+| skipped | `border border-dashed border-slate-300 text-slate-400` with `Minus` (decorative), a `slate-500` label |
 | stopped | `bg-red-050 text-red-700 ring-1 ring-red-100` with `CircleSlash` |
 | failed | the same as stopped, with `TriangleExclamationPoint` |
 
@@ -211,6 +211,9 @@ fixes, plus the review fixes.
   - `RadioCard`'s accessible name includes its description (code review L3). The component predates this change and
     the officer's form uses it too. Its names still start with the choice ("Approve …"), so they are announced
     correctly. A change belongs with that component.
+  - The current step's gold-500 ring (about 2.8:1 on white). The current step is also marked by its bold label,
+    `aria-current="step"` and the sr-only "current stage" text, so the ring is never the only signal, and gold is the
+    brand's accent.
   - `history-entry.tsx` stays in `components/` (code review N3), because change `add-audit-log-and-alerts` reuses it
     outside the case page.
   - The A3 and D7 test names on the stepper and the pill (code review spec gap) follow the precedent the verifier

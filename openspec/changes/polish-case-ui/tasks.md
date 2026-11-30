@@ -113,7 +113,7 @@
 
 ## 8. Review fixes (fresh-session spec review and code review)
 
-- [x] 8.1 Spec review, blocking: finish the 7.1 walk (referrals queue, My applications, New application, Simulator controls and All cases at 1,087 and 590 px) and record it; amend 7.1 to the widths Chrome allows and the grid-stacking fix.
+- [x] 8.1 Spec review, blocking: finish the 7.1 walk (the referrals and approvals queues, My applications, New application, Simulator controls and All cases at 1,087 and 590 px) and record it; amend 7.1 to the widths Chrome allows and the grid-stacking fix.
 - [x] 8.2 Code review M1, contrast: the history code, the stepper's skipped label and the upcoming step number use `text-slate-500` (about 5:1) instead of `slate-400` (about 2.8:1). The B6 test asserts the new class.
 - [x] 8.3 Code review M2: tests `U1: switching the choice keeps the decline reason` and `U1: switching the check keeps the reject reason`.
 - [x] 8.4 Spec review 5: test `U1: approving a booking says it cannot be undone; retries say they are safe to repeat`.
