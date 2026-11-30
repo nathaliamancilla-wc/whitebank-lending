@@ -195,7 +195,10 @@ Decided for this MVP (docs/assumptions.md):
 ## 7. Offer and signature (simulated borrower)
 
 An approved case becomes an offer at the approved amount, tenor and grade rate.
-A loan officer records the borrower's acceptance and e-signature through the
+The offer also shows an estimated monthly installment (and the last one, when
+it differs), from the same split the core uses (ADR-001 R8); the core's
+schedule at booking is the one of record. A loan officer records the
+borrower's acceptance and e-signature through the
 simulated e-signature service. A declined offer closes the case.
 
 ## 8. Booking and disbursement
@@ -266,7 +269,7 @@ controls" (ADR-005), by the testing account `test.admin` only (A-65).
 Product configurator and versioned rule editing (rules are versioned code),
 borrower app, branch and email intake, OCR and income verification (declared
 income is trusted), documents and templates, collateral and home loans, credit
-committee, collections, analytics, notifications, SSO and MFA, staff user
+committee, collections, analytics, notifications beyond the top bar's live list of waiting work (no push, e-mail or read state; A-84), SSO and MFA, staff user
 administration and self-registration (staff accounts are seeded; in production
 IT provisions them, with SSO), multi-tenancy,
 kill switch and shadow mode, Truth in Lending disclosure statement and

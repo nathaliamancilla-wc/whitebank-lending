@@ -1,6 +1,6 @@
 # ADR-001: Money as integer centavos; add-on interest with remainder in the last installment
 
-Status: Accepted (2026-11-28). Amended 2026-11-29 (change align-with-brief): R6 reworded and R8 added, approved by Nathalia.
+Status: Accepted (2026-11-28). Amended 2026-11-29 (change align-with-brief): R6 reworded and R8 added, approved by Nathalia. Amended 2026-11-30 (change add-audit-log-and-alerts): R8 extended to the estimated installment, approved by Nathalia.
 
 ## Context
 
@@ -35,6 +35,10 @@ reconciles to principal plus interest, and a documented rounding rule. The PRD
   (`booking/core-reply.ts`), so a core that disagrees is a failed booking, not
   a silent change. With a real core, `CoreBankingPort` gains a quote method,
   offers read the quote, and the reply check compares against it.
+  The quote also gives an **estimated** monthly and last installment from the
+  same split (`addOnScheduleAmounts`), shown on the offer as an estimate. It is
+  never stored and never checked against the booking: the schedule the core
+  returns at booking (R6) stays the only schedule of record.
 
 ## Alternatives considered
 
