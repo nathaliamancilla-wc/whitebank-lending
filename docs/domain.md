@@ -299,8 +299,10 @@ prototype (change align-with-brief):
   disbursements list page (a disbursement shows on its case's Loan account
   section), global search.
 - The compliance/audit, credit-risk manager and branch-officer roles and their
-  screens. Per-case history is the audit trail in this MVP, and the three
-  seeded roles are the ones the challenge requires.
+  screens. Per-case history is the audit trail in this MVP; the testing
+  account reads it across every case on the read-only "Audit log" page (A-85).
+  Sign-ins and simulator switches are not recorded. The three seeded roles are
+  the ones the challenge requires.
 
 None of these are in the challenge's required capabilities; they are listed
 because the PRD includes them, so the design notes can show explicit deferrals.

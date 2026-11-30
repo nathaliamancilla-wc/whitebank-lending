@@ -49,13 +49,13 @@
 
 ## 3. Audit log API (D3)
 
-- [ ] 3.1 Read `app.setup.ts` (the ValidationPipe options). Write `audit-log.query.ts` (the DTO from D3) and `audit-log.response.ts` (`AuditEntry`, `AuditLogResponse`).
-- [ ] 3.2 Write `audit-log.service.ts` (the keyset query from D3, read-only), `audit.controller.ts` (`@Get('audit-log') @Roles('TEST_ADMIN')`) and `audit.module.ts`, and register the module in the app module.
-- [ ] 3.3 `access-control.e2e-spec.ts`:
+- [x] 3.1 Read `app.setup.ts` (the ValidationPipe options). Write `audit-log.query.ts` (the DTO from D3) and `audit-log.response.ts` (`AuditEntry`, `AuditLogResponse`).
+- [x] 3.2 Write `audit-log.service.ts` (the keyset query from D3, read-only), `audit.controller.ts` (`@Get('audit-log') @Roles('TEST_ADMIN')`) and `audit.module.ts`, and register the module in the app module.
+- [x] 3.3 `access-control.e2e-spec.ts`:
   - add `'GET /audit-log'` to the R6 known-route list;
   - add `/audit-log` to the 401 sweep;
   - update the "fourteen known routes" comment.
-- [ ] 3.4 New `apps/api/test/audit-log.e2e-spec.ts`:
+- [x] 3.4 New `apps/api/test/audit-log.e2e-spec.ts`:
   - `B6: the audit log lists every case's history, newest first`
   - `B6: the audit log matches the case's own history`
   - `R6: staff roles are refused the audit log` (officer, approver and operations each get 403 problem details with a request ID)
@@ -65,7 +65,7 @@
   - `P4: an invalid filter is refused with a field error, never a 500` (limit 0, limit 101, before=abc, before of 20 digits, a caseReference of 30 digits, foo=1)
   - `B6: a filter that matches nothing is an empty page`
   - `B6: reading the audit log changes nothing` (the case and history counts are unchanged)
-- [ ] 3.5 Docs:
+- [x] 3.5 Docs:
   - `docs/assumptions.md` A-85.
   - `docs/domain.md` §11: the compliance/audit role stays deferred, and the testing account has the audit log; the bell's live list is built, while push, e-mail and read state stay deferred.
   - AGENTS.md "Where to edit" row (commit scope `workflow`).
