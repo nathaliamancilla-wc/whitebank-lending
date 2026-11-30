@@ -44,8 +44,9 @@ export function NotificationBell({ work }: { work: WaitingWork | 'unavailable' }
   const label =
     count === null ? 'Notifications: your waiting work could not be loaded' : `Notifications, ${count} ${count === 1 ? 'case' : 'cases'} waiting for you`;
 
+  // Not `relative`: the panel anchors to the sticky top bar's right edge, so it never runs off a narrow screen.
   return (
-    <div className="relative">
+    <div>
       <button
         ref={button}
         type="button"
@@ -64,7 +65,7 @@ export function NotificationBell({ work }: { work: WaitingWork | 'unavailable' }
         )}
       </button>
       {open && (
-        <div ref={panel} id={panelId} role="region" aria-label="Waiting for you" className="absolute right-0 top-12 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-card border border-ink-800/10 bg-paper p-2 shadow-card">
+        <div ref={panel} id={panelId} role="region" aria-label="Waiting for you" className="absolute right-3 top-full z-40 mt-1 w-80 max-w-[calc(100vw-1.5rem)] rounded-card border border-ink-800/10 bg-paper p-2 shadow-card">
           <p className="px-2 pb-1.5 pt-1 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Waiting for you</p>
           {work === 'unavailable' ? (
             <p className="px-2 pb-2 text-[13px] text-slate-600">Your waiting work could not be loaded.</p>

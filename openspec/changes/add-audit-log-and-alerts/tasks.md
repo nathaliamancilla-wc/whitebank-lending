@@ -108,7 +108,7 @@
 
 ## 6. Verification
 
-- [ ] 6.1 Chrome walk against the local API:
+- [x] 6.1 Chrome walk against the local API:
   - Marco's and Ella's bells around a prepared booking;
   - Paolo's bell for a referral;
   - Jose's bell with a "Decline only" entry;
@@ -117,4 +117,4 @@
   - the offer's monthly installment.
 
   Record it in `verification.md`.
-- [ ] 6.2 `pnpm build && pnpm test` green from the root, and a line in `docs/ai-evidence-log.md`.
+- [x] 6.2 `pnpm build && pnpm test` green from the root, and a line in `docs/ai-evidence-log.md`.
