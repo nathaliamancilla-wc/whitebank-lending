@@ -63,6 +63,7 @@ if they disagree, domain.md wins and this file is fixed.
 - **U1** Consequential actions show a confirm dialog.
 - **U2** Errors are understandable.
 - **U3** Simulated data is labelled as simulated.
+- **U4** Case figures, labels and the pipeline stay readable at common screen widths.
 
 ## Platform (P)
 

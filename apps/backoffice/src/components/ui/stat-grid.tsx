@@ -1,0 +1,28 @@
+/** One figure tile: a label, its value and an optional line under it. */
+export interface StatItem {
+  label: string;
+  value: React.ReactNode;
+  sub?: React.ReactNode;
+}
+
+/**
+ * A row of figure tiles (polish-case-ui D4, U4). Each tile puts its label at
+ * the top and its value at the bottom, so values line up even when a label
+ * wraps; a text value (money, months) never breaks across lines. Two columns
+ * until the page is wide enough for four.
+ */
+export function StatGrid({ items, label, 'data-testid': testId }: { items: StatItem[]; label?: string; 'data-testid'?: string }) {
+  return (
+    <dl aria-label={label} className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid={testId}>
+      {items.map((item) => (
+        <div key={item.label} className="flex min-w-0 flex-col justify-between gap-1 rounded-field border border-ink-800/8 bg-slate-050 px-3 py-2.5" data-testid="stat-tile">
+          <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">{item.label}</dt>
+          <dd className={`font-display text-[17px] font-extrabold leading-tight text-ink-800 tabular-nums ${typeof item.value === 'string' ? 'whitespace-nowrap' : ''}`}>
+            {item.value}
+            {item.sub && <span className="mt-0.5 block font-sans text-xs font-medium text-slate-500">{item.sub}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

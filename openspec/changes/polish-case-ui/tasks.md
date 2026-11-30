@@ -18,10 +18,10 @@
 
 ## 1. Shared pieces and the new criterion (interfaces first)
 
-- [ ] 1.1 `docs/acceptance-criteria.md`: add **U4** "Case figures, labels and the pipeline stay readable at common screen widths" under UX (added by Nathalia in this change).
-- [ ] 1.2 Add `wrap?: boolean` to `Pill` and pass it through `OutcomePill` and `StatusPill` (D4). Test in `display.test.tsx`: `D7: a wrapping pill may break onto another line` asserts the wrap class is present and `whitespace-nowrap` is absent; a pill without `wrap` keeps `whitespace-nowrap`.
-- [ ] 1.3 Add `components/ui/stat-grid.tsx` (D4). Test in `display.test.tsx`, `U4: stat tiles keep each value on one line`: each tile's `dd` holding text has `whitespace-nowrap`, and each label comes before its value.
-- [ ] 1.4 Add `components/history-entry.tsx` with `historyTimelineItem` (D8). The code moves to secondary text.
+- [x] 1.1 `docs/acceptance-criteria.md`: add **U4** "Case figures, labels and the pipeline stay readable at common screen widths" under UX (added by Nathalia in this change).
+- [x] 1.2 Add `wrap?: boolean` to `Pill` and pass it through `OutcomePill` and `StatusPill` (D4). Test in `display.test.tsx`: `D7: a wrapping pill may break onto another line` asserts the wrap class is present and `whitespace-nowrap` is absent; a pill without `wrap` keeps `whitespace-nowrap`.
+- [x] 1.3 Add `components/ui/stat-grid.tsx` (D4). Test in `display.test.tsx`, `U4: stat tiles keep each value on one line`: each tile's `dd` holding text has `whitespace-nowrap`, and each label comes before its value.
+- [x] 1.4 Add `components/history-entry.tsx` with `historyTimelineItem` (D8). The code moves to secondary text.
 
 ## 2. Figure tiles (items 2 and 5)
 
