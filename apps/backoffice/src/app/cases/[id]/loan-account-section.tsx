@@ -1,6 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { Facts } from '@/components/ui/format';
 import { Pill } from '@/components/ui/pill';
+import { StatGrid } from '@/components/ui/stat-grid';
 import { type CaseView, formatMonthlyRate, SIMULATED_CORE_LABEL } from '@/lib/cases';
 import { formatPesos } from '@/lib/money';
 
@@ -11,6 +12,15 @@ export function LoanAccountSection({ loanCase: c }: { loanCase: CaseView }) {
   return (
     <Card id="loan" title="Loan account" tag={<span data-testid="simulated-core-label">{SIMULATED_CORE_LABEL}</span>}>
       <div className="flex flex-col gap-4 text-[13.5px]" data-testid="loan-account">
+        <StatGrid
+          label="Loan figures"
+          items={[
+            { label: 'Principal', value: formatPesos(a.principalCentavos) },
+            { label: 'Interest', value: formatPesos(a.interestCentavos) },
+            { label: 'Total repayable', value: formatPesos(a.totalCentavos) },
+            { label: 'Tenor', value: `${a.tenorMonths} months` },
+          ]}
+        />
         <Facts
           rows={[
             [
@@ -20,14 +30,7 @@ export function LoanAccountSection({ loanCase: c }: { loanCase: CaseView }) {
               </span>,
             ],
             ['Booked on', a.bookingDate],
-            ['Principal', <span key="p" className="tabular-nums">{formatPesos(a.principalCentavos)}</span>],
-            [
-              'Interest',
-              <span key="i" className="tabular-nums">
-                {formatPesos(a.interestCentavos)} ({formatMonthlyRate(a.monthlyRateBp)}, {a.tenorMonths} months)
-              </span>,
-            ],
-            ['Total repayable', <span key="t" className="font-bold tabular-nums">{formatPesos(a.totalCentavos)}</span>],
+            ['Rate', `${formatMonthlyRate(a.monthlyRateBp)} add-on`],
             [
               'Disbursement',
               <span key="d" data-testid="disbursement" className="flex flex-wrap items-center gap-2">

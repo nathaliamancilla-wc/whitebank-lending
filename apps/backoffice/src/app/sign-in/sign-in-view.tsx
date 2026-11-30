@@ -46,7 +46,7 @@ export function SignInView({ health, demoPassword, expired }: SignInViewProps) {
 
       <div className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="flex w-full max-w-[460px] flex-col gap-5">
-          <div className="flex items-center gap-3 lg:hidden">
+          <div className="flex items-center justify-center gap-3 lg:hidden">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink-800 text-paper">
               <BrandMark className="h-[14px] w-6" />
             </span>
@@ -55,9 +55,9 @@ export function SignInView({ health, demoPassword, expired }: SignInViewProps) {
               <span className="text-xs text-slate-500">{APP_OWNER}</span>
             </span>
           </div>
-          <div>
-            <h1 className="font-display text-[32px] font-extrabold tracking-tight text-ink-800">Staff sign-in</h1>
-            <p className="mt-1 text-[14px] text-slate-600">Sign in with your staff account to see your work queue.</p>
+          <div className="text-center">
+            <h1 className="font-display text-[32px] font-extrabold tracking-tight text-ink-800">Sign in to {APP_NAME}</h1>
+            <p className="mt-1 text-[14px] text-slate-600">Use your staff account to open your work queue.</p>
           </div>
 
           {/* P1 (A-62): only an unreachable API is worth a line here. */}

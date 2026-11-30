@@ -19,7 +19,8 @@ Agent and contributor guide: [AGENTS.md](AGENTS.md). Specs: `openspec/specs/`.
 
 ## Demo accounts
 
-All seven share the `DEMO_PASSWORD` from `.env`; the sign-in page lists them.
+All seven share the `DEMO_PASSWORD` from `.env`; the sign-in page lists them,
+and choosing one fills in its username and the demo password (A-81).
 Usernames are `first.last` in lower case.
 
 | Username | Role | Can do |

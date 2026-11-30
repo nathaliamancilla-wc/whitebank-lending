@@ -2,6 +2,7 @@ import { Signature } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Callout } from '@/components/ui/callout';
 import { Facts } from '@/components/ui/format';
+import { StatGrid } from '@/components/ui/stat-grid';
 import { type CaseView, formatMonthlyRate, SIMULATED_BORROWER_LABEL } from '@/lib/cases';
 import { formatDateTime } from '@/lib/format';
 import { formatPesos } from '@/lib/money';
@@ -22,19 +23,16 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
   return (
     <Card id="offer" title="Offer" tag="Terms offered to the borrower">
       <div className="flex flex-col gap-4 text-[13.5px]" data-testid="offer">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            ['Amount', formatPesos(o.amountCentavos)],
-            ['Tenor', `${o.tenorMonths} months`],
-            ['Interest', formatPesos(o.interestCentavos)],
-            ['Total repayable', formatPesos(o.totalRepayableCentavos)],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-field bg-slate-050 px-3 py-2.5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
-              <p className="mt-0.5 font-display text-lg font-extrabold text-ink-800 tabular-nums">{value}</p>
-            </div>
-          ))}
-        </div>
+        <StatGrid
+          label="Offer figures"
+          data-testid="offer-figures"
+          items={[
+            { label: 'Amount', value: formatPesos(o.amountCentavos) },
+            { label: 'Tenor', value: `${o.tenorMonths} months` },
+            { label: 'Interest', value: formatPesos(o.interestCentavos) },
+            { label: 'Total repayable', value: formatPesos(o.totalRepayableCentavos) },
+          ]}
+        />
         <Facts rows={[['Rate', `${formatMonthlyRate(o.monthlyRateBp)} add-on (grade ${o.grade})`]]} />
         {o.acceptance && (
           <div data-testid="offer-acceptance">
@@ -56,7 +54,7 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
                 action="offer/acceptance"
                 label="Accept offer and e-sign"
                 title="Record acceptance and e-signature?"
-                description={<p>The simulated borrower accepts and e-signs: {terms}. The case moves to Signed.</p>}
+                description={<p>The simulated borrower accepts and e-signs: {terms}. The case moves to Signed. This cannot be undone.</p>}
                 success="Offer accepted and e-signed. The case is ready for booking."
               />
               <ActionButton
@@ -65,7 +63,7 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
                 label="Decline offer"
                 variant="secondary"
                 title="Record that the borrower declined?"
-                description={<p>The simulated borrower declines: {terms}. The case closes and cannot be reopened.</p>}
+                description={<p>The simulated borrower declines: {terms}. The case closes. This cannot be undone.</p>}
                 success="The borrower’s decline is recorded. The case is closed."
               />
             </div>

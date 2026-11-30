@@ -28,7 +28,12 @@ export function CaseHeader({ loanCase: c, viewer }: { loanCase: CaseView; viewer
             <p className="text-[13px] font-semibold text-slate-500">
               Loan file <Ref className="ml-1 text-ink-800">{<span data-testid="case-reference">{c.reference}</span>}</Ref>
             </p>
-            <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-tight text-ink-800 sm:text-[32px]">{c.applicant.fullName}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-tight text-ink-800 sm:text-[32px]">{c.applicant.fullName}</h1>
+              <Pill tone="warn" data-testid="synthetic-label">
+                {SYNTHETIC_LABEL}
+              </Pill>
+            </div>
             <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-600">
               <span className="font-display text-lg font-extrabold text-ink-800 tabular-nums">{formatPesos(c.amountCentavos)}</span>
               <span>{c.tenorMonths} months</span>
@@ -45,11 +50,6 @@ export function CaseHeader({ loanCase: c, viewer }: { loanCase: CaseView; viewer
           {c.decision?.grade && <GradeBadge grade={c.decision.grade} size="lg" />}
           <StatusPill status={c.status} data-testid="case-status" />
         </div>
-      </div>
-      <div className="mt-3">
-        <Pill tone="warn" data-testid="synthetic-label">
-          {SYNTHETIC_LABEL}
-        </Pill>
       </div>
       <div className="mt-5">
         <Stepper stages={pipelineFor(c.status, c.referral !== null)} />

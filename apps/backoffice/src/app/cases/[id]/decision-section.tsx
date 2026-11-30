@@ -3,6 +3,7 @@ import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
 import { DateTime } from '@/components/ui/format';
 import { GradeBadge } from '@/components/ui/grade-badge';
+import { StatGrid } from '@/components/ui/stat-grid';
 import { OutcomePill, Pill } from '@/components/ui/pill';
 import { type DecisionView, type EarlierDecisionView, providerFacts, SIMULATED_PROVIDER_LABEL } from '@/lib/cases';
 import { bandsApplyTo, SCORE_BAND_SEGMENTS, SCORE_MAX, SCORE_MIN, scorePosition } from '@/lib/score-bands';
@@ -143,21 +144,16 @@ export function DecisionSection({ decision: d, earlier = [] }: { decision: Decis
       <ReplayCheck d={d} />
       <EarlierDecisions earlier={earlier} />
       <ScoreCard d={d} />
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {(
-          [
-            ['Outcome', <OutcomePill key="o" outcome={d.outcome} data-testid="decision-outcome" />],
-            ['Debt-to-income', d.dtiPercent !== null ? `${d.dtiPercent}%` : 'Not worked out'],
-            ['Decided', <DateTime key="t" iso={d.decidedAt} />],
-            ['Versions', `${d.rulesetVersion} · ${d.scorecardVersion}`],
-          ] as [string, React.ReactNode][]
-        ).map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-field border border-ink-800/8 px-3 py-2.5">
-            <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</dt>
-            <dd className="mt-1 text-[13.5px] font-semibold text-ink-800">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <StatGrid
+        label="Decision facts"
+        size="sm"
+        items={[
+          { label: 'Outcome', value: <OutcomePill outcome={d.outcome} wrap data-testid="decision-outcome" /> },
+          { label: 'Debt-to-income', value: d.dtiPercent !== null ? `${d.dtiPercent}%` : 'Not worked out' },
+          { label: 'Decided', value: <DateTime iso={d.decidedAt} /> },
+          { label: 'Versions', value: <span className="break-words">{`${d.rulesetVersion} · ${d.scorecardVersion}`}</span> },
+        ]}
+      />
       {d.reasons.length > 0 && (
         <div>
           <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Reasons</h3>
@@ -171,7 +167,7 @@ export function DecisionSection({ decision: d, earlier = [] }: { decision: Decis
           </ul>
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         <div>
           <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Knockout rules</h3>
           <ul className="flex flex-col divide-y divide-ink-800/6 rounded-field border border-ink-800/8" aria-label="Knockout rules">

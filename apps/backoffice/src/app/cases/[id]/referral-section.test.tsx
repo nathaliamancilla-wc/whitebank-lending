@@ -184,6 +184,12 @@ describe('referral review section', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('U1: the recommendation dialog says it cannot be changed', () => {
+    render(<ReferralSection loanCase={JOEL_REFERRED} viewer={PAOLO} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Submit recommendation' }));
+    expect(screen.getByRole('dialog').textContent).toContain('You cannot change it after sending.');
+  });
+
   it('V2: an API field error is shown next to its field', async () => {
     vi.stubGlobal(
       'fetch',
@@ -226,33 +232,84 @@ describe('referral review section', () => {
 });
 
 describe('approver actions', () => {
+  /** The approver's choice cards (polish-case-ui D1): each radio's name starts with its label. */
+  const choice = (label: 'Approve' | 'Decline') => screen.queryByRole('radio', { name: new RegExp(`^${label}`) }) as HTMLInputElement | null;
+
   it('U1: approving asks for confirmation first', async () => {
     const fetchMock = okFetch();
     vi.stubGlobal('fetch', fetchMock);
     render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    fireEvent.click(choice('Approve')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve loan' }));
     expect(screen.getByRole('dialog').textContent).toContain('₱400,000.00 for 24 months');
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
     expect(fetchMock).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve loan' }));
     confirmIn();
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(`/api/cases/${MARIA_PENDING.id}/referral/approval`);
   });
 
+  it('U1: nothing is chosen until the approver chooses', () => {
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
+    expect(choice('Approve')!.checked).toBe(false);
+    expect(choice('Decline')!.checked).toBe(false);
+    expect(screen.queryByLabelText('Reason for declining')).toBeNull();
+    expect(screen.queryByText('Decline reason')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve loan' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Decline loan' })).toBeNull();
+  });
+
+  it('U1: the approve dialog says the decision is final', () => {
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
+    fireEvent.click(choice('Approve')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve loan' }));
+    const dialog = screen.getByRole('dialog').textContent ?? '';
+    expect(dialog).toContain('₱400,000.00 for 24 months');
+    expect(dialog).toContain('This decision is final and cannot be edited.');
+  });
+
+  it('U1: the decline dialog says the decision is final', () => {
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
+    fireEvent.click(choice('Decline')!);
+    chooseDeclineCode('Income does not support the repayments');
+    fireEvent.change(screen.getByLabelText('Reason for declining'), { target: { value: 'Income too low for this amount' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Decline loan' }));
+    const dialog = screen.getByRole('dialog').textContent ?? '';
+    expect(dialog).toContain('Income does not support the repayments');
+    expect(dialog).toContain('“Income too low for this amount”');
+    expect(dialog).toContain('This decision is final and cannot be edited.');
+  });
+
+  it('U1: switching the choice keeps the decline reason', () => {
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
+    fireEvent.click(choice('Decline')!);
+    chooseDeclineCode('Income does not support the repayments');
+    fireEvent.change(screen.getByLabelText('Reason for declining'), { target: { value: 'Income too low for this amount' } });
+    fireEvent.click(choice('Approve')!);
+    expect(screen.queryByLabelText('Reason for declining')).toBeNull();
+    fireEvent.click(choice('Decline')!);
+    expect((screen.getByLabelText('Reason for declining') as HTMLTextAreaElement).value).toBe('Income too low for this amount');
+    expect(screen.getByLabelText('Decline reason').textContent).toContain('Income does not support the repayments');
+    expect((screen.getByRole('button', { name: 'Decline loan' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('V4: Jose sees no Approve button above his authority', () => {
     render(<ReferralSection loanCase={MARIA_PENDING} viewer={JOSE} />);
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve loan' })).toBeNull();
+    expect(choice('Approve')).toBeNull();
     expect(screen.getByTestId('approval-blocked').textContent).toContain('above your approval authority of ₱200,000.00');
-    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy();
+    expect(choice('Decline')!.checked).toBe(true);
+    expect(screen.getByRole('button', { name: 'Decline loan' })).toBeTruthy();
+    expect(screen.getByLabelText('Reason for declining')).toBeTruthy();
   });
 
   it('V3: decline needs a reason before its dialog sends', async () => {
     const fetchMock = okFetch();
     vi.stubGlobal('fetch', fetchMock);
     render(<ReferralSection loanCase={MARIA_PENDING} viewer={JOSE} />);
-    const decline = screen.getByRole('button', { name: 'Decline' }) as HTMLButtonElement;
+    const decline = screen.getByRole('button', { name: 'Decline loan' }) as HTMLButtonElement;
     expect(decline.disabled).toBe(true);
     // A-72: the code is required too; with it chosen, the reason is what is still missing.
     chooseDeclineCode('Outside lending policy');
@@ -271,7 +328,10 @@ describe('approver actions', () => {
     const fetchMock = okFetch();
     vi.stubGlobal('fetch', fetchMock);
     render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
-    const decline = screen.getByRole('button', { name: 'Decline' }) as HTMLButtonElement;
+    // The reason fields appear only once Decline is chosen.
+    expect(screen.queryByLabelText('Reason for declining')).toBeNull();
+    fireEvent.click(choice('Decline')!);
+    const decline = screen.getByRole('button', { name: 'Decline loan' }) as HTMLButtonElement;
     fireEvent.change(screen.getByLabelText('Reason for declining'), { target: { value: 'Agree: income does not support the loan' } });
     expect(decline.disabled).toBe(true);
     chooseDeclineCode('Income does not support the repayments');

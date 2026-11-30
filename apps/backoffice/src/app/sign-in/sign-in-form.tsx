@@ -26,8 +26,8 @@ export function SignInForm({
 }: {
   disabled: boolean;
   expired: boolean;
-  /** A demo username to put in the form (a new `nonce` puts it again). */
-  prefill?: { username: string; nonce: number };
+  /** A demo account to put in the form: its username and, when configured, the demo password (A-81). A new `nonce` puts it again. */
+  prefill?: { username: string; password?: string; nonce: number };
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(disabled ? SERVICE_UNAVAILABLE : null);
@@ -41,6 +41,7 @@ export function SignInForm({
   useEffect(() => {
     if (!prefill) return;
     setValue('username', prefill.username, { shouldValidate: false });
+    if (prefill.password) setValue('password', prefill.password, { shouldValidate: false });
   }, [prefill, setValue]);
 
   async function onSubmit(values: SignInValues) {

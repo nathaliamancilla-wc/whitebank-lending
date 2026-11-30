@@ -160,6 +160,16 @@ describe('case page: statuses, outcome and pipeline', () => {
     expect(screen.getAllByTestId('decision-reason').map((r) => r.textContent)).toEqual(JOEL_REASONS.map((r) => r.label));
   });
 
+  it('D7: a long outcome label stays inside its tile', async () => {
+    await open(JOEL_REFERRED, PAOLO);
+    const outcome = screen.getByTestId('decision-outcome');
+    expect(outcome.closest('[data-testid="stat-tile"]')).not.toBeNull();
+    expect(outcome.className).toContain('whitespace-normal');
+    expect(outcome.className).toContain('max-w-full');
+    expect(outcome.className).not.toContain('whitespace-nowrap');
+    expect(tone('decision-outcome')).toBe('warn');
+  });
+
   it('D7: an auto-declined case shows its reasons with the negative tone', async () => {
     await open(RAMON_DECLINED, PAOLO);
     expect(screen.getByTestId('case-status').textContent).toBe('Auto-declined');
@@ -208,6 +218,19 @@ describe('case page: statuses, outcome and pipeline', () => {
   });
 });
 
+describe('case page: layout', () => {
+  it('U4: the case page has no section menu', async () => {
+    await open(MARIA_APPROVED, PAOLO);
+    expect(screen.queryByRole('navigation', { name: 'Loan file sections' })).toBeNull();
+    expect(document.querySelector('a[href="#overview"]')).toBeNull();
+    for (const id of ['overview', 'decision', 'offer', 'history']) expect(document.getElementById(id)).not.toBeNull();
+    // The header still carries what the bar repeated: reference, applicant and status.
+    expect(screen.getByTestId('case-reference').textContent).toBe(MARIA_APPROVED.reference);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Maria Santos');
+    expect(screen.getByTestId('case-status').textContent).toBe('Approved');
+  });
+});
+
 describe('case page: next action', () => {
   it("V1: the officer's next action on a referred case is the recommendation", async () => {
     await open(JOEL_REFERRED, PAOLO);
@@ -223,11 +246,14 @@ describe('case page: next action', () => {
     await open(MARIA_PENDING, JOSE);
     expect(nextAction().textContent).toContain('above your approval authority of ₱200,000.00');
     expect(nextAction().textContent).toContain('You can still decline it');
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve loan' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^Approve/ })).toBeNull();
+    expect((screen.getByRole('radio', { name: /^Decline/ }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('button', { name: 'Decline loan' })).toBeTruthy();
     cleanup();
     await open(MARIA_PENDING, APPROVER_RINA);
-    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /^Approve/ }));
+    expect(screen.getByRole('button', { name: 'Approve loan' })).toBeTruthy();
   });
 
   it("R5: the booking's maker sees no approval on the case page", async () => {
@@ -235,6 +261,7 @@ describe('case page: next action', () => {
     expect(nextAction().textContent).toContain('Another loan operations user must check it');
     expect(screen.queryByRole('button', { name: 'Approve booking' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reject booking' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^(Approve|Reject)/ })).toBeNull();
   });
 
   it('R4: a viewer without an action sees none', async () => {
@@ -248,9 +275,10 @@ describe('case page: next action', () => {
     await open(approvedByRina, APPROVER_RINA);
     expect(nextAction().textContent).toContain('No action for your role at this stage.');
     expect(within(nextAction()).queryByRole('link')).toBeNull();
-    for (const name of ['Approve', 'Decline', 'Accept offer and e-sign', 'Decline offer', 'Prepare booking', 'Approve booking', 'Run decision']) {
+    for (const name of ['Approve loan', 'Decline loan', 'Accept offer and e-sign', 'Decline offer', 'Prepare booking', 'Approve booking', 'Reject booking', 'Run decision']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
+    expect(screen.queryByRole('radio', { name: /^(Approve|Decline|Reject)/ })).toBeNull();
   });
 });
 
@@ -267,9 +295,10 @@ describe('case page: the testing account (add-simulator-admin)', () => {
       if (loanCase.referral) expect(document.getElementById('referral')).not.toBeNull();
       if (loanCase.bookingChecklist) expect(document.getElementById('booking')).not.toBeNull();
       // ...with no control in any of them.
-      for (const name of ['Run decision', 'Recommend', 'Approve', 'Decline', 'Accept offer and e-sign', 'Decline offer', 'Prepare booking', 'Approve booking', 'Reject booking']) {
+      for (const name of ['Run decision', 'Recommend', 'Submit recommendation', 'Approve loan', 'Decline loan', 'Accept offer and e-sign', 'Decline offer', 'Prepare booking', 'Approve booking', 'Reject booking']) {
         expect(screen.queryByRole('button', { name })).toBeNull();
       }
+      expect(screen.queryByRole('radio', { name: /^(Approve|Decline|Reject)/ })).toBeNull();
       expect(nextAction().textContent).toContain('Testing accounts take no case actions.');
       expect(within(nextAction()).queryByRole('link')).toBeNull();
       cleanup();
@@ -299,6 +328,14 @@ describe('case page: history', () => {
     expect(rows[1].textContent).toContain('DECISION_REFERRED');
     // When, in Manila time (07:00:01Z is 3:00 PM in Manila).
     expect(rows[1].textContent).toContain('Nov 28, 2026, 3:00 PM');
+    // The plain-language action leads the row; the recorded code follows as quiet secondary text (polish-case-ui D8).
+    for (const row of rows) {
+      const text = row.textContent ?? '';
+      const code = within(row).getByTestId('history-code');
+      expect(text.indexOf(code.textContent ?? '')).toBeGreaterThan(text.indexOf(row.querySelector('div')?.textContent ?? '?'));
+      expect(code.className).toContain('text-slate-500');
+    }
+    expect(rows[0].querySelector('div')?.textContent).toBe('Application submitted');
   });
 
   it('U3: booking history entries say simulated', async () => {

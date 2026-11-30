@@ -11,11 +11,12 @@ import { SignInForm } from './sign-in-form';
 
 /**
  * The form, and a small "Demo accounts" button that opens the labelled demo
- * accounts (R1) in a dialog. Choosing an account puts its username in the form;
- * the password is shown, never filled in for you.
+ * accounts (R1) in a dialog. Choosing an account fills in its username and, when
+ * the console has DEMO_PASSWORD, the demo password, which this dialog already
+ * shows (A-81).
  */
 export function SignInPanel({ disabled, expired, demoPassword }: { disabled: boolean; expired: boolean; demoPassword: string | undefined }) {
-  const [prefill, setPrefill] = useState<{ username: string; nonce: number }>();
+  const [prefill, setPrefill] = useState<{ username: string; password?: string; nonce: number }>();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -45,7 +46,7 @@ export function SignInPanel({ disabled, expired, demoPassword }: { disabled: boo
               <Pill tone="warn">Not real people</Pill>
             </div>
             <p className="text-slate-600">
-              Choose an account to fill in its username. All share the demo password{' '}
+              Choose an account to fill in its username and the demo password. All share the demo password{' '}
               {demoPassword ? (
                 <code className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-ink-800" data-testid="demo-password">{demoPassword}</code>
               ) : (
@@ -60,7 +61,7 @@ export function SignInPanel({ disabled, expired, demoPassword }: { disabled: boo
                     type="button"
                     disabled={disabled}
                     onClick={() => {
-                      setPrefill((p) => ({ username: a.username, nonce: (p?.nonce ?? 0) + 1 }));
+                      setPrefill((p) => ({ username: a.username, password: demoPassword, nonce: (p?.nonce ?? 0) + 1 }));
                       close();
                     }}
                     className="flex w-full items-center gap-2.5 rounded-field border border-ink-800/8 bg-paper px-3 py-2 text-left hover:border-gold-500 disabled:opacity-50"
@@ -85,7 +86,7 @@ export function SignInPanel({ disabled, expired, demoPassword }: { disabled: boo
                     type="button"
                     disabled={disabled}
                     onClick={() => {
-                      setPrefill((p) => ({ username: a.username, nonce: (p?.nonce ?? 0) + 1 }));
+                      setPrefill((p) => ({ username: a.username, password: demoPassword, nonce: (p?.nonce ?? 0) + 1 }));
                       close();
                     }}
                     className="flex w-full items-center gap-2.5 rounded-field border border-ink-800/8 bg-paper px-3 py-2 text-left hover:border-gold-500 disabled:opacity-50"

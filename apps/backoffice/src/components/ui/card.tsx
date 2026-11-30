@@ -26,7 +26,7 @@ export function Card({
 }) {
   const Heading = titleLevel === 2 ? 'h2' : 'h3';
   return (
-    <div id={id} data-testid={testId} className={`min-w-0 scroll-mt-40 rounded-card border border-ink-800/10 bg-paper shadow-card ${className}`}>
+    <div id={id} data-testid={testId} className={`min-w-0 scroll-mt-20 rounded-card border border-ink-800/10 bg-paper shadow-card ${className}`}>
       {title && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink-800/6 px-5 py-3.5">
           <div className="flex min-w-0 items-baseline gap-2">

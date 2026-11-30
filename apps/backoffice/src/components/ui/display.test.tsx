@@ -11,7 +11,8 @@ import { Field, Input, MoneyInput, RadioCard } from './field';
 import { DateTime, Facts, Money, Ref } from './format';
 import { GradeBadge } from './grade-badge';
 import { KpiTile } from './kpi-tile';
-import { OutcomePill, StatusPill } from './pill';
+import { OutcomePill, Pill, StatusPill } from './pill';
+import { StatGrid } from './stat-grid';
 import { Stepper } from './stepper';
 import { Timeline } from './timeline';
 
@@ -31,6 +32,47 @@ describe('display components', () => {
     expect(screen.getByTestId('outcome').getAttribute('data-tone')).toBe('warn');
   });
 
+  it('D7: a wrapping pill may break onto another line', () => {
+    render(
+      <>
+        <OutcomePill outcome="REFERRED" wrap data-testid="wrapping" />
+        <Pill tone="warn" data-testid="plain">
+          Referred for review
+        </Pill>
+      </>,
+    );
+    const wrapping = screen.getByTestId('wrapping');
+    expect(wrapping.className).toContain('whitespace-normal');
+    expect(wrapping.className).toContain('max-w-full');
+    expect(wrapping.className).not.toContain('whitespace-nowrap');
+    expect(wrapping.getAttribute('data-tone')).toBe('warn');
+    expect(screen.getByTestId('plain').className).toContain('whitespace-nowrap');
+  });
+
+  it('U4: stat tiles keep each value on one line', () => {
+    render(
+      <StatGrid
+        label="Figures"
+        items={[
+          { label: 'Amount', value: '₱150,000.00' },
+          { label: 'Total repayable', value: '₱193,200.00', sub: 'principal plus interest' },
+          { label: 'Outcome', value: <OutcomePill outcome="REFERRED" wrap /> },
+        ]}
+      />,
+    );
+    const tiles = screen.getAllByTestId('stat-tile');
+    expect(tiles).toHaveLength(3);
+    for (const tile of tiles) {
+      const [dt, dd] = [tile.querySelector('dt'), tile.querySelector('dd')];
+      expect(dt && dd && dt.compareDocumentPosition(dd) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(tiles[0].querySelector('dd')?.className).toContain('whitespace-nowrap');
+    expect(tiles[1].querySelector('dd')?.className).toContain('whitespace-nowrap');
+    expect(tiles[1].textContent).toContain('principal plus interest');
+    // A node value (a pill) wraps on its own; its tile does not force one line.
+    expect(tiles[2].querySelector('dd')?.className).not.toContain('whitespace-nowrap');
+  });
+
   it('grade badges name the grade for screen readers, and show — without one', () => {
     const { container, rerender } = render(<GradeBadge grade="C" />);
     expect(container.textContent).toBe('Grade C');
@@ -38,7 +80,7 @@ describe('display components', () => {
     expect(container.textContent).toBe('—Not graded');
   });
 
-  it('the stepper gives each stage its state as text, and marks the current one', () => {
+  it('A3: the stepper numbers the stages and checks the done ones', () => {
     render(<Stepper stages={pipelineFor('APPROVED', false)} />);
     const steps = screen.getAllByRole('listitem');
     expect(steps.map((s) => s.textContent)).toEqual([
@@ -46,11 +88,14 @@ describe('display components', () => {
       'Decision: done',
       'Review: skipped',
       'Approval: skipped',
-      'Offer & signature: current stage',
-      'Booking: not reached',
-      'Disbursed: not reached',
+      '5Offer & signature: current stage',
+      '6Booking: not reached',
+      '7Disbursed: not reached',
     ]);
+    // Done steps draw a check icon instead of their number.
+    for (const done of steps.slice(0, 2)) expect(done.querySelector('svg')).not.toBeNull();
     expect(steps[4].getAttribute('aria-current')).toBe('step');
+    expect(steps.filter((s) => s.getAttribute('aria-current')).length).toBe(1);
     cleanup();
     render(<Stepper stages={pipelineFor('BOOKING_FAILED', true)} />);
     expect(screen.getAllByRole('listitem')[5].textContent).toBe('Booking: failed');
