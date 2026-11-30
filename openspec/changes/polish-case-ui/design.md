@@ -107,7 +107,7 @@ one line. Below `xl` it shows two by two.
 
 ### D5. Sign-in heading and demo password
 
-- `sign-in-view.tsx`: the `<h1>` reads "Sign in to WhiteBank Lending". It and the subtitle are `text-center`, and so is the narrow-screen brand row.
+- `sign-in-view.tsx`: the `<h1>` reads "Sign in to Lending Ops", built from `APP_NAME` so it follows the brand (Nathalia, during apply). It and the subtitle are `text-center`, and so is the narrow-screen brand row.
 - `sign-in-panel.tsx`: `prefill` becomes `{ username, password?, nonce }`. Choosing an account passes `password: demoPassword` (the prop the page already has from `DEMO_PASSWORD`).
 - `sign-in-form.tsx`: `setValue('password', prefill.password)` when it is present.
 - The dialog's copy changes to "Choose an account to fill in its username and the demo password".

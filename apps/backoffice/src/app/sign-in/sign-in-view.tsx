@@ -56,7 +56,7 @@ export function SignInView({ health, demoPassword, expired }: SignInViewProps) {
             </span>
           </div>
           <div className="text-center">
-            <h1 className="font-display text-[32px] font-extrabold tracking-tight text-ink-800">Sign in to WhiteBank Lending</h1>
+            <h1 className="font-display text-[32px] font-extrabold tracking-tight text-ink-800">Sign in to {APP_NAME}</h1>
             <p className="mt-1 text-[14px] text-slate-600">Use your staff account to open your work queue.</p>
           </div>
 

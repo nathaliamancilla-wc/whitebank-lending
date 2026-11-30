@@ -46,7 +46,7 @@ Acceptance criteria this change touches:
   - The grid has two columns until the page is wide enough for four.
   - A pill inside a tile wraps instead of overflowing.
 - **Sign-in (item 3).**
-  - The heading reads "Sign in to WhiteBank Lending" and is centred with its subtitle.
+  - The heading reads "Sign in to Lending Ops", the app's name (`APP_NAME`; Nathalia corrected it from "WhiteBank Lending", the owner, during apply), and is centred with its subtitle.
   - Choosing a demo account fills in its username and, when the console has `DEMO_PASSWORD`, the demo password. The password is already shown in the same dialog.
 - **Section bar removed (item 6).**
   - The sticky bar under the case header goes: the section menu, the reference, the name and the status. The header already shows the last three.

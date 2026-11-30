@@ -91,7 +91,7 @@
 
 ## 6. Sign-in (item 3, D5)
 
-- [x] 6.1 `sign-in-view.tsx`: heading "Sign in to WhiteBank Lending", centred with its subtitle.
+- [x] 6.1 `sign-in-view.tsx`: heading "Sign in to Lending Ops" (the app name, `APP_NAME`; corrected by Nathalia during apply), centred with its subtitle.
 - [x] 6.2 `sign-in-panel.tsx` and `sign-in-form.tsx`: prefill carries the demo password when set; the dialog copy is updated.
 - [x] 6.3 Tests:
   - In `sign-in-demo.test.tsx`, the existing `R1: choosing a demo account fills in its username, never the password` changes with the requirement to `R1: choosing a demo account fills in its username and the demo password` (a spec delta, A-81).

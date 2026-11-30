@@ -5,8 +5,8 @@
 The staff console SHALL show a sign-in page to anyone without a valid session,
 and after sign-in SHALL take each user to their role's queue (the testing
 account to Simulator controls, A-68), showing their name, role and a
-sign-out control. The page's heading SHALL read "Sign in to WhiteBank
-Lending". Choosing a listed demo account SHALL fill in its username and, when
+sign-out control. The page's heading SHALL read "Sign in to Lending
+Ops". Choosing a listed demo account SHALL fill in its username and, when
 the console is configured with the demo password, that password (A-81).
 
 #### Scenario: R1 each role lands on its own queue
@@ -32,7 +32,7 @@ the console is configured with the demo password, that password (A-81).
 
 - **GIVEN** the API is reachable and nobody is signed in
 - **WHEN** someone opens the sign-in page
-- **THEN** the heading reads "Sign in to WhiteBank Lending", and the page lists the seeded demo accounts and states they are demo-only with synthetic data, with Test Admin listed apart from the staff as a testing account (A-67)
+- **THEN** the heading reads "Sign in to Lending Ops", and the page lists the seeded demo accounts and states they are demo-only with synthetic data, with Test Admin listed apart from the staff as a testing account (A-67)
 
 #### Scenario: R1 choosing a demo account fills in its username and the demo password
 
