@@ -54,7 +54,7 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
                 action="offer/acceptance"
                 label="Accept offer and e-sign"
                 title="Record acceptance and e-signature?"
-                description={<p>The simulated borrower accepts and e-signs: {terms}. The case moves to Signed.</p>}
+                description={<p>The simulated borrower accepts and e-signs: {terms}. The case moves to Signed. This cannot be undone.</p>}
                 success="Offer accepted and e-signed. The case is ready for booking."
               />
               <ActionButton
@@ -63,7 +63,7 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
                 label="Decline offer"
                 variant="secondary"
                 title="Record that the borrower declined?"
-                description={<p>The simulated borrower declines: {terms}. The case closes and cannot be reopened.</p>}
+                description={<p>The simulated borrower declines: {terms}. The case closes. This cannot be undone.</p>}
                 success="The borrower’s decline is recorded. The case is closed."
               />
             </div>

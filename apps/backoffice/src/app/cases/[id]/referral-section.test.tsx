@@ -184,6 +184,12 @@ describe('referral review section', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('U1: the recommendation dialog says it cannot be changed', () => {
+    render(<ReferralSection loanCase={JOEL_REFERRED} viewer={PAOLO} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Submit recommendation' }));
+    expect(screen.getByRole('dialog').textContent).toContain('You cannot change it after sending.');
+  });
+
   it('V2: an API field error is shown next to its field', async () => {
     vi.stubGlobal(
       'fetch',
@@ -253,6 +259,27 @@ describe('approver actions', () => {
     expect(screen.queryByText('Decline reason')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Approve loan' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Decline loan' })).toBeNull();
+  });
+
+  it('U1: the approve dialog says the decision is final', () => {
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
+    fireEvent.click(choice('Approve')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve loan' }));
+    const dialog = screen.getByRole('dialog').textContent ?? '';
+    expect(dialog).toContain('₱400,000.00 for 24 months');
+    expect(dialog).toContain('This decision is final and cannot be edited.');
+  });
+
+  it('U1: the decline dialog says the decision is final', () => {
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
+    fireEvent.click(choice('Decline')!);
+    chooseDeclineCode('Income does not support the repayments');
+    fireEvent.change(screen.getByLabelText('Reason for declining'), { target: { value: 'Income too low for this amount' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Decline loan' }));
+    const dialog = screen.getByRole('dialog').textContent ?? '';
+    expect(dialog).toContain('Income does not support the repayments');
+    expect(dialog).toContain('“Income too low for this amount”');
+    expect(dialog).toContain('This decision is final and cannot be edited.');
   });
 
   it('V4: Jose sees no Approve button above his authority', () => {

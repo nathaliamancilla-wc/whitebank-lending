@@ -87,7 +87,7 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
                 disabled={!allTicked}
                 body={{ checklist: { decisionComplete: true, offerAccepted: true, documentsSigned: true } }}
                 title="Prepare this booking?"
-                description={<p>You confirm the checklist and send {loan} for a booking check. Another loan operations user must approve it.</p>}
+                description={<p>You confirm the checklist and send {loan} for a booking check. Another loan operations user must approve it. You cannot change the checklist after sending.</p>}
               />
             )}
           </fieldset>

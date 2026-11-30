@@ -209,7 +209,7 @@ export function RecommendationForm({
       </div>
       {pending && (
         <ConfirmDialog title="Send this recommendation?" confirmLabel="Submit recommendation" busy={busy} danger={kind === 'DECLINE'} onConfirm={confirm} onCancel={() => setPending(null)}>
-          <p>{pending.summary}. The case moves to Pending approval for an approver.</p>
+          <p>{pending.summary}. The case moves to Pending approval for an approver. You cannot change it after sending.</p>
         </ConfirmDialog>
       )}
     </form>

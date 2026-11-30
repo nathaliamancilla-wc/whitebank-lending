@@ -192,6 +192,23 @@ describe('booking section', () => {
     expect(JSON.parse(init.body as string)).toEqual({ reason: 'Signature page missing' });
   });
 
+  it('U1: preparing a booking says the checklist cannot be changed', () => {
+    render(<BookingSection loanCase={SIGNED_CASE} viewer={MARCO} />);
+    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare booking' }));
+    expect(screen.getByRole('dialog').textContent).toContain('You cannot change the checklist after sending.');
+  });
+
+  it('U1: rejecting a booking says it can be prepared again', () => {
+    render(<BookingSection loanCase={PENDING_CASE} viewer={ELLA} />);
+    chooseCheck('Reject');
+    fireEvent.change(screen.getByLabelText('Reason for rejecting'), { target: { value: 'Signature page missing' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject booking' }));
+    const dialog = screen.getByRole('dialog').textContent ?? '';
+    expect(dialog).toContain('goes back to Signed');
+    expect(dialog).toContain('can be prepared again');
+  });
+
   it('other roles see no booking buttons; failed cases offer a retry', () => {
     render(<BookingSection loanCase={SIGNED_CASE} viewer={RINA} />);
     expect(screen.queryByRole('button')).toBeNull();

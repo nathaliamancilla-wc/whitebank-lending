@@ -58,8 +58,8 @@
 
 ## 4. Final-action wording (D3)
 
-- [ ] 4.1 Add the final sentence from D3 to each dialog: approve and decline loan, the recommendation, accept and decline offer, prepare booking, reject booking.
-- [ ] 4.2 Tests, each asserting the sentence in the open dialog. Existing cancel-sends-nothing tests stay green.
+- [x] 4.1 Add the final sentence from D3 to each dialog: approve and decline loan, the recommendation, accept and decline offer, prepare booking, reject booking.
+- [x] 4.2 Tests, each asserting the sentence in the open dialog. Existing cancel-sends-nothing tests stay green.
   - `U1: the approve dialog says the decision is final`
   - `U1: the decline dialog says the decision is final`
   - `U1: the recommendation dialog says it cannot be changed`

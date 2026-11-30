@@ -31,6 +31,18 @@ describe('offer section', () => {
     expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(`/api/cases/${APPROVED_CASE.id}/offer/acceptance`);
   });
 
+  it('U1: accepting the offer says it cannot be undone', () => {
+    render(<OfferSection loanCase={APPROVED_CASE} viewer={PAOLO} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept offer and e-sign' }));
+    expect(screen.getByRole('dialog').textContent).toContain('This cannot be undone.');
+  });
+
+  it('U1: declining the offer says it cannot be undone', () => {
+    render(<OfferSection loanCase={APPROVED_CASE} viewer={PAOLO} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Decline offer' }));
+    expect(screen.getByRole('dialog').textContent).toContain('This cannot be undone.');
+  });
+
   it('U3: the borrower panel says it is simulated', () => {
     render(<OfferSection loanCase={APPROVED_CASE} viewer={PAOLO} />);
     expect(screen.getByTestId('simulated-borrower-label').textContent).toBe('Simulated borrower action');
