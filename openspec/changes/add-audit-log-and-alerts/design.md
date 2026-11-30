@@ -88,6 +88,9 @@ It is an **estimate**, a stand-in for the core's quote:
 
   They are kept as strings, so the result does not depend on whether `transform` is enabled; `app.setup.ts` is read
   first to confirm. An unknown parameter is refused by `forbidNonWhitelisted`, and a field error names it (P4, U2).
+  Whitelisting cannot see keys named like `Object.prototype` members (`constructor`, `__proto__`, `toString`), so
+  the controller also refuses any own key of the raw query that the DTO does not declare (code review), with the
+  same field-error shape.
 - **Query.**
   - `case_history`, joined to `staff_user` (actor name and username) and `loan_case` (number, for the reference).
   - Filters: `loan_case.number = parsed reference number`, `staff_user.username = actor`, `h.action = action`, and
@@ -143,7 +146,7 @@ It is an **estimate**, a stand-in for the core's quote:
   |---|---|---|---|
   | referrals | every item (the queue already holds only the officer's own referrals) | "Recommend a decision" | `#referral` |
   | approvals | approvable | "Approve or decline" | `#referral` |
-  | approvals | not approvable | "Decline only: outside your approval authority" | `#referral` |
+  | approvals | not approvable | the approvals queue's flag for its reason (`APPROVAL_BLOCK_FLAG`): "Above your approval authority", "Grade outside your approval grades", "Decline only: the officer recommended decline" or "Decline only: no approvable grade" (code review) | `#referral` |
   | bookings | `READY_TO_PREPARE` | "Prepare booking" | `#booking` |
   | bookings | `AWAITING_CHECK`, `preparedBy.id !== user.id` | "Check booking" | `#booking` |
   | bookings | `AWAITING_CHECK`, prepared by the user | left out (maker-checker, R5) | |

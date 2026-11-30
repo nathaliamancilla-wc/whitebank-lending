@@ -32,6 +32,22 @@ describe('notification bell', () => {
     expect(document.activeElement).toBe(bell);
   });
 
+  it('the bell controls the list only while it is open, and tabbing out closes it', () => {
+    render(
+      <>
+        <NotificationBell work={work(2)} />
+        <button type="button">elsewhere</button>
+      </>,
+    );
+    const bell = screen.getByRole('button', { name: 'Notifications, 2 cases waiting for you' });
+    expect(bell.getAttribute('aria-controls')).toBeNull();
+    fireEvent.click(bell);
+    const panel = screen.getByRole('region', { name: 'Waiting for you' });
+    expect(bell.getAttribute('aria-controls')).toBe(panel.id);
+    fireEvent.blur(within(panel).getAllByRole('link')[0], { relatedTarget: screen.getByRole('button', { name: 'elsewhere' }) });
+    expect(screen.queryByRole('region', { name: 'Waiting for you' })).toBeNull();
+  });
+
   it('a click outside closes the list; nothing waiting shows no number', () => {
     render(
       <>

@@ -61,8 +61,8 @@ SHALL be refused with 400 problem details naming the field.
 #### Scenario: P4 an invalid filter is refused with a field error, never a 500
 
 - **GIVEN** Test Admin is signed in
-- **WHEN** they ask for `limit=0`, `limit=101`, `before=abc`, `before=99999999999999999999`, `caseReference=PL-` followed by 30 digits, and an unknown parameter `foo=1`
-- **THEN** each response is 400 problem details whose errors name `limit`, `limit`, `before`, `before`, `caseReference` and `foo`
+- **WHEN** they ask for `limit=0`, `limit=101`, `before=abc`, `before=99999999999999999999`, `caseReference=PL-` followed by 30 digits, an unknown parameter `foo=1`, and parameters named like built-in object members (`constructor`, `toString`, `hasOwnProperty`, `__proto__`)
+- **THEN** each response is 400 problem details whose errors name the offending parameter
 
 #### Scenario: B6 a filter that matches nothing is an empty page
 

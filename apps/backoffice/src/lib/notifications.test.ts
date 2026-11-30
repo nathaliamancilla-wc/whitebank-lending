@@ -54,8 +54,25 @@ describe('waiting work for the bell (A-84)', () => {
     } as ApprovalQueueItem);
     const jose = waitingWorkFor({ id: 'u-jose' }, 'approvals', [approval('1', false), approval('2', true)]);
     expect(jose.items.map((i) => [i.text, i.href])).toEqual([
-      ['Decline only: outside your approval authority', '/cases/1#referral'],
+      ['Above your approval authority', '/cases/1#referral'],
       ['Approve or decline', '/cases/2#referral'],
+    ]);
+  });
+
+  it('R1: each blocked approval gives its own reason, as the approvals queue does', () => {
+    const blocked = (id: string, reason: string) =>
+      ({ id, reference: `PL-0000${id}`, applicantName: 'Joel Reyes', approvable: false, notApprovableReason: reason }) as unknown as ApprovalQueueItem;
+    const texts = waitingWorkFor({ id: 'u-jose' }, 'approvals', [
+      blocked('31', 'DECLINE_RECOMMENDED'),
+      blocked('32', 'NO_APPROVABLE_GRADE'),
+      blocked('33', 'ABOVE_AUTHORITY'),
+      blocked('34', 'GRADE_NOT_ALLOWED'),
+    ]).items.map((i) => i.text);
+    expect(texts).toEqual([
+      'Decline only: the officer recommended decline',
+      'Decline only: no approvable grade',
+      'Above your approval authority',
+      'Grade outside your approval grades',
     ]);
   });
 

@@ -163,7 +163,6 @@ describe('app shell and navigation', () => {
     expect(screen.getByRole('link', { name: 'All cases' }).getAttribute('href')).toBe('/cases');
     for (const hidden of ['Referrals', 'Approvals', 'Bookings', 'My applications', 'New application']) expect(screen.queryByRole('link', { name: new RegExp(hidden) })).toBeNull();
     expect(screen.getByTestId('display-name').textContent).toBe('Test Admin');
-    expect(screen.queryByTestId('notification-bell')).toBeNull(); // R1: the testing account has no bell (A-84)
     expect(screen.getByTestId('role-label').textContent).toBe('Test admin');
     // No queue, so no count is asked for.
     expect((fetchMock.mock.calls as unknown as [string][]).map(([u]) => u.replace(/^.*:\d+/, ''))).toEqual(['/auth/me']);
@@ -225,6 +224,22 @@ describe('notification bell in the shell (add-audit-log-and-alerts D5)', () => {
     await renderShell('LOAN_OPERATIONS', async () => json(200, { items, count: 2 }));
     expect(screen.getByRole('button', { name: 'Notifications, 2 cases waiting for you' })).toBeTruthy();
     expect(screen.getByTestId('bell-count').textContent).toBe('2');
+  });
+
+  it('R1: the testing account has no bell', async () => {
+    pathname = '/simulators';
+    await renderShell('TEST_ADMIN');
+    expect(screen.queryByTestId('notification-bell')).toBeNull();
+  });
+
+  it("R5: the shell does not ask the maker to check their own booking", async () => {
+    pathname = '/queues/bookings';
+    const items = [
+      { id: 'b3', reference: 'PL-000003', status: 'PENDING_BOOKING_CHECK', stage: 'AWAITING_CHECK', applicantName: 'Ana Dizon', amountCentavos: 1, tenorMonths: 12, preparedBy: { id: USERS.LOAN_OPERATIONS.id, displayName: 'Marco Bautista' } /* the signed-in user is the maker */, updatedAt: '2026-11-30T04:00:00.000Z' },
+    ];
+    await renderShell('LOAN_OPERATIONS', async () => json(200, { items, count: 1 }));
+    expect(screen.getByRole('button', { name: 'Notifications, 0 cases waiting for you' })).toBeTruthy();
+    expect(screen.queryByTestId('bell-count')).toBeNull();
   });
 
   it('U2: the bell is quiet when the queue cannot be read', async () => {

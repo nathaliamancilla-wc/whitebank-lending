@@ -1,4 +1,4 @@
-import type { ApprovalQueueItem, BookingQueueItem, ReferralQueueItem } from './cases';
+import { APPROVAL_BLOCK_FLAG, type ApprovalQueueItem, type BookingQueueItem, type ReferralQueueItem } from './cases';
 import type { LandingQueue, StaffUser } from './session';
 
 /** One case waiting for the signed-in user, as the bell lists it. */
@@ -42,7 +42,8 @@ export function waitingWorkFor(user: Pick<StaffUser, 'id'>, queue: LandingQueue,
       caseId: i.id,
       reference: i.reference,
       applicantName: i.applicantName,
-      text: i.approvable ? 'Approve or decline' : 'Decline only: outside your approval authority',
+      // Not approvable: the same reason the approvals queue flags (code review 1), never a blanket "decline only".
+      text: i.approvable || !i.notApprovableReason ? 'Approve or decline' : APPROVAL_BLOCK_FLAG[i.notApprovableReason],
       href: at(i.id, 'referral'),
     }));
   } else {

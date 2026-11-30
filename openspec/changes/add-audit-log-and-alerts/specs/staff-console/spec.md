@@ -25,7 +25,7 @@ testing account has no bell.
 
 - **GIVEN** a referred case of Paolo Tan's and a case awaiting approval above Jose Santos's authority
 - **WHEN** Paolo opens his bell, and Jose opens his
-- **THEN** Paolo's lists the referral with "Recommend a decision" linking to its Referral review section, and Jose's lists the approval and says he can only decline it
+- **THEN** Paolo's lists the referral with "Recommend a decision" linking to its Referral review section, and Jose's lists the approval with the same reason the approvals queue gives, "Above your approval authority"
 
 #### Scenario: R1 the bell links to the full queue and closes with Escape
 

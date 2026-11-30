@@ -5,9 +5,10 @@
 A case in `APPROVED` or any later status SHALL show its offer: amount, tenor,
 grade, the monthly add-on rate in basis points from the case's product version
 (`v1`: A 120, B 140, C 160; A-76), the interest, the total repayable, and the
-estimated monthly and last installment (ADR-001 R8), money in integer
-centavos. From `SIGNED` on it shows the signed terms; `OFFER_DECLINED` the
-declined terms. Earlier statuses SHALL show no offer.
+estimated monthly and last installment (ADR-001 R8), in integer centavos.
+From `SIGNED` on, the offer SHALL be the terms stored when the borrower
+signed; `OFFER_DECLINED` shows the declined terms. Earlier statuses SHALL
+show no offer.
 
 #### Scenario: B5 Maria's auto-approved case shows its offer
 

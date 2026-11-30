@@ -43,7 +43,12 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
   if (res.status === 403) return redirect('/');
   let page: AuditLogPage | null = null;
   let errors: Partial<Record<keyof AuditFilters, string>> = {};
-  if (res.status === 400) errors = await filterErrorsFrom(res);
+  let unmapped: string | null | undefined; // the request ID of a 400 whose errors name no filter on this page
+  if (res.status === 400) {
+    const requestId = await requestIdFrom(res.clone());
+    errors = await filterErrorsFrom(res);
+    if (Object.keys(errors).length === 0) unmapped = requestId;
+  }
   else if (!res.ok) return <LoadFailed what="The audit log" requestId={await requestIdFrom(res)} />;
   else page = (await res.json()) as AuditLogPage;
 
@@ -68,6 +73,8 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
           <Field label="User" error={errors.actor} errorRole="alert">
             <select name="actor" defaultValue={filters.actor} className={`h-11 ${FIELD_CLASS}`}>
               <option value="">Anyone</option>
+              {/* A value from the address that is not a demo account stays selected, so Apply keeps it. */}
+              {filters.actor && !DEMO_ACCOUNTS.some((a) => a.username === filters.actor) && <option value={filters.actor}>{filters.actor}</option>}
               {DEMO_ACCOUNTS.map((a) => (
                 <option key={a.username} value={a.username}>
                   {a.displayName} ({ROLE_LABEL[a.role]})
@@ -78,6 +85,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
           <Field label="Action" error={errors.action} errorRole="alert">
             <select name="action" defaultValue={filters.action} className={`h-11 ${FIELD_CLASS}`}>
               <option value="">Any action</option>
+              {filters.action && !AUDIT_ACTION_OPTIONS.some((o) => o.value === filters.action) && <option value={filters.action}>{filters.action}</option>}
               {AUDIT_ACTION_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -96,6 +104,11 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
             )}
           </div>
         </form>
+        {unmapped !== undefined && (
+          <p role="alert" className="mt-3 text-xs font-medium text-red-700" data-testid="filter-error">
+            These filters could not be applied. Clear them and try again{unmapped ? ` (request ${unmapped})` : ''}.
+          </p>
+        )}
         {errors.before && (
           <p role="alert" className="mt-3 text-xs font-medium text-red-700">
             {errors.before}

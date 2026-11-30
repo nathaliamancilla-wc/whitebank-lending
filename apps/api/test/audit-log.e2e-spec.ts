@@ -59,8 +59,10 @@ describe('audit log', () => {
     for (const id of [paoloCase, andreaCase, approved]) expect(entries.some((e) => e.caseId === id)).toBe(true);
     const approval = entries.find((e) => e.caseId === approved && e.action === 'REFERRAL_APPROVED');
     expect(approval).toMatchObject({ actor: { displayName: 'Rina Aquino', role: 'APPROVER' }, fromStatus: 'PENDING_APPROVAL', toStatus: 'APPROVED' });
-    expect(approval!.caseReference).toMatch(/^PL-\d{6,}$/);
-    expect(approval!.requestId).toEqual(expect.any(String));
+    const approvedCase = ok(await readCase(app, admin, approved));
+    expect(approval!.caseReference).toBe(approvedCase.reference);
+    const historyEntry = (approvedCase.history as { action: string; requestId: string }[]).find((h) => h.action === 'REFERRAL_APPROVED');
+    expect(approval!.requestId).toBe(historyEntry!.requestId);
     expect(Number.isNaN(Date.parse(approval!.occurredAt))).toBe(false);
   });
 
@@ -123,12 +125,30 @@ describe('audit log', () => {
       ['?before=99999999999999999999', 'before'],
       [`?caseReference=PL-${'9'.repeat(30)}`, 'caseReference'],
       ['?foo=1', 'foo'],
+      // Names of Object.prototype members are refused too (whitelisting alone let them through).
+      ['?constructor=1', 'constructor'],
+      ['?toString=1', 'toString'],
+      ['?hasOwnProperty=1', 'hasOwnProperty'],
+      ['?__proto__=1', '__proto__'],
     ];
     for (const [query, field] of cases) {
       const res = await log(admin, query);
       expectProblem(res, 400);
       expect(errorFields(res)).toEqual([field]);
     }
+  });
+
+  it('B6: a page holds at most 50 entries unless a limit is given', async () => {
+    const ds = await openTestDataSource();
+    try {
+      // Top the history up past 50 entries with real submissions, then read without a limit.
+      while ((await caseCounts(ds)).history <= 51) await submitCase(app, paolo, 'Maria Santos', 150_000, 24, 85_000);
+    } finally {
+      await ds.destroy();
+    }
+    const page = await items();
+    expect(page.items).toHaveLength(50);
+    expect(page.nextBefore).toBe(page.items[49].id);
   });
 
   it('B6: a filter that matches nothing is an empty page', async () => {

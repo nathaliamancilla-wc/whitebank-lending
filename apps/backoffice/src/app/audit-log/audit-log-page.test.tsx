@@ -89,6 +89,20 @@ describe('audit log page', () => {
     expect(document.body.textContent).not.toContain('could not be loaded');
   });
 
+  it('U2: a refused filter the page cannot place still says so', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(400, { status: 400, detail: 'Some fields are invalid.', requestId: 'req-7', errors: [{ field: 'limit', messages: ['Limit must be a whole number from 1 to 100.'] }] })));
+    await open({ case: 'PL-000005' });
+    expect(screen.getByTestId('filter-error').textContent).toContain('These filters could not be applied');
+    expect(screen.getByTestId('filter-error').textContent).toContain('req-7');
+  });
+
+  it('a filter value from the address that is not in the list stays selected', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { items: [], nextBefore: null })));
+    await open({ action: 'SOME_NEW_CODE', actor: 'new.user' });
+    expect((screen.getByRole('combobox', { name: 'Action' }) as HTMLSelectElement).value).toBe('SOME_NEW_CODE');
+    expect((screen.getByRole('combobox', { name: 'User' }) as HTMLSelectElement).value).toBe('new.user');
+  });
+
   it('U2: an audit log that cannot load says so plainly', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(500, { status: 500, title: 'Internal Server Error', detail: 'QueryFailedError: relation "case_history"', requestId: 'req-0c4e' })));
     await open();

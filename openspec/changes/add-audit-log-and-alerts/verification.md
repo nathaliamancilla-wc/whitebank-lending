@@ -32,7 +32,8 @@ Then:
 | **Marco's bell (R5)** | 0 cases. The panel says "Nothing is waiting for you.", although the bookings queue holds PL-000013 awaiting a check that Marco prepared. Pass |
 | **Ella's bell (R1)** | 1 case: "PL-000013 · Ana Dizon, Check booking", plus "View all in Bookings". Clicking the entry opened `/cases/<id>#booking` with the booking check. Pass |
 | **Offer, estimated installment (B5)** | Ana's offer shows Amount ₱60,000.00, Tenor 12 months, Interest ₱10,080.00, Total repayable ₱70,080.00 and "Est. monthly installment ₱5,840.00". There is no "last" line, because the installments are equal. Five tiles on one row at 1280 px, with the values lined up. Pass |
-| **Jose's bell (R1)** | 1 case: "PL-000015 · Maria Santos, Decline only: outside your approval authority". Pass |
+| **Paolo's bell (R1)**, walked after the spec review | 3 cases, all "Recommend a decision": PL-000014 (Joel Reyes), PL-000008 and PL-000004 (Maria Santos), each linking to `/cases/<id>#referral`, plus "View all in Referrals". Pass |
+| **Jose's bell (R1)** | 1 case: "PL-000015 · Maria Santos, Decline only: outside your approval authority". Pass at the time. After the code review the bell gives the approvals queue's own reason, "Above your approval authority", because another approver could still approve it |
 | **Test Admin's audit log (B6, P4)** | See below. Pass |
 
 Test Admin's audit log:
@@ -56,7 +57,7 @@ checked again at 1280 px.
 | Suite | Before | Now | Added |
 |---|---|---|---|
 | API unit | 118 | 119 | B3 installments |
-| API e2e | 263 | 275 | D2, D3, B3, and nine audit-log tests |
-| Console | 204 | 223 | audit page, audit filters, notifications, bell, installment tile, shell |
+| API e2e | 263 | 276 | D2, D3, B3, and ten audit-log tests (the default-limit test was added in review) |
+| Console | 204 | 229 | audit page, audit filters, notifications, bell, installment tile, shell (six added in review) |
 
 Every changed assertion adds the new values; none is loosened (proposal Impact).

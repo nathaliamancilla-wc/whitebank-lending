@@ -34,3 +34,7 @@ export class AuditLogQuery {
   @Matches(/^(100|[1-9]\d?)$/, { message: 'Limit must be a whole number from 1 to 100.' })
   limit?: string;
 }
+
+/** Every query key the audit log accepts; any other key is refused (see the controller). */
+export const AUDIT_LOG_QUERY_KEYS: ReadonlySet<string> = new Set(['caseReference', 'actor', 'action', 'before', 'limit']);
+

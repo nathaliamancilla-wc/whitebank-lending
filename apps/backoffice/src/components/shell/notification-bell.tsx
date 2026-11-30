@@ -52,7 +52,7 @@ export function NotificationBell({ work }: { work: WaitingWork | 'unavailable' }
         type="button"
         aria-label={label}
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((o) => !o)}
         className="relative grid h-10 w-10 place-items-center rounded-xl text-ink-800 hover:bg-slate-100"
         data-testid="notification-bell"
@@ -65,7 +65,15 @@ export function NotificationBell({ work }: { work: WaitingWork | 'unavailable' }
         )}
       </button>
       {open && (
-        <div ref={panel} id={panelId} role="region" aria-label="Waiting for you" className="absolute right-3 top-full z-40 mt-1 w-80 max-w-[calc(100vw-1.5rem)] rounded-card border border-ink-800/10 bg-paper p-2 shadow-card">
+        <div
+          ref={panel}
+          id={panelId}
+          onBlur={(e) => {
+            // Tabbing out of the list closes it, like Escape and a click outside.
+            const next = e.relatedTarget as Node | null;
+            if (next && !panel.current?.contains(next) && !button.current?.contains(next)) setOpen(false);
+          }}
+          role="region" aria-label="Waiting for you" className="absolute right-3 top-full z-40 mt-1 w-80 max-w-[calc(100vw-1.5rem)] rounded-card border border-ink-800/10 bg-paper p-2 shadow-card">
           <p className="px-2 pb-1.5 pt-1 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Waiting for you</p>
           {work === 'unavailable' ? (
             <p className="px-2 pb-2 text-[13px] text-slate-600">Your waiting work could not be loaded.</p>

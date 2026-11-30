@@ -118,3 +118,15 @@
 
   Record it in `verification.md`.
 - [x] 6.2 `pnpm build && pnpm test` green from the root, and a line in `docs/ai-evidence-log.md`.
+
+## 7. Review fixes (fresh-session spec review and code review)
+
+- [x] 7.1 Spec review, blocking: walk Paolo's bell (3 referrals, "Recommend a decision", each linking to its Referral review section) and record it in `verification.md`.
+- [x] 7.2 Code review 1 / spec review 2: a blocked approval in the bell shows the approvals queue's reason (`APPROVAL_BLOCK_FLAG`), never a blanket "decline only"; the staff-console scenario says so. Test `R1: each blocked approval gives its own reason, as the approvals queue does`.
+- [x] 7.3 Code review 2: the controller refuses query keys the DTO does not declare, including names like `constructor`, `toString`, `hasOwnProperty` and `__proto__`; the P4 scenario and e2e test cover them.
+- [x] 7.4 Code review 3 and 4: a 400 whose errors name no filter on the page says the filters could not be applied, with the request ID; a filter value from the address that is not in a list stays selected. Tests for both.
+- [x] 7.5 Code review 5: the bell sets `aria-controls` only while open, and tabbing out of the list closes it. Test.
+- [x] 7.6 Code review 6 / spec review 4: shell tests `R1: the testing account has no bell` (its own test) and `R5: the shell does not ask the maker to check their own booking`.
+- [x] 7.7 Spec review 3: the B6 audit test checks the exact case reference and request ID against the case's history; new test `B6: a page holds at most 50 entries unless a limit is given`.
+- [x] 7.8 Spec review 5 and 6: the loan-offers delta keeps "SHALL be the terms stored when the borrower signed"; A-83 to A-86 in number order.
+
