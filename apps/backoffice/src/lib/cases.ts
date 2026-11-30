@@ -95,6 +95,9 @@ export interface OfferView {
   monthlyRateBp: number;
   interestCentavos: number;
   totalRepayableCentavos: number;
+  /** Estimated installments (ADR-001 R8, A-86); optional so an older API still shows the offer (A-80). */
+  monthlyInstallmentCentavos?: number;
+  lastInstallmentCentavos?: number;
   acceptance: { envelopeId: string; signedAt: string; recordedBy: Person; simulated: true } | null;
 }
 

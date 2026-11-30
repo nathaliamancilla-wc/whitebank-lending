@@ -1,5 +1,5 @@
 import { monthlyRateBp as rateFor } from '../cases/product';
-import { addOnInterestCentavos } from '../common/money';
+import { addOnInterestCentavos, addOnScheduleAmounts } from '../common/money';
 
 export interface OfferTerms {
   amountCentavos: number;
@@ -43,3 +43,21 @@ function terms(productConfigVersion: string, amountCentavos: number, tenorMonths
   const interestCentavos = addOnInterestCentavos(amountCentavos, monthlyRateBp, tenorMonths);
   return { amountCentavos, tenorMonths, grade, monthlyRateBp, interestCentavos, totalRepayableCentavos: amountCentavos + interestCentavos };
 }
+
+/** The estimated installments of an offer (loan-offers spec, A-86). */
+export interface OfferInstallments {
+  monthlyInstallmentCentavos: number;
+  lastInstallmentCentavos: number;
+}
+
+/**
+ * The offer's estimated monthly and last installment (ADR-001 R8, amended
+ * 2026-11-30): rows 1 and n of the add-on split the simulated core also uses,
+ * from the money module (R5). An estimate only: never stored, never checked
+ * against the booking; the core's schedule at booking is the one of record (R6).
+ */
+export function offerInstallments(principalCentavos: number, interestCentavos: number, tenorMonths: number): OfferInstallments {
+  const rows = addOnScheduleAmounts(principalCentavos, interestCentavos, tenorMonths);
+  return { monthlyInstallmentCentavos: rows[0].totalCentavos, lastInstallmentCentavos: rows[rows.length - 1].totalCentavos };
+}
+

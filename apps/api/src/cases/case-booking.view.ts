@@ -10,7 +10,7 @@ import { LoanScheduleRow } from '../booking/loan-schedule-row.entity';
 import type { DecisionRecord } from '../decision/decision-record.entity';
 import { OfferAcceptance } from '../offers/offer-acceptance.entity';
 import { ReferralDecision } from '../referrals/referral-decision.entity';
-import { offerTermsFor, type OfferTerms } from '../offers/offer-terms';
+import { offerInstallments, type OfferInstallments, offerTermsFor, type OfferTerms } from '../offers/offer-terms';
 import { StaffUser } from '../users/staff-user.entity';
 import type { StaffRole } from '../users/staff-role';
 import type { CaseStatus } from './case-status';
@@ -18,8 +18,8 @@ import type { LoanCase } from './loan-case.entity';
 
 type Person = { id: string; displayName: string };
 
-/** The offer (loan-offers spec). Money in centavos, rate in basis points. */
-export interface OfferView extends OfferTerms {
+/** The offer (loan-offers spec) with its estimated installments (A-86). Money in centavos, rate in basis points. */
+export interface OfferView extends OfferTerms, OfferInstallments {
   /** Set once the simulated borrower accepted and e-signed. */
   acceptance: { envelopeId: string; signedAt: string; recordedBy: Person; simulated: true } | null;
 }
@@ -117,11 +117,12 @@ export async function loadBookingParts(m: EntityManager, c: LoanCase, decision: 
       monthlyRateBp: acceptance.monthlyRateBp,
       interestCentavos: acceptance.interestCentavos,
       totalRepayableCentavos: acceptance.totalRepayableCentavos,
+      ...offerInstallments(acceptance.amountCentavos, acceptance.interestCentavos, acceptance.tenorMonths),
       acceptance: { envelopeId: acceptance.envelopeId, signedAt: acceptance.signedAt.toISOString(), recordedBy: person(recorder), simulated: true },
     };
   } else if (!beforeApproved) {
     const terms = offerTermsFor(c, decision, referral);
-    offer = terms ? { ...terms, acceptance: null } : null;
+    offer = terms ? { ...terms, ...offerInstallments(terms.amountCentavos, terms.interestCentavos, terms.tenorMonths), acceptance: null } : null;
   }
 
   const prep = await latestPreparation(m, c.id);

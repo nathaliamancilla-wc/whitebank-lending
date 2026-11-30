@@ -31,21 +31,21 @@
 
 ## 2. Monthly installment on the offer (D2)
 
-- [ ] 2.1 `apps/api/src/offers/offer-terms.ts`: `offerInstallments(principal, interest, tenor)` using `addOnScheduleAmounts`. Unit test `B3: the estimated installments add up to the total`:
+- [x] 2.1 `apps/api/src/offers/offer-terms.ts`: `offerInstallments(principal, interest, tenor)` using `addOnScheduleAmounts`. Unit test `B3: the estimated installments add up to the total`:
   - Maria 15000000/4320000/24 → 805000 and 805000.
   - Joel 12000000/6912000/36 → 525333 and 525345, where 35×monthly + last = 18912000.
-- [ ] 2.2 `apps/api/src/cases/case-booking.view.ts`: add `monthlyInstallmentCentavos` and `lastInstallmentCentavos` to `OfferView` and to both offer paths.
-- [ ] 2.3 e2e:
+- [x] 2.2 `apps/api/src/cases/case-booking.view.ts`: add `monthlyInstallmentCentavos` and `lastInstallmentCentavos` to `OfferView` and to both offer paths.
+- [x] 2.3 e2e:
   - `loan-offers.e2e-spec.ts`: `B5: Maria's auto-approved case shows its offer` gains `monthlyInstallmentCentavos: 805000, lastInstallmentCentavos: 805000` in its exact `toEqual`. The two other exact `offer` matches (lines about 254 and 273) and `test/referrals.ts` `JOEL_COUNTER_OFFER` gain their values the same way.
   - `referral-approval.e2e-spec.ts` or `loan-offers.e2e-spec.ts`: `B3: the estimated installments add up to the total` (Joel's counter-offer, read before and after signing: 525333 and 525345, and 35×monthly + last = 18912000).
-- [ ] 2.4 Console:
+- [x] 2.4 Console:
   - `lib/cases.ts` `OfferView` gains both fields, optional (A-80).
   - `offer-section.tsx` adds the "Est. monthly installment" tile, with "last installment ₱X" when it differs, only when present.
   - Tests in `offer-section.test.tsx`:
     - `B5: the console shows the estimated monthly installment` (₱8,050.00, no "last" line);
     - Joel-like terms show "last installment ₱5,253.45";
     - an offer without the fields shows the other four tiles.
-- [ ] 2.5 Docs: `docs/assumptions.md` A-86; `docs/adr/001-money-and-interest.md` R8 amendment and status line (approved by Nathalia); `docs/domain.md` §7.
+- [x] 2.5 Docs: `docs/assumptions.md` A-86; `docs/adr/001-money-and-interest.md` R8 amendment and status line (approved by Nathalia); `docs/domain.md` §7.
 
 ## 3. Audit log API (D3)
 
