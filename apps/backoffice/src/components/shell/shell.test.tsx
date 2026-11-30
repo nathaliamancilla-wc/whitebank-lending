@@ -163,6 +163,7 @@ describe('app shell and navigation', () => {
     expect(screen.getByRole('link', { name: 'All cases' }).getAttribute('href')).toBe('/cases');
     for (const hidden of ['Referrals', 'Approvals', 'Bookings', 'My applications', 'New application']) expect(screen.queryByRole('link', { name: new RegExp(hidden) })).toBeNull();
     expect(screen.getByTestId('display-name').textContent).toBe('Test Admin');
+    expect(screen.queryByTestId('notification-bell')).toBeNull(); // R1: the testing account has no bell (A-84)
     expect(screen.getByTestId('role-label').textContent).toBe('Test admin');
     // No queue, so no count is asked for.
     expect((fetchMock.mock.calls as unknown as [string][]).map(([u]) => u.replace(/^.*:\d+/, ''))).toEqual(['/auth/me']);
@@ -213,3 +214,25 @@ describe('getting started', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+describe('notification bell in the shell (add-audit-log-and-alerts D5)', () => {
+  it("R1: the bell beside the name counts the role's waiting work", async () => {
+    pathname = '/queues/bookings';
+    const items = [
+      { id: 'b1', reference: 'PL-000001', status: 'SIGNED', stage: 'READY_TO_PREPARE', applicantName: 'Maria Santos', amountCentavos: 1, tenorMonths: 24, preparedBy: null, updatedAt: '2026-11-30T04:00:00.000Z' },
+      { id: 'b2', reference: 'PL-000002', status: 'PENDING_BOOKING_CHECK', stage: 'AWAITING_CHECK', applicantName: 'Joel Reyes', amountCentavos: 1, tenorMonths: 36, preparedBy: { id: 'someone-else', displayName: 'Ella Reyes' }, updatedAt: '2026-11-30T04:00:00.000Z' },
+    ];
+    await renderShell('LOAN_OPERATIONS', async () => json(200, { items, count: 2 }));
+    expect(screen.getByRole('button', { name: 'Notifications, 2 cases waiting for you' })).toBeTruthy();
+    expect(screen.getByTestId('bell-count').textContent).toBe('2');
+  });
+
+  it('U2: the bell is quiet when the queue cannot be read', async () => {
+    pathname = '/queues/approvals';
+    await renderShell('APPROVER', async () => json(500, { status: 500, detail: 'x', requestId: 'r' }));
+    expect(screen.getByRole('button', { name: 'Notifications: your waiting work could not be loaded' })).toBeTruthy();
+    expect(screen.queryByTestId('bell-count')).toBeNull();
+    expect(screen.getByText('page')).toBeTruthy(); // the page still loads
+  });
+});
+

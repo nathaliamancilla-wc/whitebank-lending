@@ -91,20 +91,20 @@
 
 ## 5. Notification bell (D5)
 
-- [ ] 5.1 `lib/notifications.ts`: `waitingWorkFor` from D5. Unit tests:
+- [x] 5.1 `lib/notifications.ts`: `waitingWorkFor` from D5. Unit tests:
   - `R1: an operator's bell lists bookings to prepare and to check`
   - `R5: the maker is not asked to check their own booking`
   - `R1: officers and approvers see their own waiting work` (including "Decline only…")
   - exceptions map to "Retry needed";
   - an `AWAITING_CHECK` item with `preparedBy` null is listed as "Check booking".
-- [ ] 5.2 `components/staff-shell.tsx`: keep the queue items and pass `waitingWork` (`'unavailable'` when the queue could not be read, `null` for the testing account) through `shell-frame.tsx` to `topbar.tsx`.
-- [ ] 5.3 `components/shell/notification-bell.tsx` (client), from D5.
-- [ ] 5.4 Tests:
+- [x] 5.2 `components/staff-shell.tsx`: keep the queue items and pass `waitingWork` (`'unavailable'` when the queue could not be read, `null` for the testing account) through `shell-frame.tsx` to `topbar.tsx`.
+- [x] 5.3 `components/shell/notification-bell.tsx` (client), from D5.
+- [x] 5.4 Tests:
   - `R1: the bell links to the full queue and closes with Escape` (7 items: badge 7, five links, "View all", Escape closes and focus returns);
   - `U2: the bell is quiet when the queue cannot be read`;
   - `R1: the testing account has no bell`;
   - the bell's links open `/cases/<id>#booking` or `#referral`.
-- [ ] 5.5 Docs: `docs/assumptions.md` A-84, and the README testing-account and staff notes.
+- [x] 5.5 Docs: `docs/assumptions.md` A-84, and the README testing-account and staff notes.
 
 ## 6. Verification
 

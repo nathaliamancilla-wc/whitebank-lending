@@ -31,7 +31,11 @@ Usernames are `first.last` in lower case.
 | `jose.santos` | Approver | Approves up to ₱200,000, grades A–C (shows the authority block); declines any |
 | `marco.bautista` | Loan operations | Prepares bookings (maker) and checks others' bookings |
 | `ella.reyes` | Loan operations | Checks bookings (checker) and prepares her own |
-| `test.admin` | Testing account (not staff) | Switches simulator faults on "Simulator controls"; reads every case; takes no case action |
+| `test.admin` | Testing account (not staff) | Switches simulator faults on "Simulator controls"; reads every case and the cross-case "Audit log"; takes no case action |
+
+Each staff user has a bell beside their name: the cases waiting for them in
+their role's queue, linking straight to where they act. A booking you prepared
+is not listed for you to check (maker-checker).
 
 The nine synthetic applicants (Maria Santos, Joel Reyes, Ramon Cruz, Lito
 Garcia, Bea Flores, Nico Ramos, and Kyla Mendoza, Paul Villanueva and Ana
