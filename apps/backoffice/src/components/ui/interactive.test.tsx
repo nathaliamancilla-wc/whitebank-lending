@@ -6,7 +6,6 @@ import { ConfirmDialog } from '../confirm-dialog';
 import { DataTable } from './data-table';
 import { Drawer } from './drawer';
 import { EmptyState } from './empty-state';
-import { SectionNav } from './section-nav';
 import { ToastProvider, useToast } from './toast';
 
 afterEach(() => {
@@ -128,7 +127,7 @@ describe('Toast', () => {
   });
 });
 
-describe('Drawer and SectionNav', () => {
+describe('Drawer', () => {
   it('the drawer is one element; Escape and the scrim close it', () => {
     function D() {
       const [open, setOpen] = useState(true);
@@ -144,15 +143,6 @@ describe('Drawer and SectionNav', () => {
     expect(aside.getAttribute('data-open')).toBe('true');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(aside.getAttribute('data-open')).toBe('false');
-  });
-
-  it('section nav is plain anchors to rendered sections', () => {
-    render(<SectionNav sections={[{ id: 'decision', label: 'Decision' }, { id: 'history', label: 'History' }]} />);
-    const links = screen.getAllByRole('link');
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['#decision', '#history']);
-    expect(links[0].getAttribute('aria-current')).toBe('location');
-    fireEvent.click(links[1]);
-    expect(links[1].getAttribute('aria-current')).toBe('location');
   });
 });
 

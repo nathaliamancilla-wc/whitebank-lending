@@ -218,6 +218,19 @@ describe('case page: statuses, outcome and pipeline', () => {
   });
 });
 
+describe('case page: layout', () => {
+  it('U4: the case page has no section menu', async () => {
+    await open(MARIA_APPROVED, PAOLO);
+    expect(screen.queryByRole('navigation', { name: 'Loan file sections' })).toBeNull();
+    expect(document.querySelector('a[href="#overview"]')).toBeNull();
+    for (const id of ['overview', 'decision', 'offer', 'history']) expect(document.getElementById(id)).not.toBeNull();
+    // The header still carries what the bar repeated: reference, applicant and status.
+    expect(screen.getByTestId('case-reference').textContent).toBe(MARIA_APPROVED.reference);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Maria Santos');
+    expect(screen.getByTestId('case-status').textContent).toBe('Approved');
+  });
+});
+
 describe('case page: next action', () => {
   it("V1: the officer's next action on a referred case is the recommendation", async () => {
     await open(JOEL_REFERRED, PAOLO);
@@ -315,6 +328,14 @@ describe('case page: history', () => {
     expect(rows[1].textContent).toContain('DECISION_REFERRED');
     // When, in Manila time (07:00:01Z is 3:00 PM in Manila).
     expect(rows[1].textContent).toContain('Nov 28, 2026, 3:00 PM');
+    // The plain-language action leads the row; the recorded code follows as quiet secondary text (polish-case-ui D8).
+    for (const row of rows) {
+      const text = row.textContent ?? '';
+      const code = within(row).getByTestId('history-code');
+      expect(text.indexOf(code.textContent ?? '')).toBeGreaterThan(text.indexOf(row.querySelector('div')?.textContent ?? '?'));
+      expect(code.className).toContain('text-slate-400');
+    }
+    expect(rows[0].querySelector('div')?.textContent).toBe('Application submitted');
   });
 
   it('U3: booking history entries say simulated', async () => {

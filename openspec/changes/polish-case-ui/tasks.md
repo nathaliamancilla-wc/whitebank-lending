@@ -70,10 +70,10 @@
 
 ## 5. Case page layout: section bar and stepper (items 6 and 7)
 
-- [ ] 5.1 `case-detail.tsx`: remove the sticky bar, use `historyTimelineItem`, and move the side panel's sticky offset to below the top bar. Cards get `scroll-mt-20` (D6, D8).
-- [ ] 5.2 Delete `components/ui/section-nav.tsx` and its `interactive.test.tsx` block (D6; the feature is removed).
-- [ ] 5.3 Rewrite `components/ui/stepper.tsx` (D7). The props, test IDs, `data-state`, `aria-current` and sr-only text are unchanged.
-- [ ] 5.4 Tests:
+- [x] 5.1 `case-detail.tsx`: remove the sticky bar, use `historyTimelineItem`, and move the side panel's sticky offset to below the top bar. Cards get `scroll-mt-20` (D6, D8).
+- [x] 5.2 Delete `components/ui/section-nav.tsx` and its `interactive.test.tsx` block (D6; the feature is removed).
+- [x] 5.3 Rewrite `components/ui/stepper.tsx` (D7). The props, test IDs, `data-state`, `aria-current` and sr-only text are unchanged.
+- [x] 5.4 Tests:
   - `display.test.tsx` stepper test, renamed `A3: the stepper numbers the stages and checks the done ones`. `toEqual` stays, and the expected texts for `pipelineFor('APPROVED', false)` become exactly:
     - `Submitted: done`
     - `Decision: done`
@@ -87,7 +87,7 @@
   - `case-page.test.tsx`: `U4: the case page has no section menu` (no navigation named "Loan file sections"; every section id is still rendered; the header shows the reference, applicant and status).
   - `B6: the history reads in plain language` updated: the label comes first, and the code is still shown as text.
   - Existing A3 and B5 pipeline tests stay green unchanged.
-- [ ] 5.5 Docs: update the A-61 row in `docs/assumptions.md`, and `docs/design-notes.md` where it names the section menu or the stepper.
+- [x] 5.5 Docs: update the A-61 row in `docs/assumptions.md`, and `docs/design-notes.md` where it names the section menu or the stepper.
 
 ## 6. Sign-in (item 3, D5)
 

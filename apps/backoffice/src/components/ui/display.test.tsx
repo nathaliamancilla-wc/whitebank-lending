@@ -80,7 +80,7 @@ describe('display components', () => {
     expect(container.textContent).toBe('—Not graded');
   });
 
-  it('the stepper gives each stage its state as text, and marks the current one', () => {
+  it('A3: the stepper numbers the stages and checks the done ones', () => {
     render(<Stepper stages={pipelineFor('APPROVED', false)} />);
     const steps = screen.getAllByRole('listitem');
     expect(steps.map((s) => s.textContent)).toEqual([
@@ -88,11 +88,14 @@ describe('display components', () => {
       'Decision: done',
       'Review: skipped',
       'Approval: skipped',
-      'Offer & signature: current stage',
-      'Booking: not reached',
-      'Disbursed: not reached',
+      '5Offer & signature: current stage',
+      '6Booking: not reached',
+      '7Disbursed: not reached',
     ]);
+    // Done steps draw a check icon instead of their number.
+    for (const done of steps.slice(0, 2)) expect(done.querySelector('svg')).not.toBeNull();
     expect(steps[4].getAttribute('aria-current')).toBe('step');
+    expect(steps.filter((s) => s.getAttribute('aria-current')).length).toBe(1);
     cleanup();
     render(<Stepper stages={pipelineFor('BOOKING_FAILED', true)} />);
     expect(screen.getAllByRole('listitem')[5].textContent).toBe('Booking: failed');
