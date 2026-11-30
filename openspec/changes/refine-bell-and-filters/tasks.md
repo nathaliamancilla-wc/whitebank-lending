@@ -32,3 +32,12 @@ are never loosened. Docs go in the same group as the behaviour.
 
 - [x] 3.1 Chrome: the bell for Ella, Jose and Paolo shows sentences and icons; the audit log's User and Action filters open the console's list and apply. Record in `verification.md`.
 - [x] 3.2 `pnpm build && pnpm test` green; a line in `docs/ai-evidence-log.md`.
+
+## 4. Review fixes (fresh-session review)
+
+- [x] 4.1 The filters are keyed by their address value, so "Clear" (a soft navigation) resets them instead of keeping the old choice. Test `B6: after Clear the filters show their "any" choice again`, and the Clear check in the Chrome walk.
+- [x] 4.2 The bell's icon test asserts the icon's own wrapper is `aria-hidden` (lucide already hides the svg, so the old check could not fail).
+- [x] 4.3 Paolo's bell is walked and recorded.
+- [x] 4.4 A filter the API refused is marked invalid on its choice list (`invalid`).
+- [x] 4.5 The two extra notification tests carry the `R1:` prefix.
+

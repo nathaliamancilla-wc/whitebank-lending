@@ -88,14 +88,14 @@ describe('waiting work for the bell (A-84, A-87)', () => {
     ]);
   });
 
-  it('a case that cannot be approved never reads as approvable, even with an unknown reason', () => {
+  it('R1: a case that cannot be approved never reads as approvable, even with an unknown reason', () => {
     for (const reason of [null, 'SOME_NEW_REASON']) {
       const [item] = waitingWorkFor({ id: 'u-jose' }, 'approvals', [approval('99', false, reason)]).items;
       expect([item.kind, item.text]).toEqual(['decline-only', "You cannot approve Maria Santos's ₱400,000.00 loan. You can decline it."]);
     }
   });
 
-  it('exceptions ask for the right retry, and a check with no recorded maker is still listed', () => {
+  it('R1: exceptions ask for the right retry, and a check with no recorded maker is still listed', () => {
     const work = waitingWorkFor(MARCO, 'bookings', [
       booking('4', 'EXCEPTION', null, 'BOOKING_FAILED'),
       booking('5', 'EXCEPTION', null, 'BOOKED'),

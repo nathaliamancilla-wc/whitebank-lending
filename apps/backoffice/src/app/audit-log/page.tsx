@@ -72,7 +72,10 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
             <Input name="case" defaultValue={filters.case} placeholder="PL-000005" aria-invalid={errors.case ? true : undefined} />
           </Field>
           <Field label="User" labelId="audit-filter-user" error={errors.actor} errorRole="alert">
+            {/* Keyed by the address's value, so "Clear" (a soft navigation) resets the list instead of keeping the old choice. */}
             <FilterSelect
+              key={filters.actor}
+              invalid={Boolean(errors.actor)}
               name="actor"
               defaultValue={filters.actor}
               labelledBy="audit-filter-user"
@@ -81,7 +84,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
             />
           </Field>
           <Field label="Action" labelId="audit-filter-action" error={errors.action} errorRole="alert">
-            <FilterSelect name="action" defaultValue={filters.action} labelledBy="audit-filter-action" placeholder="Any action" options={[{ value: '', label: 'Any action' }, ...AUDIT_ACTION_OPTIONS]} />
+            <FilterSelect key={filters.action} invalid={Boolean(errors.action)} name="action" defaultValue={filters.action} labelledBy="audit-filter-action" placeholder="Any action" options={[{ value: '', label: 'Any action' }, ...AUDIT_ACTION_OPTIONS]} />
           </Field>
           <div className="flex gap-2 md:pt-[26px]">
             <button type="submit" className={buttonClass('primary')}>

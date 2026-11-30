@@ -15,14 +15,17 @@ export function FilterSelect({
   options,
   labelledBy,
   placeholder,
+  invalid,
 }: {
   name: string;
   defaultValue: string;
   options: SelectOption[];
   labelledBy: string;
   placeholder: string;
+  /** The API refused this filter (its message shows under the field). */
+  invalid?: boolean;
 }) {
   const [value, setValue] = useState(defaultValue);
   const all = defaultValue && !options.some((o) => o.value === defaultValue) ? [...options, { value: defaultValue, label: defaultValue }] : options;
-  return <Select name={name} value={value} onChange={setValue} options={all} labelledBy={labelledBy} placeholder={placeholder} />;
+  return <Select name={name} value={value} onChange={setValue} options={all} labelledBy={labelledBy} placeholder={placeholder} invalid={invalid} />;
 }

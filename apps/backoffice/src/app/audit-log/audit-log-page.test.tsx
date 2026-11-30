@@ -87,6 +87,18 @@ describe('audit log page', () => {
     expect((form.querySelector('input[type="hidden"][name="action"]') as HTMLInputElement).value).toBe('');
   });
 
+  it('B6: after Clear the filters show their "any" choice again', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { items: ENTRIES, nextBefore: null })));
+    const { rerender } = await open({ actor: 'rina.aquino', action: 'REFERRAL_APPROVED' });
+    expect((screen.getByRole('combobox', { name: /^User\b/ }) as HTMLButtonElement).value).toBe('rina.aquino');
+    // "Clear" is a soft navigation to /audit-log: the same page renders again with no search params.
+    rerender((await AuditLogPage({ searchParams: Promise.resolve({}) })) ?? <></>);
+    const form = screen.getByRole('form', { name: 'Filter the audit log' });
+    expect((within(form).getByRole('combobox', { name: /^User\b/ }) as HTMLButtonElement).value).toBe('');
+    expect((form.querySelector('input[type="hidden"][name="actor"]') as HTMLInputElement).value).toBe('');
+    expect((form.querySelector('input[type="hidden"][name="action"]') as HTMLInputElement).value).toBe('');
+  });
+
   it('"Older entries" keeps the filters and asks for older entries; "Newest" drops before', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { items: ENTRIES, nextBefore: '3' })));
     await open({ action: 'REFERRAL_APPROVED', before: '40' });

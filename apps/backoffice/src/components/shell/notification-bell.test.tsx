@@ -33,7 +33,8 @@ describe('notification bell', () => {
     expect(links[0].getAttribute('href')).toBe('/cases/c0#referral');
     // Each entry: a grey icon (decorative), the plain sentence, and the reference under it (A-87).
     const entry = within(panel).getAllByTestId('bell-entry')[0];
-    expect(entry.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
+    // The icon's own wrapper is hidden from screen readers (the sentence carries the meaning).
+    expect(entry.querySelector('svg')?.parentElement?.getAttribute('aria-hidden')).toBe('true');
     expect([...entry.querySelectorAll('span.text-\\[13px\\], span.font-mono')].map((e) => e.textContent)).toEqual([
       "Maria Santos's ₱400,000.00 loan is waiting for your approval or decline.",
       'PL-000000',
