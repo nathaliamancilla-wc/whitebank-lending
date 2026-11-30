@@ -30,5 +30,5 @@ are never loosened. Docs go in the same group as the behaviour.
 
 ## 3. Verification
 
-- [ ] 3.1 Chrome: the bell for Ella, Jose and Paolo shows sentences and icons; the audit log's User and Action filters open the console's list and apply. Record in `verification.md`.
-- [ ] 3.2 `pnpm build && pnpm test` green; a line in `docs/ai-evidence-log.md`.
+- [x] 3.1 Chrome: the bell for Ella, Jose and Paolo shows sentences and icons; the audit log's User and Action filters open the console's list and apply. Record in `verification.md`.
+- [x] 3.2 `pnpm build && pnpm test` green; a line in `docs/ai-evidence-log.md`.
