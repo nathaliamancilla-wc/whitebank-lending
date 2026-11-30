@@ -333,7 +333,7 @@ describe('case page: history', () => {
       const text = row.textContent ?? '';
       const code = within(row).getByTestId('history-code');
       expect(text.indexOf(code.textContent ?? '')).toBeGreaterThan(text.indexOf(row.querySelector('div')?.textContent ?? '?'));
-      expect(code.className).toContain('text-slate-400');
+      expect(code.className).toContain('text-slate-500');
     }
     expect(rows[0].querySelector('div')?.textContent).toBe('Application submitted');
   });

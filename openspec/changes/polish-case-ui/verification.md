@@ -63,12 +63,20 @@ Method: a script listed every status pill and stat-tile value whose right edge p
 | Case page, every section | Nothing else | None |
 | Bookings queue (KPI tiles, table pills) | Nothing | None |
 
-Not walked in Chrome this session: the referrals and approvals queues, My applications, New application and Simulator controls. This change does not alter any of them. The automated tests for each still pass.
+After the spec review (task 8.1), the remaining pages were walked with the same script: the referrals queue, My
+applications and New application as Paolo Tan, and Simulator controls and All cases as Test Admin. Simulator
+controls and All cases were also checked at 590 px. No overflow was found on any of them, and no page overflowed
+sideways.
 
-Not checked: a 390 px viewport. Chrome would not make the window narrower than 590 px. At 590 px the stepper's seven steps fit without scrolling, and nothing overflowed.
+Widths: a 1,024 px Chrome window gives a 1,087 px page, and Chrome would not make the window narrower than 590 px.
+A 390 px viewport was therefore not checked. At 590 px the stepper's seven steps fit without scrolling.
 
 ## Tests
 
-- Console: 201 tests in 33 files, all passing. That's 189 before the change, plus the new U1, U4, D7, A3 and R1 tests, minus the SectionNav test, which was deleted with the component.
-- Typecheck: clean. Lint: 0 errors, and the same 3 warnings that `main` already has (unused variables in `case-page.test.tsx`).
-- `pnpm build && pnpm test` from the root: see task 7.3.
+- Console: 204 tests in 33 files, all passing. That's 189 before the change, plus the new U1, U4, D7, A3 and R1
+  tests and the review-fix tests, minus the SectionNav test, which was deleted with the component.
+- Typecheck: clean. Lint: 0 errors, and the same 3 warnings that `main` already has (unused variables in
+  `case-page.test.tsx`).
+- `pnpm build && pnpm test` from the root: green. The API has 118 unit and 263 e2e tests, all unchanged. Re-run after
+  the review fixes, below.
+- `git diff --stat origin/main -- apps/api packages` is empty.

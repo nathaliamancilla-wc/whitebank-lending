@@ -101,12 +101,22 @@
 
 ## 7. Overflow sweep and verification
 
-- [x] 7.1 Run the API and console locally. In Chrome at 1024px, 1280px and 390px, check every page for pills or values that overflow:
+- [x] 7.1 Run the API and console locally. In Chrome at 1280px and the narrowest widths Chrome allows (a 1024px window gives a 1,087px page; a 390px window gives 590px, Chrome's minimum), check every page for pills or values that overflow:
   - the case page in each status;
   - the three queues;
   - My applications, New application and Simulator controls;
   - sign-in.
 
-  Fix any finding with `Pill wrap` or `StatGrid` only, and list each in `verification.md`.
+  Fix any finding with `Pill wrap`, `StatGrid`, or by stacking a cramped two-column grid until `xl` (the same cause as item 5; amended after spec review), and list each in `verification.md`.
 - [x] 7.2 Write `verification.md`: the Chrome walk per item (1, 2, 3, 5, 6, 7), the sweep results, and the test counts.
 - [x] 7.3 Run `pnpm build && pnpm test` green from the root, and confirm `git diff --stat main -- apps/api packages` is empty. Add a line to `docs/ai-evidence-log.md`.
+
+## 8. Review fixes (fresh-session spec review and code review)
+
+- [x] 8.1 Spec review, blocking: finish the 7.1 walk (referrals queue, My applications, New application, Simulator controls and All cases at 1,087 and 590 px) and record it; amend 7.1 to the widths Chrome allows and the grid-stacking fix.
+- [x] 8.2 Code review M1, contrast: the history code, the stepper's skipped label and the upcoming step number use `text-slate-500` (about 5:1) instead of `slate-400` (about 2.8:1). The B6 test asserts the new class.
+- [x] 8.3 Code review M2: tests `U1: switching the choice keeps the decline reason` and `U1: switching the check keeps the reject reason`.
+- [x] 8.4 Spec review 5: test `U1: approving a booking says it cannot be undone; retries say they are safe to repeat`.
+- [x] 8.5 Code review L1, L2, L4: the sign-in prefill state type includes `password`; a blocked approver's choice is derived from `block` (Approve can never reappear after a refresh); the stepper's scroll row is focusable (`tabIndex={0}`).
+- [x] 8.6 Spec review 2–4, code review N1: design.md records the decisions made during apply.
+

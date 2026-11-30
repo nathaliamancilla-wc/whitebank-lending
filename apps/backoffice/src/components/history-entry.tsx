@@ -29,7 +29,7 @@ export function historyTimelineItem(h: HistoryEntry, key: string) {
           {h.fromStatus ? `${STATUS_LABEL[h.fromStatus]} → ` : ''}
           {STATUS_LABEL[h.toStatus]}
         </span>
-        <code className="font-mono text-[10.5px] text-slate-400" data-testid="history-code">
+        <code className="font-mono text-[10.5px] text-slate-500" data-testid="history-code">
           {h.action}
         </code>
       </span>

@@ -209,6 +209,32 @@ describe('booking section', () => {
     expect(dialog).toContain('can be prepared again');
   });
 
+  it('U1: switching the check keeps the reject reason', () => {
+    render(<BookingSection loanCase={PENDING_CASE} viewer={ELLA} />);
+    chooseCheck('Reject');
+    fireEvent.change(screen.getByLabelText('Reason for rejecting'), { target: { value: 'Signature page missing' } });
+    chooseCheck('Approve');
+    expect(screen.queryByLabelText('Reason for rejecting')).toBeNull();
+    chooseCheck('Reject');
+    expect((screen.getByLabelText('Reason for rejecting') as HTMLTextAreaElement).value).toBe('Signature page missing');
+    expect((screen.getByRole('button', { name: 'Reject booking' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('U1: approving a booking says it cannot be undone; retries say they are safe to repeat', () => {
+    render(<BookingSection loanCase={PENDING_CASE} viewer={ELLA} />);
+    chooseCheck('Approve');
+    fireEvent.click(screen.getByRole('button', { name: 'Approve booking' }));
+    expect(screen.getByRole('dialog').textContent).toContain('This cannot be undone.');
+    cleanup();
+    render(<BookingSection loanCase={{ ...PENDING_CASE, status: 'BOOKING_FAILED' }} viewer={MARCO} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry booking' }));
+    expect(screen.getByRole('dialog').textContent).toContain('can never create a second account');
+    cleanup();
+    render(<BookingSection loanCase={{ ...DISBURSED_CASE, status: 'DISBURSEMENT_FAILED', disbursement: null }} viewer={MARCO} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry disbursement' }));
+    expect(screen.getByRole('dialog').textContent).toContain('can never be paid twice');
+  });
+
   it('other roles see no booking buttons; failed cases offer a retry', () => {
     render(<BookingSection loanCase={SIGNED_CASE} viewer={RINA} />);
     expect(screen.queryByRole('button')).toBeNull();

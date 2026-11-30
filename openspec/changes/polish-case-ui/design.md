@@ -60,7 +60,7 @@ the recommendation form directly above.
 ### D2. The booking check uses the same pattern
 
 The `PENDING_BOOKING_CHECK` block for a non-maker gets:
-- `RadioCard`s **Approve** ("Book the loan and disburse the principal") and **Reject** ("Send it back to Signed with a reason");
+- `RadioCard`s **Approve** ("Book the loan in the core and disburse the principal") and **Reject** ("Send it back to Signed with a reason");
 - then `ActionButton` "Approve booking" (its `succeedsWith` and `failures` unchanged) or the reason `Textarea` and "Reject booking".
 
 There's no shared component. The two blocks differ in their fields and outcome checks, and a wrapper for two call
@@ -182,3 +182,37 @@ Console only: merge, and Vercel builds `main`. No API deploy and no data change.
 ## Open Questions
 
 - Item 4 is missing from Nathalia's document. We'll ask her during the work; it does not block this change.
+
+## Decisions made during apply
+
+Made after the verifier's APPROVE, during the Chrome walk and the reviews. They are wording, placement and layout
+fixes, plus the review fixes.
+
+- **Sign-in heading.** "Sign in to Lending Ops", from `APP_NAME`. Nathalia: "Lending Ops" is the app; "Whitebank
+  Lending" is the owner.
+- **Synthetic badge.** "Synthetic data: demo applicants only" sits beside the applicant's name in the case header
+  instead of on a line under it (Nathalia). The badge keeps its test ID, so U3 is unchanged.
+- **Stepper.**
+  - The row has vertical padding: its sideways scroll was clipping the current step's ring (Nathalia spotted it).
+  - The row is focusable, so it can be scrolled by keyboard (code review L4).
+  - Skipped labels and upcoming numbers use `slate-500` for contrast (code review M1).
+- **Stat tiles.** Two sizes:
+  - `lg`, for money: bottom-aligned values, so they line up when a label wraps.
+  - `sm`, for facts such as dates and versions: values start on the same line, so a two-line date does not push the
+    neighbouring values down.
+- **The loan account has four tiles.** Principal, Interest, Total repayable and Tenor. The rate moves to a "Rate"
+  row in the facts list. Tenor makes the tiles read as the offer's do.
+- **Knockout rules and Providers stack until `xl`.** Next to the side panel at about 1,090 px, two columns left about
+  300 px each and the "Answered" pill ran past its card. This is the same cause as item 5.
+- **History code contrast.** `slate-500` instead of `slate-400` (code review M1).
+- **Blocked approver.** The shown choice is derived (`block ? 'DECLINE' : picked`), so Approve cannot reappear if
+  `block` appears after a refresh (code review L2). The API refuses either way.
+- **Not changed, with reasons:**
+  - `RadioCard`'s accessible name includes its description (code review L3). The component predates this change and
+    the officer's form uses it too. Its names still start with the choice ("Approve …"), so they are announced
+    correctly. A change belongs with that component.
+  - `history-entry.tsx` stays in `components/` (code review N3), because change `add-audit-log-and-alerts` reuses it
+    outside the case page.
+  - The A3 and D7 test names on the stepper and the pill (code review spec gap) follow the precedent the verifier
+    accepted. U4 covers the layout-only checks.
+

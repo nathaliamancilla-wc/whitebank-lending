@@ -282,6 +282,19 @@ describe('approver actions', () => {
     expect(dialog).toContain('This decision is final and cannot be edited.');
   });
 
+  it('U1: switching the choice keeps the decline reason', () => {
+    render(<ReferralSection loanCase={MARIA_PENDING} viewer={APPROVER_RINA} />);
+    fireEvent.click(choice('Decline')!);
+    chooseDeclineCode('Income does not support the repayments');
+    fireEvent.change(screen.getByLabelText('Reason for declining'), { target: { value: 'Income too low for this amount' } });
+    fireEvent.click(choice('Approve')!);
+    expect(screen.queryByLabelText('Reason for declining')).toBeNull();
+    fireEvent.click(choice('Decline')!);
+    expect((screen.getByLabelText('Reason for declining') as HTMLTextAreaElement).value).toBe('Income too low for this amount');
+    expect(screen.getByLabelText('Decline reason').textContent).toContain('Income does not support the repayments');
+    expect((screen.getByRole('button', { name: 'Decline loan' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('V4: Jose sees no Approve button above his authority', () => {
     render(<ReferralSection loanCase={MARIA_PENDING} viewer={JOSE} />);
     expect(screen.queryByRole('button', { name: 'Approve loan' })).toBeNull();

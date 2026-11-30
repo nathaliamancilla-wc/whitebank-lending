@@ -41,7 +41,9 @@ export function ApprovalActions({
 }) {
   const choiceName = useId();
   const codeLabelId = useId();
-  const [choice, setChoice] = useState<'APPROVE' | 'DECLINE' | null>(block ? 'DECLINE' : null);
+  const [picked, setChoice] = useState<'APPROVE' | 'DECLINE' | null>(null);
+  // A blocked approver can only decline, whatever was picked before a refresh (the API refuses approval anyway).
+  const choice = block ? 'DECLINE' : picked;
   const { control, register } = useForm<DeclineValues>({ defaultValues: { reasonCode: '', reason: '' } });
   const values = useWatch({ control }) as DeclineValues;
   const ready = declineSchema.safeParse(values).success;

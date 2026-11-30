@@ -127,3 +127,20 @@ None.
 - **A-81**: choosing a demo account on the sign-in page fills in its username and the demo password. The password is already shown on the same page (A-16), so filling it in exposes nothing new. It saves a copy and paste on the deployed demo. Nathalia asked for it.
 - **A-61** (updated): the case page keeps every section rendered, without a section menu. The header carries the reference, name and status, and the "Next action" panel links to the section holding the controls. Nathalia removed the menu.
 - **A-82**: final decisions (approve or decline a loan, approve a booking) are made by choosing a card and pressing one button. Nothing is pre-chosen except when only one choice is allowed. The dialog says the decision is final. Nathalia chose the cards over side-by-side panels.
+
+## Review fixes and decisions during apply (2026-11-30)
+
+From the Chrome walk (Nathalia) and the fresh-session spec review and code review; recorded in design.md
+("Decisions made during apply") and tasks group 8:
+- the sign-in heading names the app ("Sign in to Lending Ops");
+- the synthetic badge sits beside the applicant's name;
+- the stepper ring is no longer clipped, and its row is keyboard-scrollable;
+- compact fact tiles top-align their values;
+- the loan account adds a Tenor tile;
+- Knockout rules and Providers stack until `xl`;
+- grey secondary text meets contrast;
+- a blocked approver can never see Approve again;
+- three more tests (switching keeps the reasons; approve-booking and retry wording).
+
+Nathalia asked for a collapsible sidebar during the walk, then withdrew it. It is not in this change.
+

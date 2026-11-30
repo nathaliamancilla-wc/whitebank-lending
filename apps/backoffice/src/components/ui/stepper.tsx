@@ -8,13 +8,13 @@ const CIRCLE_CLASS: Record<StageState, string> = {
   skipped: 'border border-dashed border-slate-300 bg-paper text-slate-400',
   stopped: 'bg-red-050 text-red-700 ring-1 ring-red-100',
   failed: 'bg-red-050 text-red-700 ring-1 ring-red-100',
-  upcoming: 'bg-paper text-slate-400 ring-1 ring-slate-300',
+  upcoming: 'bg-paper text-slate-500 ring-1 ring-slate-300',
 };
 
 const LABEL_CLASS: Record<StageState, string> = {
   done: 'font-semibold text-ink-800',
   current: 'font-bold text-ink-800',
-  skipped: 'font-medium text-slate-400',
+  skipped: 'font-medium text-slate-500',
   stopped: 'font-semibold text-red-700',
   failed: 'font-semibold text-red-700',
   upcoming: 'font-medium text-slate-500',
@@ -36,7 +36,7 @@ export function Stepper({ stages, label = 'Case progress' }: { stages: { key: st
   // The row scrolls sideways on narrow screens, which also clips vertically, so
   // it gets room for the current step's ring and shadow above and below.
   return (
-    <ol aria-label={label} className="flex overflow-x-auto px-1 pb-1.5 pt-1.5" data-testid="pipeline">
+    <ol aria-label={label} tabIndex={0} className="flex overflow-x-auto px-1 pb-1.5 pt-1.5" data-testid="pipeline">
       {stages.map((s, i) => {
         const Icon = STATE_ICON[s.state];
         return (

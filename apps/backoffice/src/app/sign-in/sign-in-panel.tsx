@@ -16,7 +16,7 @@ import { SignInForm } from './sign-in-form';
  * shows (A-81).
  */
 export function SignInPanel({ disabled, expired, demoPassword }: { disabled: boolean; expired: boolean; demoPassword: string | undefined }) {
-  const [prefill, setPrefill] = useState<{ username: string; nonce: number }>();
+  const [prefill, setPrefill] = useState<{ username: string; password?: string; nonce: number }>();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
