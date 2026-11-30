@@ -61,7 +61,7 @@ describe('seed (e2e)', () => {
     await seedApplicants(ds);
 
     const applicants = await ds.getRepository(Applicant).find();
-    expect(applicants).toHaveLength(6);
+    expect(applicants).toHaveLength(9); // nine since add-audit-log-and-alerts (A-83)
     const byName = new Map(applicants.map((a) => [a.fullName, a]));
     const expectedAges: [string, number][] = [
       ['Maria Santos', 34],
@@ -70,6 +70,9 @@ describe('seed (e2e)', () => {
       ['Lito Garcia', 67],
       ['Bea Flores', 30],
       ['Nico Ramos', 38],
+      ['Kyla Mendoza', 19],
+      ['Paul Villanueva', 20],
+      ['Ana Dizon', 21],
     ];
     for (const [name, age] of expectedAges) {
       const applicant = byName.get(name);

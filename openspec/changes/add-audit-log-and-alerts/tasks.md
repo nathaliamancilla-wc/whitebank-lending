@@ -17,14 +17,14 @@
 
 ## 1. Applicants aged 19, 20 and 21 (D1)
 
-- [ ] 1.1 `apps/api/src/database/seed/applicants.ts`: add Kyla Mendoza `…6f07` (2007-06-18), Paul Villanueva `…6f08` (2006-05-03) and Ana Dizon `…6f09` (2005-03-15). Update the header note ("nine", ages hold until 10 February 2027, Lito's birthday) and the seed function's comment.
-- [ ] 1.2 `apps/api/src/simulators/simulated-data.ts`: add their profiles from design D1.
-- [ ] 1.3 Tests:
+- [x] 1.1 `apps/api/src/database/seed/applicants.ts`: add Kyla Mendoza `…6f07` (2007-06-18), Paul Villanueva `…6f08` (2006-05-03) and Ana Dizon `…6f09` (2005-03-15). Update the header note ("nine", ages hold until 10 February 2027, Lito's birthday) and the seed function's comment.
+- [x] 1.2 `apps/api/src/simulators/simulated-data.ts`: add their profiles from design D1.
+- [x] 1.3 Tests:
   - `seed.e2e-spec.ts` A1 expects 9 applicants (spec delta).
   - `applicants.e2e-spec.ts` A1 lists the nine names and ages 34, 27, 41, 67, 30, 38, 19, 20 and 21 on 2026-12-01.
   - `credit-decision.e2e-spec.ts`: `D2: applicants under 21 are knocked out before any score` (Kyla ₱30,000/12, Paul ₱50,000/12: AUTO_DECLINED, only AGE_OUT_OF_RANGE, score null).
   - `credit-decision.e2e-spec.ts`: `D3: an applicant aged exactly 21 is scored and approved` (Ana ₱60,000/12, income ₱40,000: 713, B, AUTO_APPROVED, the age rule passes).
-- [ ] 1.4 Docs:
+- [x] 1.4 Docs:
   - `docs/domain.md` §4: rows for the three, with the expected outcomes. Note when Paul turns 21 (A-83).
   - README applicants line ("nine synthetic applicants").
   - `docs/assumptions.md` A-83.

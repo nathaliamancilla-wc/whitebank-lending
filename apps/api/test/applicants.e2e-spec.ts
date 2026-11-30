@@ -19,7 +19,7 @@ describe('applicants (e2e)', () => {
   it('A1: loan officer sees the seeded applicants', async () => {
     const res = await request(app.getHttpServer()).get('/applicants').set('Cookie', await cookieFor(app, 'paolo.tan'));
     expect(res.status).toBe(200);
-    expect(res.body.count).toBe(6);
+    expect(res.body.count).toBe(9); // nine since add-audit-log-and-alerts (A-83)
     const items = res.body.items as { id: string; fullName: string; birthDate: string }[];
     for (const item of items) {
       expect(Object.keys(item).sort()).toEqual(['birthDate', 'fullName', 'id']);
@@ -33,6 +33,9 @@ describe('applicants (e2e)', () => {
       'Lito Garcia': 67,
       'Bea Flores': 30,
       'Nico Ramos': 38,
+      'Kyla Mendoza': 19,
+      'Paul Villanueva': 20,
+      'Ana Dizon': 21,
     });
   });
 

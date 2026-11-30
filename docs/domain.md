@@ -73,6 +73,9 @@ view every case and its list ("All cases") but no action route admits it
 | Lito Garcia | 67 | ₱40,000 | ₱2,000 | 10 | Full | yes | no | - | ₱80,000 / 24 mo: knockout, age |
 | Bea Flores | 30 | ₱30,000 | ₱9,000 | 0 | Full | no | yes | - | ₱50,000 / 12 mo: DTI 46.6%, score 530 (E), auto-decline |
 | Nico Ramos | 38 | ₱35,000 | ₱18,000 | 4 | Full | yes | no | - | ₱100,000 / 24 mo: DTI 67.9%, knockout |
+| Kyla Mendoza | 19 | ₱25,000 | ₱1,000 | 1 | Full | yes | no | - | ₱30,000 / 12 mo: knockout, age (not scored) |
+| Paul Villanueva | 20 | ₱30,000 | ₱1,500 | 2 | Full | yes | no | Turns 21 on 3 May 2027 | ₱50,000 / 12 mo: knockout, age (not scored) |
+| Ana Dizon | 21 | ₱40,000 | ₱2,000 | 3 | Full | yes | no | - | ₱60,000 / 12 mo: DTI 19.9%, score 713 (B), auto-approve |
 
 Maria applying for ₱400,000 / 24 mo instead scores 726 (B, DTI 33.0%) and is
 referred only because the amount is above the auto-approval limit (D6).

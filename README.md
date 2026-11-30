@@ -33,9 +33,10 @@ Usernames are `first.last` in lower case.
 | `ella.reyes` | Loan operations | Checks bookings (checker) and prepares her own |
 | `test.admin` | Testing account (not staff) | Switches simulator faults on "Simulator controls"; reads every case; takes no case action |
 
-The six synthetic applicants (Maria Santos, Joel Reyes, Ramon Cruz, Lito
-Garcia, Bea Flores, Nico Ramos) and the outcome each one produces are in
-[docs/domain.md §4](docs/domain.md).
+The nine synthetic applicants (Maria Santos, Joel Reyes, Ramon Cruz, Lito
+Garcia, Bea Flores, Nico Ramos, and Kyla Mendoza, Paul Villanueva and Ana
+Dizon either side of the age-21 knockout) and the outcome each one produces
+are in [docs/domain.md §4](docs/domain.md).
 
 ## Run locally
 
