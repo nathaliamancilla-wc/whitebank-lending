@@ -17,7 +17,7 @@ describe('proxy', () => {
       expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
     }
     // ...but never on sign-in, the API proxy, Next internals or static files.
-    for (const url of ['/sign-in', '/sign-in?expired=1', '/api/auth/sign-in', '/api/queues/approvals', '/_next/static/x.js', '/favicon.ico']) {
+    for (const url of ['/sign-in', '/sign-in?expired=1', '/api/auth/sign-in', '/api/queues/approvals', '/_next/static/x.js', '/favicon.ico', '/icon.svg', '/apple-icon.png']) {
       expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
     }
   });

@@ -21,8 +21,10 @@
     <a href="docs/domain.md"><strong>Explore the docs »</strong></a>
     <br />
     <br />
-    <a href="https://whitebank-lending.vercel.app">View live demo</a>
+    <a href="https://whitebank-lending.vercel.app"><strong>Live app</strong></a>
     &middot;
+    <a href="https://drive.google.com/file/d/1oJh9dPWX6eWf47niVcokF51Edz7enbZX/view?usp=sharing"><strong>Demo video</strong></a>
+    <br />
     <a href="https://github.com/nathaliamancilla-wc/whitebank-lending/issues/new?labels=bug">Report bug</a>
     &middot;
     <a href="https://github.com/nathaliamancilla-wc/whitebank-lending/issues/new?labels=enhancement">Request feature</a>
@@ -221,6 +223,8 @@ The fastest way to see the app is the live demo:
 **https://whitebank-lending.vercel.app**. Open **Demo accounts** on the
 sign-in page and pick one: it fills in the username and the shared demo
 password. Then follow one of the [walk-throughs](#usage).
+
+Prefer to watch first? See the [demo video](https://drive.google.com/file/d/1oJh9dPWX6eWf47niVcokF51Edz7enbZX/view?usp=sharing).
 
 ### Prerequisites
 
