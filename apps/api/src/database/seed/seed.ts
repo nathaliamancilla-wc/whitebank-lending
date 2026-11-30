@@ -22,7 +22,7 @@ export async function seedStaffUsers(ds: DataSource, demoPassword: string | unde
   await ds.getRepository(StaffUser).upsert(rows, { conflictPaths: ['username'] });
 }
 
-/** Inserts or updates the six synthetic applicants, matched by their fixed IDs, so it can run any number of times. */
+/** Inserts or updates the nine synthetic applicants, matched by their fixed IDs, so it can run any number of times. */
 export async function seedApplicants(ds: DataSource): Promise<void> {
   await ds.getRepository(Applicant).upsert([...SEED_APPLICANTS], { conflictPaths: ['id'] });
 }

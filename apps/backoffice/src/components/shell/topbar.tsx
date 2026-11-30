@@ -1,14 +1,16 @@
 import { Menu } from 'lucide-react';
+import type { BellState } from '@/lib/notifications';
 import { ROLE_LABEL, type StaffUser } from '@/lib/session';
 import { SignOutButton } from '../sign-out-button';
 import { Avatar } from '../ui/avatar';
+import { NotificationBell } from './notification-bell';
 
 /**
  * The top bar: the menu button on narrow screens, and who is signed in, in
  * which role, with a way out. Name, role and Sign out are always visible,
  * never behind a menu (staff-auth R1).
  */
-export function Topbar({ user, onMenu }: { user: Pick<StaffUser, 'displayName' | 'role'>; onMenu?: () => void }) {
+export function Topbar({ user, onMenu, waiting = null }: { user: Pick<StaffUser, 'displayName' | 'role'>; onMenu?: () => void; waiting?: BellState }) {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-800/10 bg-paper/95 px-4 backdrop-blur sm:px-6">
       {onMenu && (
@@ -17,6 +19,8 @@ export function Topbar({ user, onMenu }: { user: Pick<StaffUser, 'displayName' |
         </button>
       )}
       <div className="ml-auto flex items-center gap-3">
+        {/* The bell sits beside the name; the testing account has no queue, so none (A-84). */}
+        {waiting !== null && <NotificationBell work={waiting} />}
         <Avatar name={user.displayName} size="md" />
         <p className="flex flex-col text-right leading-tight sm:text-left">
           <span className="text-[13px] font-semibold text-ink-800" data-testid="display-name">

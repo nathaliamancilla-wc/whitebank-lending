@@ -124,6 +124,26 @@ describe('deciding on submit', () => {
     expect(c.decision.score).toBeNull();
   });
 
+  it('D2: applicants under 21 are knocked out before any score', async () => {
+    for (const [name, amount, income] of [
+      ['Kyla Mendoza', 30_000, 25_000],
+      ['Paul Villanueva', 50_000, 30_000],
+    ] as const) {
+      const c = await decided(app_(name, amount, 12, income));
+      expect([name, c.status, codes(c)]).toEqual([name, 'AUTO_DECLINED', ['AGE_OUT_OF_RANGE']]);
+      expect(c.decision).toMatchObject({ score: null, grade: null });
+    }
+  });
+
+  it('D3: an applicant aged exactly 21 is scored and approved', async () => {
+    const c = await decided(app_('Ana Dizon', 60_000, 12, 40_000));
+    expect(c.status).toBe('APPROVED');
+    expect(c.decision).toMatchObject({ outcome: 'AUTO_APPROVED', score: 713, grade: 'B' });
+    expect(codes(c)).toEqual([]);
+    const rules = (c.decision as unknown as { ruleResults: { rule: string; result: string }[] }).ruleResults;
+    expect(rules.find((r) => r.rule === 'AGE')?.result).toBe('pass');
+  });
+
   it('D9: DTI above 60 percent is a knockout', async () => {
     const c = await decided(app_('Nico Ramos', 100_000, 24, 35_000));
     expect(c.status).toBe('AUTO_DECLINED');

@@ -73,6 +73,9 @@ view every case and its list ("All cases") but no action route admits it
 | Lito Garcia | 67 | ₱40,000 | ₱2,000 | 10 | Full | yes | no | - | ₱80,000 / 24 mo: knockout, age |
 | Bea Flores | 30 | ₱30,000 | ₱9,000 | 0 | Full | no | yes | - | ₱50,000 / 12 mo: DTI 46.6%, score 530 (E), auto-decline |
 | Nico Ramos | 38 | ₱35,000 | ₱18,000 | 4 | Full | yes | no | - | ₱100,000 / 24 mo: DTI 67.9%, knockout |
+| Kyla Mendoza | 19 | ₱25,000 | ₱1,000 | 1 | Full | yes | no | - | ₱30,000 / 12 mo: knockout, age (not scored) |
+| Paul Villanueva | 20 | ₱30,000 | ₱1,500 | 2 | Full | yes | no | Turns 21 on 3 May 2027 | ₱50,000 / 12 mo: knockout, age (not scored) |
+| Ana Dizon | 21 | ₱40,000 | ₱2,000 | 3 | Full | yes | no | - | ₱60,000 / 12 mo: DTI 19.9%, score 713 (B), auto-approve |
 
 Maria applying for ₱400,000 / 24 mo instead scores 726 (B, DTI 33.0%) and is
 referred only because the amount is above the auto-approval limit (D6).
@@ -195,7 +198,10 @@ Decided for this MVP (docs/assumptions.md):
 ## 7. Offer and signature (simulated borrower)
 
 An approved case becomes an offer at the approved amount, tenor and grade rate.
-A loan officer records the borrower's acceptance and e-signature through the
+The offer also shows an estimated monthly installment (and the last one, when
+it differs), from the same split the core uses (ADR-001 R8); the core's
+schedule at booking is the one of record. A loan officer records the
+borrower's acceptance and e-signature through the
 simulated e-signature service. A declined offer closes the case.
 
 ## 8. Booking and disbursement
@@ -266,7 +272,7 @@ controls" (ADR-005), by the testing account `test.admin` only (A-65).
 Product configurator and versioned rule editing (rules are versioned code),
 borrower app, branch and email intake, OCR and income verification (declared
 income is trusted), documents and templates, collateral and home loans, credit
-committee, collections, analytics, notifications, SSO and MFA, staff user
+committee, collections, analytics, notifications beyond the top bar's live list of waiting work (no push, e-mail or read state; A-84), SSO and MFA, staff user
 administration and self-registration (staff accounts are seeded; in production
 IT provisions them, with SSO), multi-tenancy,
 kill switch and shadow mode, Truth in Lending disclosure statement and
@@ -293,8 +299,10 @@ prototype (change align-with-brief):
   disbursements list page (a disbursement shows on its case's Loan account
   section), global search.
 - The compliance/audit, credit-risk manager and branch-officer roles and their
-  screens. Per-case history is the audit trail in this MVP, and the three
-  seeded roles are the ones the challenge requires.
+  screens. Per-case history is the audit trail in this MVP; the testing
+  account reads it across every case on the read-only "Audit log" page (A-85).
+  Sign-ins and simulator switches are not recorded. The three seeded roles are
+  the ones the challenge requires.
 
 None of these are in the challenge's required capabilities; they are listed
 because the PRD includes them, so the design notes can show explicit deferrals.

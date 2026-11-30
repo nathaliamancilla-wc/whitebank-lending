@@ -15,6 +15,10 @@ const BY_NAME: Record<string, Profile> = {
   'Lito Garcia': { bureau: { fileDepth: 'FULL', monthlyObligationsCentavos: 200_000, existingDefault: false, recentMissedPayment: false }, kycAml: { sanctionsMatch: false }, core: { yearsAsCustomer: 10, stableSalaryInflow: true } },
   'Bea Flores': { bureau: { fileDepth: 'FULL', monthlyObligationsCentavos: 900_000, existingDefault: false, recentMissedPayment: true }, kycAml: { sanctionsMatch: false }, core: { yearsAsCustomer: 0, stableSalaryInflow: false } },
   'Nico Ramos': { bureau: { fileDepth: 'FULL', monthlyObligationsCentavos: 1_800_000, existingDefault: false, recentMissedPayment: false }, kycAml: { sanctionsMatch: false }, core: { yearsAsCustomer: 4, stableSalaryInflow: true } },
+  // Good profiles on purpose, so the age knockout is visibly what declines Kyla and Paul (D1).
+  'Kyla Mendoza': { bureau: { fileDepth: 'FULL', monthlyObligationsCentavos: 100_000, existingDefault: false, recentMissedPayment: false }, kycAml: { sanctionsMatch: false }, core: { yearsAsCustomer: 1, stableSalaryInflow: true } },
+  'Paul Villanueva': { bureau: { fileDepth: 'FULL', monthlyObligationsCentavos: 150_000, existingDefault: false, recentMissedPayment: false }, kycAml: { sanctionsMatch: false }, core: { yearsAsCustomer: 2, stableSalaryInflow: true } },
+  'Ana Dizon': { bureau: { fileDepth: 'FULL', monthlyObligationsCentavos: 200_000, existingDefault: false, recentMissedPayment: false }, kycAml: { sanctionsMatch: false }, core: { yearsAsCustomer: 3, stableSalaryInflow: true } },
 };
 
 /** An applicant the providers have never heard of: no file, no match, not a customer. */

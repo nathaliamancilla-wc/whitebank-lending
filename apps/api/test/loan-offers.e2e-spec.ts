@@ -47,6 +47,8 @@ describe('offer and simulated borrower action', () => {
       monthlyRateBp: 120,
       interestCentavos: 4_320_000,
       totalRepayableCentavos: 19_320_000,
+      monthlyInstallmentCentavos: 805_000, // estimated (A-86)
+      lastInstallmentCentavos: 805_000,
       acceptance: null,
     });
   });
@@ -253,6 +255,14 @@ describe('offer of an approved referral', () => {
     expect(c.status).toBe('APPROVED');
     expect(c.offer).toEqual({ ...JOEL_COUNTER_OFFER, acceptance: null });
     expect(c.amountCentavos).toBe(20_000_000);
+  });
+
+  it('B3: the estimated installments add up to the total', async () => {
+    const id = await approvedJoelCounter(app, paolo, rina);
+    for (const c of [ok(await readCase(app, paolo, id)), ok(await accept(app, paolo, id))]) {
+      expect([c.offer.monthlyInstallmentCentavos, c.offer.lastInstallmentCentavos]).toEqual([525_333, 525_345]);
+      expect(c.offer.monthlyInstallmentCentavos * 35 + c.offer.lastInstallmentCentavos).toBe(c.offer.totalRepayableCentavos);
+    }
   });
 
   it('B5: a case awaiting approval or declined by the approver has no offer', async () => {

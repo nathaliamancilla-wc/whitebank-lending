@@ -26,7 +26,7 @@ export function StatGrid({
   'data-testid'?: string;
 }) {
   return (
-    <dl aria-label={label} className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid={testId}>
+    <dl aria-label={label} className={`grid grid-cols-2 gap-3 ${items.length === 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-4'}`} data-testid={testId}>
       {items.map((item) => (
         <div key={item.label} className={`flex min-w-0 flex-col gap-1 rounded-field ${size === 'lg' ? 'justify-between' : 'justify-start'} border border-ink-800/8 bg-slate-050 px-3 py-2.5`} data-testid="stat-tile">
           <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">{item.label}</dt>

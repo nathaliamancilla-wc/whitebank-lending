@@ -79,4 +79,7 @@ export const JOEL_COUNTER_OFFER = {
   monthlyRateBp: 160,
   interestCentavos: 6_912_000,
   totalRepayableCentavos: 18_912_000,
+  // Estimated installments (add-audit-log-and-alerts, A-86): 35 × ₱5,253.33 + ₱5,253.45 = ₱189,120.00.
+  monthlyInstallmentCentavos: 525_333,
+  lastInstallmentCentavos: 525_345,
 };

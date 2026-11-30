@@ -14,7 +14,7 @@ Every rule stays enforced in the API; the console only presents it.
 Every signed-in console page SHALL show a navigation menu with only the items
 the signed-in role uses, grouped by purpose. It SHALL show the user's display
 name and role and a sign-out control. Staff roles SHALL NOT see Simulator
-controls; only the testing account's menu has them (A-65). Hiding an item is a convenience only; the API still refuses the
+controls or the Audit log; only the testing account's menu has them (A-65). Hiding an item is a convenience only; the API still refuses the
 route to other roles, and the console then sends the user to their own queue.
 
 #### Scenario: R1 a loan officer sees the officer's work
@@ -57,13 +57,19 @@ route to other roles, and the console then sends the user to their own queue.
 
 - **GIVEN** Test Admin is signed in
 - **WHEN** any console page loads
-- **THEN** the menu shows "Simulator controls" and "All cases" under Testing, with the name "Test Admin" and the role "Test admin", and shows no queue, "My applications" or "New application"
+- **THEN** the menu shows "Simulator controls", "Audit log" and "All cases" under Testing, with the name "Test Admin" and the role "Test admin", and shows no queue, "My applications" or "New application"
 
 #### Scenario: R4 a staff user opening Simulator controls is sent to their queue
 
 - **GIVEN** Marco Bautista (loan operations) is signed in and the menu shows no "Simulator controls"
 - **WHEN** he opens the Simulator controls address directly
 - **THEN** the API answers 403, he sees no simulator modes, and the console sends him to his bookings queue
+
+#### Scenario: R4 a staff user opening the audit log is sent to their queue
+
+- **GIVEN** Rina Aquino (approver) is signed in and the menu shows no "Audit log"
+- **WHEN** she opens the audit log address directly
+- **THEN** the API answers 403, she sees no entries, and the console sends her to her approvals queue
 
 ### Requirement: The role's queue item shows its count
 
@@ -508,3 +514,49 @@ retry SHALL say it is safe to repeat. Cancelling any of them SHALL send nothing.
 - **GIVEN** Ella Reyes is checking a booking Marco Bautista prepared
 - **WHEN** she chooses Reject with a reason and presses "Reject booking"
 - **THEN** the dialog says the case goes back to Signed and the booking can be prepared again
+
+### Requirement: The top bar shows the work waiting for the user
+
+Beside the signed-in staff user's name, the console SHALL show a notification
+bell with the number of cases waiting for that user, taken from their role's
+queue. A booking the user prepared SHALL NOT be counted as waiting for their
+check. Opening the bell SHALL list up to five of those cases, each as a plain
+sentence naming the applicant, the amount and the next step, with an icon,
+linking to the section where the user acts, and link to the full queue. The
+testing account has no bell.
+
+#### Scenario: R1 an operator's bell lists bookings to prepare and to check
+
+- **GIVEN** one signed case ready to prepare, and one booking prepared by Ella Reyes awaiting a check
+- **WHEN** Marco Bautista opens any console page and opens the bell
+- **THEN** the bell shows 2, and lists one entry saying the loan is signed and its booking should be prepared, and one saying the booking was prepared by Ella Reyes and is waiting for his check, each naming the applicant and amount and linking to the case's Booking section
+
+#### Scenario: R5 the maker is not asked to check their own booking
+
+- **GIVEN** a booking Marco Bautista prepared, awaiting a check, and nothing else in the bookings queue
+- **WHEN** Marco opens the bell, and Ella Reyes opens hers
+- **THEN** Marco's bell shows no waiting case, and Ella's shows 1, saying the booking was prepared by Marco Bautista and is waiting for her check
+
+#### Scenario: R1 officers and approvers see their own waiting work
+
+- **GIVEN** a referred case of Paolo Tan's and a case awaiting approval above Jose Santos's authority
+- **WHEN** Paolo opens his bell, and Jose opens his
+- **THEN** Paolo's says the application was referred to him and to recommend a decision, linking to its Referral review section, and Jose's says the loan is above his approval authority, that another approver can approve it, or he can decline it
+
+#### Scenario: R1 the bell links to the full queue and closes with Escape
+
+- **GIVEN** an approver with seven cases awaiting approval
+- **WHEN** she opens the bell
+- **THEN** the bell shows 7, lists five cases and a "View all" link to the approvals queue, and Escape closes the list
+
+#### Scenario: U2 the bell is quiet when the queue cannot be read
+
+- **GIVEN** the user's queue cannot be read
+- **WHEN** any console page loads
+- **THEN** the page loads, and the bell shows no number and says the waiting work could not be loaded
+
+#### Scenario: R1 the testing account has no bell
+
+- **GIVEN** Test Admin is signed in
+- **WHEN** any console page loads
+- **THEN** the top bar shows no notification bell

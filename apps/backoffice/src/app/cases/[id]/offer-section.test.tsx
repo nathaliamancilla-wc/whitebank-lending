@@ -62,6 +62,22 @@ describe('offer section', () => {
     for (const t of tiles) expect(t.querySelector('dd')?.className).toContain('whitespace-nowrap');
   });
 
+  it('B5: the console shows the estimated monthly installment', () => {
+    const offer = { ...APPROVED_CASE.offer!, monthlyInstallmentCentavos: 805_000, lastInstallmentCentavos: 805_000 };
+    render(<OfferSection loanCase={{ ...APPROVED_CASE, offer }} viewer={PAOLO} />);
+    const tile = within(screen.getByTestId('offer-figures')).getAllByTestId('stat-tile')[4];
+    expect(tile.querySelector('dt')?.textContent).toBe('Est. monthly installment');
+    expect(tile.querySelector('dd')?.textContent).toBe('₱8,050.00'); // equal installments: no "last" line
+    cleanup();
+    const joel = { ...APPROVED_CASE.offer!, monthlyInstallmentCentavos: 525_333, lastInstallmentCentavos: 525_345 };
+    render(<OfferSection loanCase={{ ...APPROVED_CASE, offer: joel }} viewer={PAOLO} />);
+    expect(within(screen.getByTestId('offer-figures')).getAllByTestId('stat-tile')[4].textContent).toContain('last installment ₱5,253.45');
+    cleanup();
+    // An older API sends no estimate: the four figures still show (A-80).
+    render(<OfferSection loanCase={APPROVED_CASE} viewer={PAOLO} />);
+    expect(within(screen.getByTestId('offer-figures')).getAllByTestId('stat-tile')).toHaveLength(4);
+  });
+
   it('shows no borrower panel to other users or once signed, and shows the signature', () => {
     for (const viewer of [ANDREA, MARCO]) {
       render(<OfferSection loanCase={APPROVED_CASE} viewer={viewer} />);

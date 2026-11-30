@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useCallback, useState } from 'react';
+import type { BellState } from '@/lib/notifications';
 import type { StaffUser } from '@/lib/session';
 import { Drawer } from '../ui/drawer';
 import { ToastProvider } from '../ui/toast';
@@ -13,7 +14,17 @@ import { Topbar } from './topbar';
  * element; off-canvas below `lg`), the top bar, and the page. Holds the
  * current path and the mobile menu state; the data comes from StaffShell.
  */
-export function ShellFrame({ user, queueCount, children }: { user: Pick<StaffUser, 'displayName' | 'role'>; queueCount: number | null; children: React.ReactNode }) {
+export function ShellFrame({
+  user,
+  queueCount,
+  waiting = null,
+  children,
+}: {
+  user: Pick<StaffUser, 'displayName' | 'role'>;
+  queueCount: number | null;
+  waiting?: BellState;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname() ?? '/';
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -28,7 +39,7 @@ export function ShellFrame({ user, queueCount, children }: { user: Pick<StaffUse
           <Sidebar user={user} currentPath={pathname} queueCount={queueCount} onNavigate={closeMenu} />
         </Drawer>
         <div className="flex min-h-screen min-w-0 flex-col">
-          <Topbar user={user} onMenu={() => setMenuOpen(true)} />
+          <Topbar user={user} onMenu={() => setMenuOpen(true)} waiting={waiting} />
           <main id="main" className="w-full min-w-0 flex-1 px-4 pb-16 pt-6 sm:px-8 2xl:px-10">
             {children}
           </main>

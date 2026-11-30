@@ -31,6 +31,19 @@ export function OfferSection({ loanCase: c, viewer }: { loanCase: CaseView; view
             { label: 'Tenor', value: `${o.tenorMonths} months` },
             { label: 'Interest', value: formatPesos(o.interestCentavos) },
             { label: 'Total repayable', value: formatPesos(o.totalRepayableCentavos) },
+            // The estimate (A-86); an API without it shows the four figures above (A-80).
+            ...(o.monthlyInstallmentCentavos !== undefined
+              ? [
+                  {
+                    label: 'Est. monthly installment',
+                    value: formatPesos(o.monthlyInstallmentCentavos),
+                    sub:
+                      o.lastInstallmentCentavos !== undefined && o.lastInstallmentCentavos !== o.monthlyInstallmentCentavos
+                        ? `last installment ${formatPesos(o.lastInstallmentCentavos)}`
+                        : undefined,
+                  },
+                ]
+              : []),
           ]}
         />
         <Facts rows={[['Rate', `${formatMonthlyRate(o.monthlyRateBp)} add-on (grade ${o.grade})`]]} />
