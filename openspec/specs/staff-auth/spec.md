@@ -202,7 +202,9 @@ signed.
 The staff console SHALL show a sign-in page to anyone without a valid session,
 and after sign-in SHALL take each user to their role's queue (the testing
 account to Simulator controls, A-68), showing their name, role and a
-sign-out control.
+sign-out control. The page's heading SHALL read "Sign in to Lending
+Ops". Choosing a listed demo account SHALL fill in its username and, when
+the console is configured with the demo password, that password (A-81).
 
 #### Scenario: R1 each role lands on its own queue
 
@@ -227,7 +229,19 @@ sign-out control.
 
 - **GIVEN** the API is reachable and nobody is signed in
 - **WHEN** someone opens the sign-in page
-- **THEN** it lists the seeded demo accounts and states they are demo-only with synthetic data, with Test Admin listed apart from the staff as a testing account (A-67)
+- **THEN** the heading reads "Sign in to Lending Ops", and the page lists the seeded demo accounts and states they are demo-only with synthetic data, with Test Admin listed apart from the staff as a testing account (A-67)
+
+#### Scenario: R1 choosing a demo account fills in its username and the demo password
+
+- **GIVEN** the console is configured with the demo password and the API is reachable
+- **WHEN** someone opens "Demo accounts" and chooses Rina Aquino
+- **THEN** the dialog closes, the username field holds "rina.aquino" and the password field holds the demo password, so "Sign in" signs her in
+
+#### Scenario: R1 without a configured demo password only the username is filled
+
+- **GIVEN** the console has no demo password configured
+- **WHEN** someone chooses a demo account
+- **THEN** the username is filled in, the password field stays empty, and the dialog says the demo password is not set
 
 #### Scenario: R1 the testing account lands on Simulator controls
 
