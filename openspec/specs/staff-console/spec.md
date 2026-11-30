@@ -520,27 +520,28 @@ retry SHALL say it is safe to repeat. Cancelling any of them SHALL send nothing.
 Beside the signed-in staff user's name, the console SHALL show a notification
 bell with the number of cases waiting for that user, taken from their role's
 queue. A booking the user prepared SHALL NOT be counted as waiting for their
-check. Opening the bell SHALL list up to five of those cases, each linking to
-the section of the case where the user acts, and link to the full queue. The
+check. Opening the bell SHALL list up to five of those cases, each as a plain
+sentence naming the applicant, the amount and the next step, with an icon,
+linking to the section where the user acts, and link to the full queue. The
 testing account has no bell.
 
 #### Scenario: R1 an operator's bell lists bookings to prepare and to check
 
 - **GIVEN** one signed case ready to prepare, and one booking prepared by Ella Reyes awaiting a check
 - **WHEN** Marco Bautista opens any console page and opens the bell
-- **THEN** the bell shows 2, and lists "Prepare booking" and "Check booking" entries whose links open each case at its Booking section
+- **THEN** the bell shows 2, and lists one entry saying the loan is signed and its booking should be prepared, and one saying the booking was prepared by Ella Reyes and is waiting for his check, each naming the applicant and amount and linking to the case's Booking section
 
 #### Scenario: R5 the maker is not asked to check their own booking
 
 - **GIVEN** a booking Marco Bautista prepared, awaiting a check, and nothing else in the bookings queue
 - **WHEN** Marco opens the bell, and Ella Reyes opens hers
-- **THEN** Marco's bell shows no waiting case, and Ella's shows 1 with a "Check booking" entry for that case
+- **THEN** Marco's bell shows no waiting case, and Ella's shows 1, saying the booking was prepared by Marco Bautista and is waiting for her check
 
 #### Scenario: R1 officers and approvers see their own waiting work
 
 - **GIVEN** a referred case of Paolo Tan's and a case awaiting approval above Jose Santos's authority
 - **WHEN** Paolo opens his bell, and Jose opens his
-- **THEN** Paolo's lists the referral with "Recommend a decision" linking to its Referral review section, and Jose's lists the approval with the same reason the approvals queue gives, "Above your approval authority"
+- **THEN** Paolo's says the application was referred to him and to recommend a decision, linking to its Referral review section, and Jose's says the loan is above his approval authority, that another approver can approve it, or he can decline it
 
 #### Scenario: R1 the bell links to the full queue and closes with Escape
 

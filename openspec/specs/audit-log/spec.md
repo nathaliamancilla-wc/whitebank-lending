@@ -85,8 +85,9 @@ SHALL be refused with 400 problem details naming the field.
 The console SHALL show an "Audit log" page to the testing account. Each row
 gives the time, the actor's name and role, the case reference linking to the
 case, the plain-language action with its code, and the status change. It
-SHALL offer the case, user and action filters and a way to older entries, and
-SHALL say that sign-ins and simulator switches are not recorded.
+SHALL offer the case filter, the user and action filters as the console's
+keyboard-usable choice lists, and a way to older entries, and SHALL say that
+sign-ins and simulator switches are not recorded.
 
 #### Scenario: B6 Test Admin reads the audit log in the console
 
@@ -111,3 +112,9 @@ SHALL say that sign-ins and simulator switches are not recorded.
 - **GIVEN** the API fails while Test Admin opens the audit log
 - **WHEN** the page loads
 - **THEN** it shows the plain "could not be loaded" message with the request ID, and no internals
+
+#### Scenario: B6 the audit filters are the console's choice lists
+
+- **GIVEN** Test Admin is on the audit log page
+- **WHEN** they open the User filter by keyboard and choose Rina Aquino, then apply
+- **THEN** the User and Action filters behave like every other choice list in the console, and the chosen user is sent with the form
