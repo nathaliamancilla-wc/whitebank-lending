@@ -33,8 +33,10 @@ const REACHED: readonly StageState[] = ['done', 'current', 'stopped', 'failed'];
  * done"), so it is never colour or shape alone.
  */
 export function Stepper({ stages, label = 'Case progress' }: { stages: { key: string; label: string; state: StageState }[]; label?: string }) {
+  // The row scrolls sideways on narrow screens, which also clips vertically, so
+  // it gets room for the current step's ring and shadow above and below.
   return (
-    <ol aria-label={label} className="flex overflow-x-auto pb-1" data-testid="pipeline">
+    <ol aria-label={label} className="flex overflow-x-auto px-1 pb-1.5 pt-1.5" data-testid="pipeline">
       {stages.map((s, i) => {
         const Icon = STATE_ICON[s.state];
         return (
