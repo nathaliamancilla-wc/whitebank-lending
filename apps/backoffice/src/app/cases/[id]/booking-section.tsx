@@ -1,11 +1,12 @@
 'use client';
 
 import { CircleCheck, CircleX } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
-import { CHECKBOX_CLASS, Field, Textarea } from '@/components/ui/field';
+import { CHECKBOX_CLASS, Field, RadioCard, Textarea } from '@/components/ui/field';
 import { Pill } from '@/components/ui/pill';
 import type { CaseStatus, CaseView, ChecklistKey } from '@/lib/cases';
 import { formatDateTime } from '@/lib/format';
@@ -48,6 +49,9 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
     defaultValues: { decisionComplete: false, offerAccepted: false, documentsSigned: false, rejectReason: '' },
   });
   const values = useWatch({ control }) as BookingValues;
+  const checkName = useId();
+  // The checker's choice (polish-case-ui D2): nothing chosen at first.
+  const [check, setCheck] = useState<'APPROVE' | 'REJECT' | null>(null);
   if (!c.bookingChecklist || c.status === 'APPROVED' || c.status === 'OFFER_DECLINED') return null;
 
   const ops = viewer.role === 'LOAN_OPERATIONS';
@@ -120,32 +124,45 @@ export function BookingSection({ loanCase: c, viewer }: { loanCase: CaseView; vi
           </div>
         )}
         {c.status === 'PENDING_BOOKING_CHECK' && ops && !isMaker && (
-          <div className="flex flex-col gap-3 border-t border-ink-800/8 pt-4">
-            <h3 className="text-[15px] font-bold text-ink-800">Check this booking</h3>
-            <ActionButton
-              caseId={c.id}
-              action="booking/approval"
-              label="Approve booking"
-              success="Booking approved: the loan is booked and disbursed."
-              succeedsWith={DISBURSED}
-              failures={BOOK_FAILURES}
-              title="Approve and book this loan?"
-              description={<p>The simulated core creates the loan account and schedule for {loan}, then the principal is disbursed. This cannot be undone.</p>}
-            />
-            <Field label="Reason for rejecting">
-              <Textarea maxLength={500} rows={2} {...register('rejectReason')} />
-            </Field>
-            <ActionButton
-              caseId={c.id}
-              action="booking/rejection"
-              label="Reject booking"
-              success="Booking rejected. The case is back to Signed."
-              variant="danger"
-              disabled={!rejectReasonSchema.safeParse(reason).success}
-              body={{ reason }}
-              title="Reject this booking?"
-              description={<p>The case goes back to Signed with your reason, and can be prepared again.</p>}
-            />
+          <div className="flex flex-col gap-4 border-t border-ink-800/8 pt-4" data-testid="booking-check">
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-2 text-[15px] font-bold text-ink-800">Check this booking</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <RadioCard name={checkName} value="APPROVE" label="Approve" description="Book the loan in the core and disburse the principal" checked={check === 'APPROVE'} onChange={() => setCheck('APPROVE')} />
+                <RadioCard name={checkName} value="REJECT" label="Reject" description="Send it back to Signed with a reason" checked={check === 'REJECT'} onChange={() => setCheck('REJECT')} />
+              </div>
+            </fieldset>
+            {check === null && <p className="text-[13px] text-slate-500">Choose approve or reject.</p>}
+            {check === 'APPROVE' && (
+              <ActionButton
+                caseId={c.id}
+                action="booking/approval"
+                label="Approve booking"
+                success="Booking approved: the loan is booked and disbursed."
+                succeedsWith={DISBURSED}
+                failures={BOOK_FAILURES}
+                title="Approve and book this loan?"
+                description={<p>The simulated core creates the loan account and schedule for {loan}, then the principal is disbursed. This cannot be undone.</p>}
+              />
+            )}
+            {check === 'REJECT' && (
+              <div className="flex flex-col gap-4">
+                <Field label="Reason for rejecting">
+                  <Textarea maxLength={500} rows={2} {...register('rejectReason')} />
+                </Field>
+                <ActionButton
+                  caseId={c.id}
+                  action="booking/rejection"
+                  label="Reject booking"
+                  success="Booking rejected. The case is back to Signed."
+                  variant="danger"
+                  disabled={!rejectReasonSchema.safeParse(reason).success}
+                  body={{ reason }}
+                  title="Reject this booking?"
+                  description={<p>The case goes back to Signed with your reason, and can be prepared again.</p>}
+                />
+              </div>
+            )}
           </div>
         )}
         {c.status === 'BOOKING_FAILED' && ops && (

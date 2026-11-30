@@ -35,9 +35,9 @@
 
 ## 3. Approver's decision and booking check (item 1, D1, D2, D3)
 
-- [ ] 3.1 `approval-actions.tsx`: `RadioCard` choices, `null` at first; Decline reveals the reasons; one button, "Approve loan" or "Decline loan"; when blocked, only Decline, already chosen, with the callout.
-- [ ] 3.2 `booking-section.tsx`, "Check this booking": `RadioCard`s Approve and Reject; Reject reveals the reason; one button, "Approve booking" or "Reject booking". `succeedsWith` and `failures` are unchanged.
-- [ ] 3.3 Update the existing tests (the clicks change, and nothing is loosened):
+- [x] 3.1 `approval-actions.tsx`: `RadioCard` choices, `null` at first; Decline reveals the reasons; one button, "Approve loan" or "Decline loan"; when blocked, only Decline, already chosen, with the callout.
+- [x] 3.2 `booking-section.tsx`, "Check this booking": `RadioCard`s Approve and Reject; Reject reveals the reason; one button, "Approve booking" or "Reject booking". `succeedsWith` and `failures` are unchanged.
+- [x] 3.3 Update the existing tests (the clicks change, and nothing is loosened):
   - `referral-section.test.tsx`:
     - `U1` approve: choose Approve, then "Approve loan".
     - `U1: declining needs a reason code and a reason…`: choose Decline first; the button is "Decline loan".
@@ -51,10 +51,10 @@
     - `V4`: Jose has no "Approve loan" button and no Approve radio; "Decline loan" appears once the Decline radio (pre-chosen) shows. Rina sees the Approve radio, chooses it, and then sees "Approve loan".
     - `R5`: also asserts no Approve or Reject radio.
     - `R4: a viewer without an action sees none` and `R4: the testing account's case page has no actions`: the name lists use "Approve loan", "Decline loan", "Approve booking" and "Reject booking", and each also asserts no radio named Approve, Decline or Reject.
-- [ ] 3.4 New tests:
+- [x] 3.4 New tests:
   - `U1: nothing is chosen until the approver chooses`: no radio checked, no reason fields, no "Approve loan" or "Decline loan" button.
   - `U1: rejecting a booking needs a reason`: at first no booking-check radio is checked and neither "Approve booking" nor "Reject booking" is shown; the reason field appears only after choosing Reject; "Reject booking" stays disabled until a reason is written; confirming sends one rejection with it.
-- [ ] 3.5 `docs/assumptions.md`: add A-82 (final decisions by choice card plus one button; Nathalia chose cards).
+- [x] 3.5 `docs/assumptions.md`: add A-82 (final decisions by choice card plus one button; Nathalia chose cards).
 
 ## 4. Final-action wording (D3)
 

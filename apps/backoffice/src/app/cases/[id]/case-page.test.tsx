@@ -233,11 +233,14 @@ describe('case page: next action', () => {
     await open(MARIA_PENDING, JOSE);
     expect(nextAction().textContent).toContain('above your approval authority of ₱200,000.00');
     expect(nextAction().textContent).toContain('You can still decline it');
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve loan' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^Approve/ })).toBeNull();
+    expect((screen.getByRole('radio', { name: /^Decline/ }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('button', { name: 'Decline loan' })).toBeTruthy();
     cleanup();
     await open(MARIA_PENDING, APPROVER_RINA);
-    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /^Approve/ }));
+    expect(screen.getByRole('button', { name: 'Approve loan' })).toBeTruthy();
   });
 
   it("R5: the booking's maker sees no approval on the case page", async () => {
@@ -245,6 +248,7 @@ describe('case page: next action', () => {
     expect(nextAction().textContent).toContain('Another loan operations user must check it');
     expect(screen.queryByRole('button', { name: 'Approve booking' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reject booking' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^(Approve|Reject)/ })).toBeNull();
   });
 
   it('R4: a viewer without an action sees none', async () => {
@@ -258,9 +262,10 @@ describe('case page: next action', () => {
     await open(approvedByRina, APPROVER_RINA);
     expect(nextAction().textContent).toContain('No action for your role at this stage.');
     expect(within(nextAction()).queryByRole('link')).toBeNull();
-    for (const name of ['Approve', 'Decline', 'Accept offer and e-sign', 'Decline offer', 'Prepare booking', 'Approve booking', 'Run decision']) {
+    for (const name of ['Approve loan', 'Decline loan', 'Accept offer and e-sign', 'Decline offer', 'Prepare booking', 'Approve booking', 'Reject booking', 'Run decision']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
+    expect(screen.queryByRole('radio', { name: /^(Approve|Decline|Reject)/ })).toBeNull();
   });
 });
 
@@ -277,9 +282,10 @@ describe('case page: the testing account (add-simulator-admin)', () => {
       if (loanCase.referral) expect(document.getElementById('referral')).not.toBeNull();
       if (loanCase.bookingChecklist) expect(document.getElementById('booking')).not.toBeNull();
       // ...with no control in any of them.
-      for (const name of ['Run decision', 'Recommend', 'Approve', 'Decline', 'Accept offer and e-sign', 'Decline offer', 'Prepare booking', 'Approve booking', 'Reject booking']) {
+      for (const name of ['Run decision', 'Recommend', 'Submit recommendation', 'Approve loan', 'Decline loan', 'Accept offer and e-sign', 'Decline offer', 'Prepare booking', 'Approve booking', 'Reject booking']) {
         expect(screen.queryByRole('button', { name })).toBeNull();
       }
+      expect(screen.queryByRole('radio', { name: /^(Approve|Decline|Reject)/ })).toBeNull();
       expect(nextAction().textContent).toContain('Testing accounts take no case actions.');
       expect(within(nextAction()).queryByRole('link')).toBeNull();
       cleanup();
