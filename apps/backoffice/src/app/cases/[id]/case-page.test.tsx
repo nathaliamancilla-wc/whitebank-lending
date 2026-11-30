@@ -160,6 +160,16 @@ describe('case page: statuses, outcome and pipeline', () => {
     expect(screen.getAllByTestId('decision-reason').map((r) => r.textContent)).toEqual(JOEL_REASONS.map((r) => r.label));
   });
 
+  it('D7: a long outcome label stays inside its tile', async () => {
+    await open(JOEL_REFERRED, PAOLO);
+    const outcome = screen.getByTestId('decision-outcome');
+    expect(outcome.closest('[data-testid="stat-tile"]')).not.toBeNull();
+    expect(outcome.className).toContain('whitespace-normal');
+    expect(outcome.className).toContain('max-w-full');
+    expect(outcome.className).not.toContain('whitespace-nowrap');
+    expect(tone('decision-outcome')).toBe('warn');
+  });
+
   it('D7: an auto-declined case shows its reasons with the negative tone', async () => {
     await open(RAMON_DECLINED, PAOLO);
     expect(screen.getByTestId('case-status').textContent).toBe('Auto-declined');

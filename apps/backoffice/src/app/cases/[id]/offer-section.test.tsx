@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANDREA, APPROVED_CASE, MARCO, PAOLO, SIGNED_CASE } from './test-fixtures';
 
@@ -36,6 +36,18 @@ describe('offer section', () => {
     expect(screen.getByTestId('simulated-borrower-label').textContent).toBe('Simulated borrower action');
     const text = screen.getByTestId('offer').textContent ?? '';
     for (const expected of ['₱150,000.00', '24 months', '1.2% per month', '₱43,200.00', '₱193,200.00']) expect(text).toContain(expected);
+  });
+
+  it('U4: offer figures line up', () => {
+    render(<OfferSection loanCase={APPROVED_CASE} viewer={PAOLO} />);
+    const tiles = within(screen.getByTestId('offer-figures')).getAllByTestId('stat-tile');
+    expect(tiles.map((t) => [t.querySelector('dt')?.textContent, t.querySelector('dd')?.textContent])).toEqual([
+      ['Amount', '₱150,000.00'],
+      ['Tenor', '24 months'],
+      ['Interest', '₱43,200.00'],
+      ['Total repayable', '₱193,200.00'],
+    ]);
+    for (const t of tiles) expect(t.querySelector('dd')?.className).toContain('whitespace-nowrap');
   });
 
   it('shows no borrower panel to other users or once signed, and shows the signature', () => {

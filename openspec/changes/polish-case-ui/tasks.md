@@ -25,10 +25,10 @@
 
 ## 2. Figure tiles (items 2 and 5)
 
-- [ ] 2.1 `offer-section.tsx`: Amount, Tenor, Interest and Total repayable through `StatGrid`; the Rate row stays (D4).
-- [ ] 2.2 `decision-section.tsx`: the Outcome, Debt-to-income, Decided and Versions tiles through `StatGrid`, with `OutcomePill wrap` (D4).
-- [ ] 2.3 `loan-account-section.tsx`: Principal, Interest and Total repayable through `StatGrid`; the rest stays in `Facts` (D4).
-- [ ] 2.4 Tests:
+- [x] 2.1 `offer-section.tsx`: Amount, Tenor, Interest and Total repayable through `StatGrid`; the Rate row stays (D4).
+- [x] 2.2 `decision-section.tsx`: the Outcome, Debt-to-income, Decided and Versions tiles through `StatGrid`, with `OutcomePill wrap` (D4).
+- [x] 2.3 `loan-account-section.tsx`: Principal, Interest and Total repayable through `StatGrid`; the rest stays in `Facts` (D4).
+- [x] 2.4 Tests:
   - `D7: a long outcome label stays inside its tile`: the decision's outcome pill sits in a stat tile and carries the wrap class.
   - `U4: offer figures line up`: the offer renders Amount, Tenor, Interest and Total repayable as four stat tiles, label before value.
   - Existing D7, D8 and U3 tests stay green unchanged.
