@@ -167,7 +167,7 @@ export function DecisionSection({ decision: d, earlier = [] }: { decision: Decis
           </ul>
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         <div>
           <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">Knockout rules</h3>
           <ul className="flex flex-col divide-y divide-ink-800/6 rounded-field border border-ink-800/8" aria-label="Knockout rules">
