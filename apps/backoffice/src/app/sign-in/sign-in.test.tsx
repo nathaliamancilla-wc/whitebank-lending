@@ -24,6 +24,7 @@ describe('sign-in page', () => {
 
   it('R1: demo accounts are labelled', () => {
     render(<SignInView health={REACHABLE} demoPassword="demo-pass-123" expired={false} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sign in to WhiteBank Lending');
     fireEvent.click(screen.getByRole('button', { name: 'Demo accounts' })); // the accounts open in a dialog
     const section = screen.getByRole('heading', { name: 'Demo only · synthetic data' }).closest('section') as HTMLElement;
     for (const username of ['paolo.tan', 'andrea.lim', 'rina.aquino', 'jose.santos', 'marco.bautista', 'ella.reyes']) {

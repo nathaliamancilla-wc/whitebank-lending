@@ -91,13 +91,13 @@
 
 ## 6. Sign-in (item 3, D5)
 
-- [ ] 6.1 `sign-in-view.tsx`: heading "Sign in to WhiteBank Lending", centred with its subtitle.
-- [ ] 6.2 `sign-in-panel.tsx` and `sign-in-form.tsx`: prefill carries the demo password when set; the dialog copy is updated.
-- [ ] 6.3 Tests:
+- [x] 6.1 `sign-in-view.tsx`: heading "Sign in to WhiteBank Lending", centred with its subtitle.
+- [x] 6.2 `sign-in-panel.tsx` and `sign-in-form.tsx`: prefill carries the demo password when set; the dialog copy is updated.
+- [x] 6.3 Tests:
   - In `sign-in-demo.test.tsx`, the existing `R1: choosing a demo account fills in its username, never the password` changes with the requirement to `R1: choosing a demo account fills in its username and the demo password` (a spec delta, A-81).
   - New in `sign-in-demo.test.tsx`: `R1: without a configured demo password only the username is filled`.
   - `sign-in.test.tsx` `R1: demo accounts are labelled` also checks the heading.
-- [ ] 6.4 Docs: add A-81 to `docs/assumptions.md`, and update the README or design notes if they quote the old heading.
+- [x] 6.4 Docs: add A-81 to `docs/assumptions.md`, and update the README or design notes if they quote the old heading.
 
 ## 7. Overflow sweep and verification
 
