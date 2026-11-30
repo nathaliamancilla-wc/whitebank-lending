@@ -37,6 +37,7 @@ parts the MVP uses.
 | Loan case record, state machine, history, visibility, product `PL` `v1` limits (`product.ts`) | `apps/api/src/cases/` |
 | Money checks, add-on interest and the schedule split: the one money module (all rounding) | `apps/api/src/common/money.ts` |
 | Database connection, migration list, `db:migrate`/`db:reset` commands | `apps/api/src/database/` |
+| Cross-case audit log (read-only, testing account) | `apps/api/src/audit/` (it reads `case_history`; nothing writes there) |
 | Simulated external service (bureau, KYC/AML, core, e-sign, disbursement) | `apps/api/src/simulators/<provider>/`, implementing a port; port bindings, fault switches and the "Simulator controls" API in `apps/api/src/simulators/` |
 | Decision engine, rule set and scorecard versions, reason codes and labels, decision records, provider gateway | `apps/api/src/decision/` (applying a decision to a case: `apps/api/src/cases/case-decision.service.ts`) |
 | Referral review: officer recommendation and overrides, approval within authority, approver's decline, the authority rule | `apps/api/src/referrals/` (the case view's referral part: `apps/api/src/cases/case-referral.view.ts`) |
