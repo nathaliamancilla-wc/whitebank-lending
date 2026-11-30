@@ -72,15 +72,15 @@
 
 ## 4. Audit log page (D4)
 
-- [ ] 4.1 `lib/audit-log.ts`:
+- [x] 4.1 `lib/audit-log.ts`:
   - types;
   - `auditQueryFrom(searchParams)`, which maps `case`, `actor`, `action` and `before` to the API query: it takes the first value of a `string[]`, drops empty values, and builds the query with `URLSearchParams` (D4);
   - the action options from `lib/history-labels.ts`.
 
   Unit tests.
-- [ ] 4.2 `app/audit-log/page.tsx`, `layout.tsx`, `loading.tsx` and `error.tsx`, following `app/simulators/`: a 403 redirects home, a 400 keeps the form with its field errors, and any other failure shows `LoadFailed` (D4). Add the filters form, the table, "Older entries" and "Newest", and the limit callout.
-- [ ] 4.3 `nav-config.ts`: Testing gets Simulator controls, Audit log (`ScrollText`) and All cases.
-- [ ] 4.4 Tests:
+- [x] 4.2 `app/audit-log/page.tsx`, `layout.tsx`, `loading.tsx` and `error.tsx`, following `app/simulators/`: a 403 redirects home, a 400 keeps the form with its field errors, and any other failure shows `LoadFailed` (D4). Add the filters form, the table, "Older entries" and "Newest", and the limit callout.
+- [x] 4.3 `nav-config.ts`: Testing gets Simulator controls, Audit log (`ScrollText`) and All cases.
+- [x] 4.4 Tests:
   - `B6: Test Admin reads the audit log in the console` (rows show the time, actor and role, a case link to `/cases/<id>`, the plain label and code, and from → to);
   - `B6: Test Admin filters the log in the console` (the page sends `actor=rina.aquino` to the API, and "Clear" links to `/audit-log`);
   - `U2: an audit log that cannot load says so plainly` (500 → LoadFailed with the request ID and no internals);

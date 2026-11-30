@@ -1,4 +1,4 @@
-import { FilePlus, Files, Gavel, Inbox, Landmark, type LucideIcon, SlidersHorizontal } from 'lucide-react';
+import { FilePlus, Files, Gavel, Inbox, Landmark, type LucideIcon, ScrollText, SlidersHorizontal } from 'lucide-react';
 import type { LandingQueue, StaffRole } from '@/lib/session';
 
 /**
@@ -39,6 +39,7 @@ export const NAV: Record<StaffRole, NavGroup[]> = {
       label: 'Testing',
       items: [
         { href: '/simulators', label: 'Simulator controls', icon: SlidersHorizontal },
+        { href: '/audit-log', label: 'Audit log', icon: ScrollText },
         { href: '/cases', label: 'All cases', icon: Files, home: true },
       ],
     },

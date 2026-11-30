@@ -156,8 +156,10 @@ describe('app shell and navigation', () => {
     // Changed in add-simulator-admin at Nathalia's request: staff menus no longer show Simulator controls (A-65).
     pathname = '/simulators';
     const fetchMock = await renderShell('TEST_ADMIN');
-    expect(menu()).toEqual(['Testing: Simulator controls, All cases']);
+    // "Audit log" added by add-audit-log-and-alerts (spec delta; A-68 amended).
+    expect(menu()).toEqual(['Testing: Simulator controls, Audit log, All cases']);
     expect(screen.getByRole('link', { name: 'Simulator controls' }).getAttribute('href')).toBe('/simulators');
+    expect(screen.getByRole('link', { name: 'Audit log' }).getAttribute('href')).toBe('/audit-log');
     expect(screen.getByRole('link', { name: 'All cases' }).getAttribute('href')).toBe('/cases');
     for (const hidden of ['Referrals', 'Approvals', 'Bookings', 'My applications', 'New application']) expect(screen.queryByRole('link', { name: new RegExp(hidden) })).toBeNull();
     expect(screen.getByTestId('display-name').textContent).toBe('Test Admin');
