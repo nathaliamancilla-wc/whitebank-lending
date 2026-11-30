@@ -23,8 +23,8 @@ are never loosened. Docs go in the same group as the behaviour.
 
 ## 2. Audit log filters on the console's Select (D3)
 
-- [ ] 2.1 `app/audit-log/filter-select.tsx`, and use it for User and Action in `page.tsx`.
-- [ ] 2.2 Tests in `audit-log-page.test.tsx`:
+- [x] 2.1 `app/audit-log/filter-select.tsx`, and use it for User and Action in `page.tsx`.
+- [x] 2.2 Tests in `audit-log-page.test.tsx`:
   - `B6: Test Admin filters the log in the console` and the unlisted-value test read the `Select` trigger (role `combobox`, name matcher `/^User\b/` and `/^Action\b/`, because the name now includes the current value) through `HTMLButtonElement.value`. This is a selector change, not a loosening: the values asserted stay exact.
   - new: `B6: the audit filters are the console's choice lists`: open User by keyboard, choose Rina Aquino, and assert the hidden `actor` input inside the filter form holds `rina.aquino`.
 

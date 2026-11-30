@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'token' }) }) }));
@@ -65,9 +65,26 @@ describe('audit log page', () => {
     await open({ actor: 'rina.aquino' });
     const [url] = fetchMock.mock.calls[0] as unknown as [string];
     expect(String(url)).toMatch(/\/audit-log\?actor=rina\.aquino$/);
-    expect((screen.getByRole('combobox', { name: 'User' }) as HTMLSelectElement).value).toBe('rina.aquino');
+    // The console's Select: its name is "User" plus the current value, so match the start (a selector change only).
+    expect((screen.getByRole('combobox', { name: /^User\b/ }) as HTMLButtonElement).value).toBe('rina.aquino');
     expect(screen.getByRole('link', { name: 'Clear' }).getAttribute('href')).toBe('/audit-log');
     expect(screen.getAllByTestId('audit-row')).toHaveLength(1);
+  });
+
+  it("B6: the audit filters are the console's choice lists", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { items: ENTRIES, nextBefore: null })));
+    await open();
+    const form = screen.getByRole('form', { name: 'Filter the audit log' });
+    const user = within(form).getByRole('combobox', { name: /^User\b/ }) as HTMLButtonElement;
+    expect(within(form).getByRole('combobox', { name: /^Action\b/ })).toBeTruthy();
+    expect(form.querySelector('select')).toBeNull(); // no native dropdowns left
+    // Open by keyboard, choose Rina Aquino: the hidden input the form submits carries her username.
+    fireEvent.keyDown(user, { key: 'ArrowDown' });
+    expect(user.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Rina Aquino (Approver)' }));
+    expect(user.value).toBe('rina.aquino');
+    expect((form.querySelector('input[type="hidden"][name="actor"]') as HTMLInputElement).value).toBe('rina.aquino');
+    expect((form.querySelector('input[type="hidden"][name="action"]') as HTMLInputElement).value).toBe('');
   });
 
   it('"Older entries" keeps the filters and asks for older entries; "Newest" drops before', async () => {
@@ -99,8 +116,8 @@ describe('audit log page', () => {
   it('a filter value from the address that is not in the list stays selected', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { items: [], nextBefore: null })));
     await open({ action: 'SOME_NEW_CODE', actor: 'new.user' });
-    expect((screen.getByRole('combobox', { name: 'Action' }) as HTMLSelectElement).value).toBe('SOME_NEW_CODE');
-    expect((screen.getByRole('combobox', { name: 'User' }) as HTMLSelectElement).value).toBe('new.user');
+    expect((screen.getByRole('combobox', { name: /^Action\b/ }) as HTMLButtonElement).value).toBe('SOME_NEW_CODE');
+    expect((screen.getByRole('combobox', { name: /^User\b/ }) as HTMLButtonElement).value).toBe('new.user');
   });
 
   it('U2: an audit log that cannot load says so plainly', async () => {

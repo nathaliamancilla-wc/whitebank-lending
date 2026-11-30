@@ -7,7 +7,7 @@ import { buttonClass } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Field, FIELD_CLASS, Input } from '@/components/ui/field';
+import { Field, Input } from '@/components/ui/field';
 import { AUDIT_ACTION_OPTIONS, AUDIT_FIELD_FOR, type AuditFilters, type AuditLogPage, auditApiQuery, auditFiltersFrom, auditPageHref } from '@/lib/audit-log';
 import { STATUS_LABEL } from '@/lib/cases';
 import { DEMO_ACCOUNTS } from '@/lib/demo-accounts';
@@ -16,6 +16,7 @@ import { historyActionLabel } from '@/lib/history-labels';
 import { requestIdFrom } from '@/lib/problem';
 import { serverApiFetch } from '@/lib/server-api';
 import { ROLE_LABEL } from '@/lib/session';
+import { FilterSelect } from './filter-select';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,34 +67,23 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
       </Callout>
 
       <Card>
-        <form method="get" action="/audit-log" className="grid items-end gap-4 md:grid-cols-[1fr_1fr_1fr_auto]" aria-label="Filter the audit log">
+        <form method="get" action="/audit-log" className="grid items-start gap-4 md:grid-cols-[1fr_1fr_1fr_auto]" aria-label="Filter the audit log">
           <Field label="Case" error={errors.case} errorTestId="error-case" errorRole="alert">
             <Input name="case" defaultValue={filters.case} placeholder="PL-000005" aria-invalid={errors.case ? true : undefined} />
           </Field>
-          <Field label="User" error={errors.actor} errorRole="alert">
-            <select name="actor" defaultValue={filters.actor} className={`h-11 ${FIELD_CLASS}`}>
-              <option value="">Anyone</option>
-              {/* A value from the address that is not a demo account stays selected, so Apply keeps it. */}
-              {filters.actor && !DEMO_ACCOUNTS.some((a) => a.username === filters.actor) && <option value={filters.actor}>{filters.actor}</option>}
-              {DEMO_ACCOUNTS.map((a) => (
-                <option key={a.username} value={a.username}>
-                  {a.displayName} ({ROLE_LABEL[a.role]})
-                </option>
-              ))}
-            </select>
+          <Field label="User" labelId="audit-filter-user" error={errors.actor} errorRole="alert">
+            <FilterSelect
+              name="actor"
+              defaultValue={filters.actor}
+              labelledBy="audit-filter-user"
+              placeholder="Anyone"
+              options={[{ value: '', label: 'Anyone' }, ...DEMO_ACCOUNTS.map((a) => ({ value: a.username, label: `${a.displayName} (${ROLE_LABEL[a.role]})` }))]}
+            />
           </Field>
-          <Field label="Action" error={errors.action} errorRole="alert">
-            <select name="action" defaultValue={filters.action} className={`h-11 ${FIELD_CLASS}`}>
-              <option value="">Any action</option>
-              {filters.action && !AUDIT_ACTION_OPTIONS.some((o) => o.value === filters.action) && <option value={filters.action}>{filters.action}</option>}
-              {AUDIT_ACTION_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+          <Field label="Action" labelId="audit-filter-action" error={errors.action} errorRole="alert">
+            <FilterSelect name="action" defaultValue={filters.action} labelledBy="audit-filter-action" placeholder="Any action" options={[{ value: '', label: 'Any action' }, ...AUDIT_ACTION_OPTIONS]} />
           </Field>
-          <div className="flex gap-2">
+          <div className="flex gap-2 md:pt-[26px]">
             <button type="submit" className={buttonClass('primary')}>
               Apply
             </button>
