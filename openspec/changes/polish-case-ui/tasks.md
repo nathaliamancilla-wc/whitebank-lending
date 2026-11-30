@@ -101,12 +101,12 @@
 
 ## 7. Overflow sweep and verification
 
-- [ ] 7.1 Run the API and console locally. In Chrome at 1024px, 1280px and 390px, check every page for pills or values that overflow:
+- [x] 7.1 Run the API and console locally. In Chrome at 1024px, 1280px and 390px, check every page for pills or values that overflow:
   - the case page in each status;
   - the three queues;
   - My applications, New application and Simulator controls;
   - sign-in.
 
   Fix any finding with `Pill wrap` or `StatGrid` only, and list each in `verification.md`.
-- [ ] 7.2 Write `verification.md`: the Chrome walk per item (1, 2, 3, 5, 6, 7), the sweep results, and the test counts.
-- [ ] 7.3 Run `pnpm build && pnpm test` green from the root, and confirm `git diff --stat main -- apps/api packages` is empty. Add a line to `docs/ai-evidence-log.md`.
+- [x] 7.2 Write `verification.md`: the Chrome walk per item (1, 2, 3, 5, 6, 7), the sweep results, and the test counts.
+- [x] 7.3 Run `pnpm build && pnpm test` green from the root, and confirm `git diff --stat main -- apps/api packages` is empty. Add a line to `docs/ai-evidence-log.md`.
